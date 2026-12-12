@@ -1,8 +1,8 @@
 import * as T from 'three';
-import {createGrass} from './sim-render-grass.js?v=26';
+import {createGrass} from './sim-render-grass.js?v=27';
 import {QualityController,QUALITY} from './sim-render-quality.mjs?v=21';
 import {FrameMetrics} from './sim-render-metrics.mjs';
-import {loadGardenEnvironmentAssets,buildGardenEnvironment} from './sim-garden-environment.js?v=26';
+import {loadGardenEnvironmentAssets,buildGardenEnvironment} from './sim-garden-environment.js?v=27';
 import {loadGardenMaps,loadGardenMower,loadGardenCharacter} from './sim-render-assets.js?v=23';
 import {compileForTarget,uploadSceneTextures,createShadowWarmup,captureGardenReflection,yieldToBrowser} from './sim-startup.mjs?v=23';
 import {animateFoliage} from './sim-render-foliage.js?v=21';
@@ -20,11 +20,15 @@ function bootStage(name){bootStages[name]=Math.round(performance.now());canvas.d
 const shaderStages={};
 function shaderStage(name){shaderStages[name]=renderer.info.programs.length;canvas.dataset.shaderStages=JSON.stringify(shaderStages);}
 const frameMetrics=new FrameMetrics(),reviewParams=new URLSearchParams(location.search);
+const summer=reviewParams.get('gfx')==='summer';
+let finishing=false,season,aerial=false,turnRate=0,turnTravel=0;
 let gardenEnvironment=null,reviewCamera=null,daySky=null;
 const coarse=matchMedia('(pointer:coarse)').matches,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // The original scene is the default on every device. A recovery link or an
 // explicit graphics selection can opt into compatibility for this visit only.
-const basicGraphics=reviewParams.get('graphics')==='basic';
+let basicGraphics=reviewParams.get('graphics')==='basic';
+let software=false;
+let lastIdleFrame=-Infinity;
 try{localStorage.removeItem('mo:3d-graphics');}catch{}
 let failureShown=false;
 const contextFailureReasons=new Set();
@@ -45,7 +49,7 @@ function showGardenError(error,contextLost=false){
  const contextUnavailable=phase==='graphicsContext'&&!renderer;
  $('loading').hidden=true;$('error').hidden=false;
  $('error-message').textContent=contextUnavailable?'Your browser couldn’t start WebGL 2, which this 3D garden needs. Close other 3D tabs and restart your browser, then try again.':contextLost?(basicGraphics?'The browser stopped the 3D graphics. Close the garden tabs and restart your browser before trying again.':'The browser stopped the 3D graphics. Try reopening with simpler graphics.'):'The garden could not finish loading. You can retry with simpler graphics or use 8-bit.';
- failureReport=`Stage: ${phase}\nGraphics: ${basicGraphics?'basic':'full'}\nRelease: 27\nBrowser: ${navigator.userAgent}\n${error?.name||'Error'}: ${error?.message||String(error)}${post?.metrics?`\nLast frame: ${post.metrics.calls} draws, ${post.metrics.triangles} triangles`:''}`;
+ failureReport=`Stage: ${phase}\nGraphics: ${basicGraphics?'basic':'full'}\nRelease: 28\nBrowser: ${navigator.userAgent}\n${error?.name||'Error'}: ${error?.message||String(error)}${post?.metrics?`\nLast frame: ${post.metrics.calls} draws, ${post.metrics.triangles} triangles`:''}`;
  updateErrorDetails();
  const retry=new URL(location.href);retry.searchParams.set('graphics','basic');retry.searchParams.set('quality','low');retry.searchParams.delete('view');retry.hash='';
  $('retry-3d').href=retry.href;if(basicGraphics||contextUnavailable)$('retry-3d').textContent='Retry 3D';
@@ -65,11 +69,15 @@ const mini=$('minimap').getContext('2d');
 
 function buildGrass(){
  maskTexture=new T.DataTexture(lawn.mask,lawn.n,lawn.n,T.RedFormat);maskTexture.magFilter=maskTexture.minFilter=T.LinearFilter;maskTexture.needsUpdate=true;
- grassSystem=createGrass(scene,maskTexture,random,maps,(x,z)=>free(x,z),{basic:basicGraphics});
+ grassSystem=createGrass(scene,maskTexture,random,maps,(x,z)=>free(x,z),{basic:basicGraphics,season});
 }
 function applyQuality(){
  if(basicGraphics)quality.set('low');
- const q=QUALITY[quality.tier];renderer.setPixelRatio(Math.min(devicePixelRatio,basicGraphics?.85:q.scale));renderer.setSize(innerWidth,innerHeight);post?.setQuality(q);post?.setSize(innerWidth,innerHeight);
+ const q=QUALITY[quality.tier];
+ const scale=software?.65:basicGraphics?.85:q.scale;
+ const budget=coarse?1.4e6:3.4e6;
+ const cap=summer&&quality.mode==='auto'?Math.sqrt(budget/(innerWidth*innerHeight)):Infinity;
+ renderer.setPixelRatio(Math.min(devicePixelRatio,scale,cap));renderer.setSize(innerWidth,innerHeight);post?.setQuality(q);post?.setSize(innerWidth,innerHeight);
  if(sun.shadow.mapSize.x!==q.shadow||sun.shadow.mapSize.y!==q.shadow){sun.shadow.mapSize.set(q.shadow,q.shadow);sun.shadow.map?.dispose();sun.shadow.map=null;}
  scene.traverse(o=>{if(o.isInstancedMesh&&o!==clippings?.mesh){if(o.userData.fullDensity===undefined)o.userData.fullDensity=o.count;
  // Preserve the original instance order while reducing foliage cost on slower devices.
@@ -83,6 +91,7 @@ function setLight(){
  hemi.color.set(night?0x6f8bac:0xb3c9e2);hemi.groundColor.set(night?0x16251d:0x576c38);hemi.intensity=night?.9:.55;
  sky.visible=!basicGraphics&&!night&&!daySky;scene.background=night?new T.Color(0x162c42):daySky||new T.Color(0xbecbda);scene.fog=new T.Fog(night?0x162c42:0xc0c8c1,42,140);
  scene.backgroundIntensity=1.15;renderer.toneMappingExposure=night?1.15:1.10;scene.environmentIntensity=night?.28:1.0;grassSystem?.setNight(night);
+ if(season)season.light({night,sun,hemi,scene,renderer});
  scene.traverse(o=>{if(o.userData.gardenLamp)o.intensity=night?25:0;});
  $('light').innerHTML=(night?'Blue hour':'Golden hour')+' <kbd>L</kbd>';$('time-label').textContent=night?'20:16 · BLUE HOUR':'17:42 · GOLDEN HOUR';
 }
@@ -91,6 +100,11 @@ async function init(){
  try{
  bootStage('graphicsContext');
  renderer=new T.WebGLRenderer({canvas,antialias:!basicGraphics,powerPreference:basicGraphics?'default':'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,basicGraphics?.85:coarse?1.15:1.35));renderer.setSize(innerWidth,innerHeight);
+ if(summer&&!reviewParams.has('graphics')&&!reviewParams.has('quality')){
+  const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info');
+  software=!!info&&/swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+  if(software)basicGraphics=true;
+ }
  renderer.shadowMap.enabled=!basicGraphics;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.outputColorSpace=T.SRGBColorSpace;
  canvas.dataset.graphics=basicGraphics?'basic':'full';canvas.dataset.shadows=String(renderer.shadowMap.enabled);
  canvas.dataset.parallelShaders=String(renderer.extensions.has('KHR_parallel_shader_compile'));
@@ -103,14 +117,15 @@ async function init(){
  bootStage('assetDownloads');
  // Fetch/decode independently, then assemble with the same deterministic random
  // sequence. A slow character or sky no longer holds up every other request.
+ const terrace=summer?import('./summer.js').then(m=>m.prepare()):null;
  const skyReady=basicGraphics?Promise.resolve(null):new RGBELoader().loadAsync('./assets/garden-v2/day-sky-1k.hdr').catch(()=>null);
  const mapsReady=loadGardenMaps(renderer).then(value=>{bootStage('materials');return value;});
- const environmentReady=loadGardenEnvironmentAssets().then(value=>({value}),error=>({error}));
+ const environmentReady=loadGardenEnvironmentAssets(summer).then(value=>({value}),error=>({error}));
  const mowerReady=loadGardenMower(buildMower);
  const characterReady=loadGardenCharacter(async()=>{const old=await loadGardenMaps(renderer,{legacy:true});return createMo(old['mo-face'],old.fabric,old['hair-strands']);});
- const allAssets=Promise.all([skyReady,mapsReady,environmentReady,mowerReady,characterReady]);
+ const allAssets=Promise.all([skyReady,mapsReady,environmentReady,mowerReady,characterReady,terrace]);
  pmrem?.compileEquirectangularShader();
- const [loadedSky,loadedMaps,environmentResult,loadedMower,loadedCharacter]=await allAssets;
+ const [loadedSky,loadedMaps,environmentResult,loadedMower,loadedCharacter,summerScene]=await allAssets;
  bootStage('downloads');maps=loadedMaps;daySky=loadedSky;
  try{
   if(!pmrem){env=null;}
@@ -121,6 +136,12 @@ async function init(){
  const authored=new T.Group();
  try{if(environmentResult.error)throw environmentResult.error;gardenEnvironment=buildGardenEnvironment(authored,maps,random,environmentResult.value,{basic:basicGraphics});scene.add(authored);canvas.dataset.assets='authored-v21';}
  catch(error){console.error('Authored garden assets failed to load',error);Object.assign(maps,await loadGardenMaps(renderer,{legacy:true}));buildScenery(scene,random,maps);canvas.dataset.assets='fallback';}
+ if(summer){
+  season=summerScene;
+  season.build(scene,random);
+  season.start(rig);
+  setLight();
+ }
  bootStage('models');
  foliage=basicGraphics?{update(){}}:animateFoliage(scene);await yieldToBrowser();buildGrass();
  // Actors are prepared for compilation but excluded from the original static
@@ -130,11 +151,12 @@ async function init(){
  const reflectionCamera=new T.CubeCamera(.1,100,reflection);reflectionCamera.position.set(0,2.2,15.1);
  mower=loadedMower;scene.add(mower.root);
  mo=loadedCharacter;scene.add(mo.root);canvas.dataset.character=mo.source||'fallback';canvas.dataset.characterRevision=String(mo.revision||'legacy');
+ season?.dress(mo.root,mower.root);
  bootStage('character');
  clippings=new Clippings(scene);destination=makeDestination(scene);
  updateRig(0);camera.position.set(5,2.5,-12);camera.lookAt(0,1,3);
  post=basicGraphics?new BasicGardenPost(renderer,camera):new GardenPost(renderer,camera);
- if(post.material)post.material.uniforms.aoStrength.value=.55;
+ if(post.material)post.material.uniforms.aoStrength.value=summer?.76:.55;
  if(['high','medium','low'].includes(reviewParams.get('quality')))quality.set(reviewParams.get('quality'));
  if(basicGraphics)quality.set('low');
  applyQuality();setLight();installReviewControls();
@@ -155,7 +177,7 @@ async function init(){
   await Promise.all([programs,uploadSceneTextures(renderer,scene,[maskTexture,grassSystem.uniforms.trackMap.value]).then(count=>{canvas.dataset.uploadedTextures=String(count);bootStage('texturesUploaded');})]);
   bootStage('compiled');shaderStage('warmed');
   renderer.initRenderTarget(post.target);
-  captureGardenReflection(renderer,scene,reflectionCamera,[...glazing,mower.root,mo.root,clippings.mesh,destination]);
+  if(!summer)captureGardenReflection(renderer,scene,reflectionCamera,[...glazing,mower.root,mo.root,clippings.mesh,destination]);
   glazing.forEach(o=>{o.material.envMap=reflection.texture;o.material.envMapIntensity=.70;o.material.needsUpdate=true;});
   bootStage('reflections');shaderStage('reflection');
   // Begin with the normal play-camera LODs and shadow selection, avoiding a
@@ -180,6 +202,14 @@ function installQualityControl(){
  const mode=modeRow.querySelector('select');mode.value=basicGraphics?'basic':'full';mode.style.cssText=controlStyle;
  mode.onchange=()=>{const next=new URL(location.href);next.searchParams.set('graphics',mode.value);next.searchParams.delete('quality');location.assign(next.href);};
  settings.insertBefore(modeRow,settings.querySelector('.instructions'));
+ if(summer){
+  const demo=document.createElement('div');demo.className='setting-row';
+  demo.innerHTML='<span>Finish mowing</span><button>Reveal MO</button>';
+  demo.querySelector('button').onclick=()=>{
+   settings.close();started=true;settingsWasRunning=false;finishGarden(true);
+  };
+  settings.insertBefore(demo,settings.querySelector('.instructions'));
+ }
  if(basicGraphics)return;
  const row=document.createElement('label');row.className='setting-row';row.innerHTML='<span>Graphics quality</span><select aria-label="Graphics quality"><option value="auto">Automatic</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>';
  const select=row.querySelector('select');select.value=quality.mode;select.style.cssText=controlStyle;
@@ -200,7 +230,8 @@ function installReviewControls(){
 function updateRig(dt){
  mower.root.position.set(rig.x,0,rig.z);mower.root.rotation.y=rig.yaw;
  mo.root.position.set(rig.x-Math.sin(rig.yaw)*1.05,0,rig.z-Math.cos(rig.yaw)*1.05);mo.root.rotation.y=rig.yaw;
- mo.animate(distance,rig.speed,clock.elapsedTime,reduced);
+ mo.animate(distance+turnTravel,summer?Math.max(Math.abs(rig.speed),Math.abs(turnRate)*.58):rig.speed,clock.elapsedTime,reduced);
+ if(season&&!reduced)season.pose(distance+turnTravel,Math.max(Math.abs(rig.speed),Math.abs(turnRate)*.58),turnRate,dt);
  mower.wheels.forEach(w=>w.rotation.x=distance/.16);
 }
 function updateCamera(dt){
@@ -208,6 +239,11 @@ function updateCamera(dt){
   camera.position.fromArray(reviewCamera.position);cameraTarget.fromArray(reviewCamera.target);
   if(reviewCamera.character){const up=new T.Vector3(0,1,0);camera.position.applyAxisAngle(up,rig.yaw).add(mo.root.position);cameraTarget.applyAxisAngle(up,rig.yaw).add(mo.root.position);}
   camera.lookAt(cameraTarget);return;
+ }
+ if(finishing)return;
+ if(season&&!portfolioActive){
+  season.follow(camera,rig,dt,{first,aerial,orbitYaw,orbitPitch,reduced,started});
+  return;
  }
  if(portfolioActive){const blend=reduced?1:1-Math.exp(-dt*3.2);camera.position.lerp(new T.Vector3(3,3.0,7),blend);cameraTarget.lerp(new T.Vector3(0,2,16),blend);camera.lookAt(cameraTarget);return;}
  if(!started){if(!reduced){const t=clock.elapsedTime*.025;camera.position.set(5+Math.sin(t)*.8,2.5,-12+Math.cos(t)*.3);}camera.lookAt(0,1.2,3);return;}
@@ -218,13 +254,19 @@ function updateCamera(dt){
 }
 function steerToTarget(){
  if(!target)return null;
- const dx=target.x-rig.x,dz=target.z-rig.z,d=Math.hypot(dx,dz);if(d<.3){target=null;return {throttle:0,steer:0};}
+ const goal=season?season.waypoint(rig,target):target;
+ const dx=goal.x-rig.x,dz=goal.z-rig.z,d=Math.hypot(dx,dz);if(d<.3){target=null;return {throttle:0,steer:0};}
  const angle=Math.atan2(dx,dz),diff=Math.atan2(Math.sin(angle-rig.yaw),Math.cos(angle-rig.yaw));
+ if(season)return {throttle:Math.max(0,Math.cos(diff*1.2))*Math.min(1,d*1.55),steer:clamp(diff*1.65,-1,1)};
  return {throttle:Math.abs(diff)>1.2?.15:Math.min(1,d),steer:clamp(diff*2,-1,1)};
 }
 let lastBasicFrame=null;
 function tick(now){
  if(failureShown)return;
+ if(summer&&!running&&!finishing&&!sweeping&&!portfolioActive){
+  if(now-lastIdleFrame<(software?250:1000/24))return;
+  lastIdleFrame=now;
+ }
  if(basicGraphics){
   if(document.hidden){clock.getDelta();lastBasicFrame=null;return;}
   if(lastBasicFrame!==null&&now-lastBasicFrame<1000/30-.5)return;
@@ -233,18 +275,23 @@ function tick(now){
  const rawDt=clock.getDelta(),dt=Math.min(rawDt,.04);const t=clock.elapsedTime;
  if(document.hidden)return;
  frameMetrics.sample(rawDt*1000);
- if(running&&quality.sample(rawDt*1000))applyQuality();
+ if(running&&quality.sample(summer?Math.min(200,rawDt*1000):rawDt*1000))applyQuality();
  fps+=(1/Math.max(.001,rawDt)-fps)*.04;
  if(running){elapsed+=Math.min(rawDt,.2);let throttle=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0),steer=(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)-(keys.has('KeyD')||keys.has('ArrowRight')?1:0);
  if(touchAxis.y||touchAxis.x){throttle=-touchAxis.y;steer=-touchAxis.x;target=null;}else if(throttle||steer){target=null;orbitYaw=0;}else{const auto=steerToTarget();if(auto){throttle=auto.throttle;steer=auto.steer;}}
- const before={x:rig.x,z:rig.z};moveRig(rig,throttle,steer,dt);const moved=Math.hypot(rig.x-before.x,rig.z-before.z);distance+=moved*Math.sign(rig.speed);if(moved>.00001)grassSystem.trackSegment(before,rig);
- cutLoad*=Math.exp(-dt*4);if(blade&&moved>.00001){const cut=lawn.sweep(before,rig);if(cut){maskTexture.needsUpdate=true;cutLoad=Math.min(1,cutLoad+cut*.05);if(!reduced)clippings.spawn(rig.x,rig.z,rig.yaw,cut);}}
+ const before={x:rig.x,z:rig.z};if(season){
+   const prevYaw=rig.yaw;
+   turnRate=season.drive(rig,throttle,steer,dt,turnRate);
+   if(target&&throttle>.5&&rig.speed===0)target=null;
+   turnTravel+=Math.abs(rig.yaw-prevYaw)*.8*Math.max(0,1-Math.abs(rig.speed));
+  }else moveRig(rig,throttle,steer,dt);const moved=Math.hypot(rig.x-before.x,rig.z-before.z);distance+=moved*Math.sign(rig.speed);if(moved>.00001)grassSystem.trackSegment(before,rig);
+ cutLoad*=Math.exp(-dt*4);if(blade&&moved>.00001){const cut=lawn.sweep(before,rig,summer?.415:.39);if(cut){maskTexture.needsUpdate=true;cutLoad=Math.min(1,cutLoad+cut*.05);if(!reduced)clippings.spawn(rig.x,rig.z,rig.yaw,cut);}}
  clippings.update(dt);destination.visible=!!target;if(target){destination.position.set(target.x,.255,target.z);destination.scale.setScalar(1+Math.sin(t*4)*.08);}
  updateRig(dt);
- if(lawn.ratio>=.995)finishGarden();
+ if(lawn.ratio>=(summer?.90:.995))finishGarden(summer);
  }
- if(!started||running||portfolioActive)updateCamera(dt);
- if(++frame%10===0){$('percent').textContent=Math.floor(lawn.ratio*100);$('progress-fill').style.width=`${lawn.ratio*100}%`;$('area').textContent=Math.round(lawn.area);$('elapsed').textContent=formatTime(elapsed);$('speed').innerHTML=`${(Math.abs(rig.speed)*3.6).toFixed(1)} <small>km/h</small>`;canvas.dataset.fps=String(Math.round(fps));drawMap();syncSound();}
+ if(!started||running||portfolioActive||season)updateCamera(dt);
+ if(++frame%10===0){$('percent').textContent=summer?Math.round(lawn.ratio*1000)/10:Math.floor(lawn.ratio*100);$('progress-fill').style.width=`${lawn.ratio*100}%`;$('area').textContent=Math.round(lawn.area);$('elapsed').textContent=formatTime(elapsed);$('speed').innerHTML=`${(Math.abs(rig.speed)*3.6).toFixed(1)} <small>km/h</small>`;canvas.dataset.fps=String(Math.round(fps));drawMap();syncSound();}
  const artTime=reviewCamera?0:t;grassSystem.update(reduced?0:artTime,mower.root.position,camera,quality.tier,dt);foliage.update(reduced?0:artTime);gardenEnvironment?.update(camera,quality.tier);post.render(scene);
  if(frame%10===0){canvas.dataset.renderedFrames=String(frame);canvas.dataset.drawCalls=String(post.metrics.calls);canvas.dataset.triangles=String(post.metrics.triangles);canvas.dataset.frameP95=String(frameMetrics.snapshot().p95Ms);canvas.dataset.shaderPrograms=String(renderer.info.programs.length);}
 }
@@ -257,31 +304,54 @@ function drawMap(){
 }
 function syncSound(){if(gain)gain.gain.setTargetAtTime(soundOn&&running&&blade ? .012+cutLoad*.004 : 0,audio.currentTime,.15);if(osc)osc.frequency.setTargetAtTime(47+Math.abs(rig.speed)*4-cutLoad*5,audio.currentTime,.1);}
 function toggleSound(){soundOn=!soundOn;if(soundOn&&!audio){audio=new (window.AudioContext||window.webkitAudioContext)();osc=audio.createOscillator();osc.type='sawtooth';filter=audio.createBiquadFilter();filter.type='lowpass';filter.frequency.value=350;gain=audio.createGain();gain.gain.value=0;osc.connect(filter).connect(gain).connect(audio.destination);osc.start();}if(soundOn)audio.resume().catch(()=>{});$('sound').setAttribute('aria-pressed',String(soundOn));$('sound').innerHTML=(soundOn?'Sound on':'Sound off')+' <kbd>M</kbd>';syncSound();}
-function toggleCamera(){first=!first;orbitYaw=0;orbitPitch=.2;mo.firstPerson(first);camera.fov=first?72:(innerWidth<650?60:51);camera.updateProjectionMatrix();$('camera').innerHTML=(first?'First person':'Third person')+' <kbd>C</kbd>';}
+function toggleCamera(){
+ if(finishing)return;
+ if(season){
+  if(first){first=false;aerial=true;}
+  else if(aerial)aerial=false;
+  else first=true;
+ }else first=!first;orbitYaw=0;orbitPitch=.2;mo.firstPerson(first);camera.fov=first?72:(innerWidth<650?60:51);camera.updateProjectionMatrix();$('camera').innerHTML=(aerial?'Aerial':first?'First person':'Third person')+' <kbd>C</kbd>';}
 function toggleBlade(){blade=!blade;$('blade').setAttribute('aria-pressed',String(blade));$('blade').innerHTML=(blade?'Blade on':'Blade off')+' <kbd>Space</kbd>';syncSound();}
-function pause(){if(!started||!$('complete').hidden)return;running=!running;keys.clear();target=null;rig.speed=0;$('pause-panel').hidden=running;syncSound();}
-function reset(){grassSystem.clearTracks();completed=false;lawn.reset();maskTexture.needsUpdate=true;rig.x=1;rig.z=-7;rig.yaw=0;rig.speed=0;elapsed=0;distance=0;target=null;keys.clear();touchAxis={x:0,y:0};$('stick').style.transform='';$('complete').hidden=true;$('pause-panel').hidden=true;running=true;syncSound();}
+function pause(){if(finishing||sweeping||completed||!started||!$('complete').hidden)return;running=!running;keys.clear();target=null;rig.speed=0;$('pause-panel').hidden=running;syncSound();}
+function reset(){grassSystem.clearTracks();completed=false;lawn.reset();maskTexture.needsUpdate=true;rig.x=1;rig.z=-7;rig.yaw=0;rig.speed=0;season?.start(rig);turnRate=turnTravel=0;clippings.reset();elapsed=0;distance=0;target=null;keys.clear();touchAxis={x:0,y:0};$('stick').style.transform='';$('complete').hidden=true;$('pause-panel').hidden=true;running=true;syncSound();}
 function pick(e){if(!running)return;pointer.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(pointer,camera);const point=ray.ray.intersectPlane(plane,new T.Vector3());if(point&&free(point.x,point.z,.4))target={x:point.x,z:point.z};}
-function startGarden(){try{if(localStorage.getItem('mo:sound')==='true'&&!soundOn)toggleSound();}catch{}if(soundOn)audio?.resume().catch(()=>{});started=true;running=true;$('intro').hidden=true;$('hud').hidden=false;canvas.focus({preventScroll:true});}
+function startGarden(){if(finishing||sweeping||completed)return;try{if(localStorage.getItem('mo:sound')==='true'&&!soundOn)toggleSound();}catch{}if(soundOn)audio?.resume().catch(()=>{});started=true;running=true;$('intro').hidden=true;$('hud').hidden=false;canvas.focus({preventScroll:true});}
 function bindControls(){
 
  $('pause').onclick=pause;$('resume').onclick=pause;$('reset').onclick=reset;$('again').onclick=reset;$('camera').onclick=toggleCamera;$('sound').onclick=toggleSound;$('blade').onclick=toggleBlade;$('light').onclick=()=>{night=!night;setLight();};
  window.addEventListener('keydown',e=>{if(window.MO_PORTFOLIO?.isOpen()||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||(e.code==='Space'&&e.target.closest('button,a')))return;if(e.code==='Escape'){pause();return;}if(!started&&!e.target.closest('button,a,select')&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter'].includes(e.code))startGarden();if(!running)return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)){e.preventDefault();keys.add(e.code);}if(!e.repeat){if(e.code==='KeyC')toggleCamera();if(e.code==='KeyL'){night=!night;setLight();}if(e.code==='KeyM')toggleSound();if(e.code==='Space')toggleBlade();}});
  window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>{keys.clear();touchAxis={x:0,y:0};drag=null;if(running)pause();});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)pause();});
- canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('pointerdown',e=>{if(!started&&!window.MO_PORTFOLIO?.isOpen())startGarden();if(!running)return;canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,look:e.button===2,id:e.pointerId};if(!drag.look)pick(e);});
+ canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('pointerdown',e=>{if(!started&&!window.MO_PORTFOLIO?.isOpen())startGarden();if(!running||finishing)return;canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,look:e.button===2,id:e.pointerId};if(!drag.look)pick(e);});
  canvas.addEventListener('pointermove',e=>{if(!drag)return;if(drag.look){orbitYaw-=(e.clientX-drag.x)*.004;orbitPitch=clamp(orbitPitch+(e.clientY-drag.y)*.003,-.2,1);drag.x=e.clientX;drag.y=e.clientY;}else pick(e);});
  const release=()=>{drag=null;};canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);
  let joyId=null;const joy=$('joystick');const move=e=>{if(e.pointerId!==joyId)return;const r=joy.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,len=Math.hypot(dx,dy),f=len>38?38/len:1;touchAxis={x:dx*f/38,y:dy*f/38};$('stick').style.transform=`translate(${dx*f}px,${dy*f}px)`;};
  joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);move(e);});joy.addEventListener('pointermove',move);for(const event of ['pointerup','pointercancel','lostpointercapture'])joy.addEventListener(event,()=>{joyId=null;touchAxis={x:0,y:0};$('stick').style.transform='';});
- window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.fov=first?72:(innerWidth<650?60:51);camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);post.setSize(innerWidth,innerHeight);});
+ window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.fov=first?72:(innerWidth<650?60:51);camera.updateProjectionMatrix();if(summer)applyQuality();else{renderer.setSize(innerWidth,innerHeight);post.setSize(innerWidth,innerHeight);}});
  registerGardenTools();ready=true;try{if(localStorage.getItem('mo:sound')==='true'&&!soundOn)toggleSound();}catch{}window.dispatchEvent(new CustomEvent('mo:ready'));if(pendingSweep)mowAll();
 }
-function finishGarden(){
+function finishGarden(signature=false){
  if(completed)return;completed=true;running=false;target=null;rig.speed=0;keys.clear();touchAxis={x:0,y:0};syncSound();
- window.dispatchEvent(new CustomEvent('mo:complete'));
+ const done=()=>window.dispatchEvent(new CustomEvent('mo:complete'));
+ if(!signature||reduced){done();return;}
+ finishing=true;first=false;mo.firstPerson(false);
+ document.body.classList.add('signature');
+ $('percent').textContent='100';
+ $('intro').hidden=true;$('hud').hidden=true;$('pause-panel').hidden=true;
+ destination.visible=false;
+ lawn.mask.fill(255);lawn.count=lawn.total;maskTexture.needsUpdate=true;
+ season.finish(camera,0);
+ const begin=performance.now();
+ function lift(now){
+  const t=Math.max(0,(now-begin)/1000);
+  season.finish(camera,t);
+  if(t<4.25&&finishing)requestAnimationFrame(lift);
+  else {finishing=false;document.body.classList.remove('signature');done();}
+ }
+ requestAnimationFrame(lift);
 }
 function mowAll(){
+ if(finishing){finishing=false;return;}
  if(!ready){pendingSweep=true;return;}if(sweeping||completed)return;
  pendingSweep=false;sweeping=true;started=true;running=false;target=null;rig.speed=0;keys.clear();touchAxis={x:0,y:0};$('intro').hidden=true;$('pause-panel').hidden=true;syncSound();
  const begin=performance.now(),duration=reduced?0:1200;let next=0;
@@ -292,16 +362,16 @@ function mowAll(){
 }
 addEventListener('mo:mow-all',mowAll);
 addEventListener('mo:portfolio',e=>{if(e.detail.open){if(!portfolioActive)portfolioWasRunning=running;portfolioActive=true;running=false;keys.clear();target=null;rig.speed=0;touchAxis={x:0,y:0};}else{portfolioActive=false;running=portfolioWasRunning&&!completed;$('pause-panel').hidden=true;}syncSound();});
-addEventListener('mo:settings',e=>{if(e.detail.open){settingsWasRunning=running;running=false;keys.clear();rig.speed=0;}else if(e.detail.resume&&settingsWasRunning&&!portfolioActive&&!completed){running=true;}syncSound();});
+addEventListener('mo:settings',e=>{if(e.detail.open){settingsWasRunning=running;running=false;keys.clear();rig.speed=0;}else if(e.detail.resume&&settingsWasRunning&&!portfolioActive&&!completed&&!sweeping){running=true;}syncSound();});
 addEventListener('mo:pause',()=>{if(started&&!completed){running=false;$('pause-panel').hidden=false;syncSound();}});
 function registerGardenTools(){
  const context=document.modelContext;if(!context?.registerTool)return;
  const lifecycle=new AbortController();addEventListener('pagehide',()=>lifecycle.abort(),{once:true});
- const snapshot=()=>({started,running,camera:first?'first':'third',percent:Math.floor(lawn.ratio*100),area:Math.round(lawn.area),position:{x:rig.x,z:rig.z},fps:Math.round(fps),quality:quality.tier,assets:canvas.dataset.assets,render:post.metrics,timing:frameMetrics.snapshot()});
+ const snapshot=()=>({started,running,camera:aerial?'aerial':first?'first':'third',percent:Math.floor(lawn.ratio*100),area:Math.round(lawn.area),position:{x:rig.x,z:rig.z},fps:Math.round(fps),quality:quality.tier,assets:canvas.dataset.assets,render:post.metrics,timing:frameMetrics.snapshot()});
  const tools=[
   {name:'read_garden',description:'Read the current visible game state and mowing progress.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true},execute(input){if(!input||Object.keys(input).length)throw new Error('Expected an empty object');return snapshot();}},
   {name:'start_garden',description:'Start the garden or resume a paused mowing session, using the visible play controls.',inputSchema:{type:'object',properties:{},additionalProperties:false},execute(input){if(!input||Object.keys(input).length)throw new Error('Expected an empty object');if(!started)startGarden();else if(!running&&$('complete').hidden)$('resume').click();return snapshot();}},
-  {name:'set_garden_camera',description:'Switch the game to its first-person or third-person camera.',inputSchema:{type:'object',properties:{view:{type:'string',enum:['first','third']}},required:['view'],additionalProperties:false},execute(input){if(!input||!['first','third'].includes(input.view)||Object.keys(input).length!==1)throw new Error('Choose first or third');if(first!==(input.view==='first'))toggleCamera();return snapshot();}},
+  {name:'set_garden_camera',description:'Switch the game to its first-person or third-person camera.',inputSchema:{type:'object',properties:{view:{type:'string',enum:['first','third']}},required:['view'],additionalProperties:false},execute(input){if(!input||!['first','third'].includes(input.view)||Object.keys(input).length!==1)throw new Error('Choose first or third');if(aerial)toggleCamera();if(first!==(input.view==='first'))toggleCamera();if(aerial)toggleCamera();return snapshot();}},
   {name:'set_mower_destination',description:'Set a point on the lawn for the mower to walk toward, like clicking the lawn. Movement continues after this call.',inputSchema:{type:'object',properties:{x:{type:'number',minimum:-9.6,maximum:9.6},z:{type:'number',minimum:-11.6,maximum:11.6}},required:['x','z'],additionalProperties:false},execute(input){if(!input||Object.keys(input).length!==2||!Number.isFinite(input.x)||!Number.isFinite(input.z)||!free(input.x,input.z,.4))throw new Error('Destination must be on clear lawn');if(!running)throw new Error('Start or resume the garden first');target={x:input.x,z:input.z};return{destination:target,...snapshot()};}}
  ];
  for(const tool of tools){try{Promise.resolve(context.registerTool(tool,{signal:lifecycle.signal})).catch(()=>{});}catch{/* Optional proposed browser API. */}}

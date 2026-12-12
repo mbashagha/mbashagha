@@ -82,8 +82,9 @@ function buildLand(scene,maps,random){
  pebble.receiveShadow=true;scene.add(pebble);
 }
 
-export async function loadGardenEnvironmentAssets(){
+export async function loadGardenEnvironmentAssets(summer=false){
  const response=await fetch(base+'manifest.json?v=23');if(!response.ok)throw new Error('Garden asset manifest unavailable');const manifest=await response.json();
+ if(summer)delete manifest.models.pavilion;
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),assets={};
  await Promise.all(Object.entries(manifest.models).map(async([key,file])=>{const revision=key.endsWith('Low')&&manifest.loadingRevision?'?v='+encodeURIComponent(manifest.loadingRevision):'';assets[key]=(await loader.loadAsync(base+file+revision)).scene;}));
  return {manifest,assets};
@@ -93,14 +94,14 @@ export function buildGardenEnvironment(scene,maps,random,{manifest,assets},{basi
  // LODs share photographic textures; only their geometric detail differs.
  if(assets.treeLow){const materials=new Map();assets.tree.traverse(o=>{if(o.isMesh)materials.set(o.material.name,o.material);});assets.treeLow.traverse(o=>{if(o.isMesh&&materials.has(o.material.name))o.material=materials.get(o.material.name);});}
  buildLand(scene,maps,random);
- const pavilion=assets.pavilion;pavilion.name='Blender_pavilion';
+ const pavilion=assets.pavilion||new T.Group();pavilion.name='Blender_pavilion';
  pavilion.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;if(/glaz|glass/i.test(o.name)||/glaz|glass/i.test(o.material.name)){
   o.material=new T.MeshPhysicalMaterial({name:'Garden glazing',color:0xc4d0c9,metalness:0,roughness:.10,transparent:true,opacity:.22,depthWrite:false,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:.8});o.castShadow=false;o.userData.gardenGlass=true;
  }});scene.add(pavilion);
  const trees=[];
  for(const o of OBSTACLES)trees.push({x:o.x,z:o.z,scale:1,rotation:random()*6.28});
  const treeHeight=new T.Box3().setFromObject(assets.tree).getSize(new T.Vector3()).y;
- trees.forEach((t,i)=>t.scale=(i?7.1:7.6)/treeHeight);
+ trees.forEach((t,i)=>t.scale=(assets.pavilion?1:1.37)*(i?7.1:7.6)/treeHeight);
  placeAsset(scene,basic&&assets.treeLow?assets.treeLow:assets.tree,trees,{name:'foreground_tree',wind:!basic,shadow:!basic});
  const back=[];
  for(let i=0;i<7;i++)back.push({x:-18+i*5.7,z:26+random()*3,scale:(8.5+random()*3)/treeHeight,rotation:random()*6.28});
@@ -111,7 +112,7 @@ export function buildGardenEnvironment(scene,maps,random,{manifest,assets},{basi
  const plants=[],types=['sorrel','shrub','flowers','tuft'].filter(k=>assets[k]);
  for(const [ti,key] of types.entries()){
   const placements=[],height=new T.Box3().setFromObject(assets[key]).getSize(new T.Vector3()).y;
-  const wanted={sorrel:.26,shrub:.97,flowers:.77,tuft:.68}[key];
+  const wanted={sorrel:.26,shrub:assets.pavilion?.97:1.55,flowers:assets.pavilion?.77:1.09,tuft:.68}[key];
   for(const side of [-1,1])for(let i=0;i<128;i++){
    const z=-12.3+i*.204+(random()-.5)*.62;
    // Species occupy overlapping drifts instead of equal rows of repeated objects.

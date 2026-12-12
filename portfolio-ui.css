@@ -298,3 +298,27 @@ body[data-game="3d"] #error #error-details{margin:8px 0 0;padding:16px;border:1p
 @media(prefers-reduced-motion:reduce){
  :is(body.ultra,body[data-game="3d"]) #portfolio-shell :is(.garden-toolbar button,.mode-switch a){transition:none;transform:none}
 }
+
+/* Leave the centre of the lawn open while the player finds the controls. */
+body.summer[data-game="3d"] #intro.intro{
+ top:auto!important;bottom:calc(32px + env(safe-area-inset-bottom))!important;
+ transform:translateX(-50%)!important;width:max-content!important;padding:11px 21px!important;
+ border-radius:28px!important;text-align:center;max-width:92vw;
+}
+body.summer[data-game="3d"] #intro.intro h1{display:none}
+body.summer[data-game="3d"] #intro.intro p{font-size:13px!important}
+body.summer .site-name{text-shadow:0 1px 8px #0b180be0}
+@media(max-width:830px){
+ body.summer[data-game="3d"] #intro.intro{bottom:calc(96px + env(safe-area-inset-bottom))!important}
+}
+body.summer #garden:focus{outline:none}
+body.summer #garden:focus-visible{outline:2px solid #ffffff80;outline-offset:-2px}
+@media(max-width:540px){
+ body.summer #portfolio-shell .garden-progress{white-space:nowrap;width:max-content;max-width:none;padding-inline:12px}
+ body.summer #portfolio-shell .garden-toolbar button{padding-inline:12px}
+}
+@media(max-width:370px){
+ body.summer #portfolio-shell .garden-progress span{display:none}
+}
+body.summer.signature #portfolio-shell :is(.garden-progress,.garden-toolbar,.site-header){opacity:0;pointer-events:none}
+body.summer #portfolio-shell .garden-progress{flex-direction:row;align-items:center;gap:5px}
