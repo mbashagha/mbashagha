@@ -1194,7 +1194,7 @@
             #toast { top: 3.6rem; }
         }
     </style>
-<link rel="stylesheet" href="./portfolio-ui.css?v=19"><script defer src="./portfolio-ui.js?v=16"></script>
+<link rel="stylesheet" href="./portfolio-ui.css?v=31"><script defer src="./portfolio-ui.js?v=31"></script>
 </head>
 <body>
     <main class="scene" id="portfolio-scene">
@@ -1396,7 +1396,7 @@
 
         var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var body = document.body;
-        if (['simulator','3d'].includes(new URLSearchParams(location.search).get('gfx'))) { location.replace('./simulator.html'+location.search+location.hash); return; }
+        if (['simulator','3d','summer','cinema'].includes(new URLSearchParams(location.search).get('gfx'))) { location.replace('./simulator.html'+location.search+location.hash); return; }
         var grass = document.getElementById('grass');
         var fx = document.getElementById('fx');
         var mowerEl = document.getElementById('mower');

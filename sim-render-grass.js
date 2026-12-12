@@ -72,7 +72,8 @@ export function createGrass(scene,mask,random,maps,free=()=>true,{basic=false,se
       outgoingLight=grassLight/(1.+grassLight*(.55+farTurf*.6))*shade;
       outgoingLight*=mix(vec3(1.08,.93,.92),vec3(1.75,1.52,1.12),cutAmount);
       #include <opaque_fragment>`);
-  };material.customProgramCacheKey=()=> 'garden-grass-v20';
+    if(season.cinema)s.fragmentShader=s.fragmentShader.replace('vec3(1.75,1.52,1.12)','vec3(1.86,1.78,1.24)');
+  };material.customProgramCacheKey=()=>season?.cinema?'cinema-blades':'garden-grass-v20';
   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide});
   depth.onBeforeCompile=s=>patch(s,true);depth.customProgramCacheKey=()=> 'garden-grass-depth-v20';
   const chunks=[],p=[],uv=[],indices=[];
@@ -129,6 +130,7 @@ export function createGrass(scene,mask,random,maps,free=()=>true,{basic=false,se
         outgoingLight*=mix(vec3(1.),mix(vec3(.38,.51,.53),vec3(1.95,1.65,1.14),monogram),reveal);
         #include <opaque_fragment>`);
     }
+    if(season?.cinema)shader.fragmentShader=shader.fragmentShader.replace('vec3(1.95,1.22,1.28)','vec3(1.42,1.53,1.16)');
   };
   const groundGeo=new T.PlaneGeometry(20,24);groundGeo.setAttribute("uv1",groundGeo.getAttribute("uv").clone());
   const ground=new T.Mesh(groundGeo,groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.006;ground.receiveShadow=true;scene.add(ground);
@@ -136,6 +138,6 @@ export function createGrass(scene,mask,random,maps,free=()=>true,{basic=false,se
     const dt=Math.min(.1,Math.max(0,delta??time-lastTime));lastTime=time;if(tracks.update(dt))trackMap.needsUpdate=true;
     uniforms.gardenTime.value=time;uniforms.mowerPosition.value.copy(mower);
     const density=season?({high:1,medium:.76,low:.61}[tier]):({high:1,medium:.72,low:.44}[tier]);
-    for(const c of chunks){const distance=c.center.distanceTo(camera.position);const desired=c.count*density*(distance>22?.38:distance>14?.65:1);c.visibleCount=c.visibleCount??desired;c.visibleCount+=(desired-c.visibleCount)*(1-Math.exp(-Math.max(.016,dt)*6));c.mesh.geometry=c.lods[basic?2:distance>16?2:distance>8?1:0];c.mesh.geometry.instanceCount=Math.floor(c.visibleCount);c.mesh.castShadow=!basic&&tier==='high'&&distance<9;}
+    for(const c of chunks){const distance=c.center.distanceTo(camera.position);const desired=c.count*density*(season?.cinema?Math.max(.12,Math.min(1.1,7/Math.max(1,distance)-.17)):1)*(distance>22?.38:distance>14?.65:1);c.visibleCount=c.visibleCount??desired;c.visibleCount+=(desired-c.visibleCount)*(1-Math.exp(-Math.max(.016,dt)*6));c.mesh.geometry=c.lods[basic?2:distance>(season?.cinema?10:16)?2:distance>(season?.cinema?5:8)?1:0];c.mesh.geometry.instanceCount=Math.floor(c.visibleCount);c.mesh.castShadow=!basic&&tier==='high'&&distance<9;}
   },dispose(){trackMap.dispose();material.dispose();depth.dispose();groundMat.dispose();ground.geometry.dispose();chunks.forEach(c=>c.lods.forEach(g=>g.dispose()));}};
 }

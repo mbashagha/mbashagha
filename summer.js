@@ -22,7 +22,7 @@ function canopy(random){
  return new T.CanvasTexture(blur);
 }
 
-export async function prepare(){
+export async function prepare(extension){
  const loader=new T.TextureLoader();
  const [facade,flowers,rye]=await Promise.all(['terrace','border','rye'].map(n=>loader.loadAsync('./'+n+'.webp')));
  flowers.colorSpace=rye.colorSpace=T.SRGBColorSpace;
@@ -99,7 +99,8 @@ export async function prepare(){
   panel(-7,7,3.73,6.97,15.82);
   panel(-7,-3.52,0,3.73,15.82);
   panel(3.52,7,0,3.73,15.82);
-  panel(-3.52,3.52,0,3.73,16.32);
+  if(extension)extension.room({scene,block,brick,metal,oak,stone,glass,panel});
+  else panel(-3.52,3.52,0,3.73,16.32);
   panel(-3.51,3.51,.18,3.46,16.24,glass);
   for(const s of [-1,1]){
    block(metal,s*3.54,1.83,16.03,.13,3.66,.64);

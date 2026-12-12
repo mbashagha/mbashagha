@@ -90,7 +90,7 @@ export async function loadGardenEnvironmentAssets(summer=false){
  return {manifest,assets};
 }
 
-export function buildGardenEnvironment(scene,maps,random,{manifest,assets},{basic=false}={}){
+export function buildGardenEnvironment(scene,maps,random,{manifest,assets},{basic=false,cinema=false}={}){
  // LODs share photographic textures; only their geometric detail differs.
  if(assets.treeLow){const materials=new Map();assets.tree.traverse(o=>{if(o.isMesh)materials.set(o.material.name,o.material);});assets.treeLow.traverse(o=>{if(o.isMesh&&materials.has(o.material.name))o.material=materials.get(o.material.name);});}
  buildLand(scene,maps,random);
@@ -108,7 +108,7 @@ export function buildGardenEnvironment(scene,maps,random,{manifest,assets},{basi
  for(const side of [-1,1])for(let i=0;i<6;i++)back.push({x:side*(15.5+random()*1.5),z:-15+i*6,scale:(7.3+random()*2.5)/treeHeight,rotation:random()*6.28});
  for(let i=0;i<5;i++)back.push({x:-14+i*7,z:-19.5-random()*2,scale:(8+random()*3)/treeHeight,rotation:random()*6.28});
  for(let i=0;i<8;i++)back.push({x:-23+i*6.3,z:33+random()*5,scale:(11+random()*4)/treeHeight,rotation:random()*6.28});
- placeAsset(scene,assets.treeLow||assets.tree,basic?back.filter((_,i)=>i%3===0):back,{name:'background_tree',wind:!basic,shadow:false});
+ if(!cinema)placeAsset(scene,assets.treeLow||assets.tree,basic?back.filter((_,i)=>i%3===0):back,{name:'background_tree',wind:!basic,shadow:false});
  const plants=[],types=['sorrel','shrub','flowers','tuft'].filter(k=>assets[k]);
  for(const [ti,key] of types.entries()){
   const placements=[],height=new T.Box3().setFromObject(assets[key]).getSize(new T.Vector3()).y;

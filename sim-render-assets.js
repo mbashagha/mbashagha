@@ -40,9 +40,9 @@ export async function loadGardenMower(fallback){
   return {root:asset.scene,wheels};
  }catch{return fallback();}
 }
-export async function loadGardenCharacter(fallback){
+export async function loadGardenCharacter(fallback,model='./assets/garden-v2/mo-wavy-packed.glb?v=22'){
  try{
-  const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/garden-v2/mo-wavy-packed.glb?v=22');
+  const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(model);
   const root=gltf.scene,mixer=new T.AnimationMixer(root);
   root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material.alphaTest>0)o.material.alphaToCoverage=true;
    // Keep the authored curl highlights. Tint the sheen so the HDR sky does not
