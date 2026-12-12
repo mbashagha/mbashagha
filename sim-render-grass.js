@@ -2,6 +2,18 @@ import * as T from 'three';
 import {WheelTracks} from './grass-effects.mjs';
 
 // Geometry and the shadow pass share exactly the same deformation.
+const summerContact=`
+uniform vec4 footsteps;
+uniform vec2 facing;
+float contact(vec2 local){
+ vec2 p=vec2(dot(local,vec2(facing.y,-facing.x)),dot(local,facing)+1.21);
+ vec2 left=(p-vec2(-.095,footsteps.x+.06))*vec2(1.6,1.);
+ vec2 right=(p-vec2(.095,footsteps.z+.06))*vec2(1.6,1.);
+ float a=(1.-smoothstep(.07,.23,length(left)))*(1.-.75*footsteps.y);
+ float b=(1.-smoothstep(.07,.23,length(right)))*(1.-.75*footsteps.w);
+ float deck=1.-smoothstep(.28,.61,length(local));
+ return 1.-.79*max(max(a,b),deck);
+}`;
 const declaration=`attribute vec4 blade;attribute vec4 bladeShape; uniform sampler2D mowMask;uniform float gardenTime;
 uniform sampler2D trackMap;uniform vec3 mowerPosition;varying float bladeHeight;varying float cutAmount;`;
 const deformation=`
@@ -20,7 +32,7 @@ bladeHeight=h;cutAmount=cut;`;
 export function createGrass(scene,mask,random,maps,free=()=>true,{basic=false,season=null}={}){
   const tracks=new WheelTracks(season?512:256),trackMap=new T.DataTexture(tracks.data,tracks.n,tracks.n,T.RedFormat);trackMap.magFilter=trackMap.minFilter=T.LinearFilter;trackMap.needsUpdate=true;let lastTime=0;
   const uniforms={trackMap:{value:trackMap},mowMask:{value:mask},gardenTime:{value:0},mowerPosition:{value:new T.Vector3(0,0,-8)}};
-  if(season)Object.assign(uniforms,{canopyMap:season.shade,signature:season.signature,reveal:season.reveal,facing:season.facing});
+  if(season)Object.assign(uniforms,{canopyMap:season.shade,signature:season.signature,reveal:season.reveal,facing:season.facing,footsteps:season.feet});
   const material=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,side:T.DoubleSide,roughness:.87});
   function patch(shader,depth=false){
     Object.assign(shader.uniforms,uniforms);
@@ -43,14 +55,16 @@ export function createGrass(scene,mask,random,maps,free=()=>true,{basic=false,se
   material.onBeforeCompile=s=>{
     patch(s);
     if(!season)return;
-    s.vertexShader='uniform sampler2D canopyMap;uniform float reveal;varying float sunPatch;\n'+s.vertexShader.replace('bladeHeight=h;',`
+    s.vertexShader=summerContact+'uniform sampler2D canopyMap;uniform float reveal;varying float sunPatch;\n'+s.vertexShader.replace('bladeHeight=h;',`
       vec2 lawn=vec2(blade.x/20.+.5,blade.y/24.+.5);
-      sunPatch=texture2D(canopyMap,lawn).r;
+      float footLight=contact(blade.xy-mowerPosition.xz);
+      sunPatch=texture2D(canopyMap,lawn).r+footLight-1.;
+      transformed.y*=footLight;
       transformed.x+=.018*h*h*sin(blade.x*2.+blade.y-gardenTime*1.6)*(1.-cut);
       transformed.y*=1.-reveal*.91;
       bladeHeight=h;`);
     s.fragmentShader='varying float sunPatch;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
-      vec3 shade=mix(vec3(.28,.40,.52),vec3(1.),sunPatch);
+      vec3 shade=mix(vec3(.28,.40,.52),vec3(1.),max(sunPatch,0.))*(1.+min(sunPatch,0.));
       outgoingLight=(outgoingLight*.48+diffuseColor.rgb*.58)*shade;
       outgoingLight*=mix(vec3(.98,.89,.95),vec3(1.75,1.52,1.12),cutAmount);
       #include <opaque_fragment>`);
@@ -98,7 +112,7 @@ export function createGrass(scene,mask,random,maps,free=()=>true,{basic=false,se
      diffuseColor.rgb*=broad*mix(.85,stripe,m)*(1.-texture2D(trackMap,lawnUv).r*.09);`);
     if(season){
       Object.assign(shader.uniforms,uniforms);
-      shader.fragmentShader='uniform sampler2D canopyMap,signature;uniform float reveal;uniform vec2 facing;uniform vec3 mowerPosition;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      shader.fragmentShader=summerContact+'uniform sampler2D canopyMap,signature;uniform float reveal;uniform vec3 mowerPosition;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
         vec2 local=(lawnUv-.5)*vec2(20.,24.)-mowerPosition.xz;
         float shadow=texture2D(canopyMap,lawnUv).r;
         float tuft=.5+.25*sin(lawnUv.x*137.+sin(lawnUv.y*71.)*3.)+.25*sin(lawnUv.y*183.+sin(lawnUv.x*49.)*2.);
@@ -106,7 +120,7 @@ export function createGrass(scene,mask,random,maps,free=()=>true,{basic=false,se
         outgoingLight*=mix(vec3(.85,.64,.80),vec3(1.95,1.22,1.28),m)*(.76+.39*tuft);
         outgoingLight*=.48+.52*smoothstep(.14,.68,length(local));
         outgoingLight*=1.-.2*texture2D(trackMap,lawnUv).r;
-        outgoingLight*=.52+.48*smoothstep(.08,.42,length(local+facing*1.05));
+        outgoingLight*=contact(local)*(.72+.28*smoothstep(.08,.52,length(local+facing*1.21)));
         float monogram=texture2D(signature,vec2(1.-lawnUv.x,lawnUv.y)).r;
         outgoingLight*=mix(vec3(1.),mix(vec3(.38,.51,.53),vec3(1.95,1.65,1.14),monogram),reveal);
         #include <opaque_fragment>`);

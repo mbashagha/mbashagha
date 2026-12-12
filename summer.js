@@ -34,6 +34,8 @@ export async function prepare(){
  const aim=new T.Vector3(),eye=new T.Vector3(),focus=new T.Vector3();
  let initialized=false,lastView='',heading=0;
  const shade={value:null};
+ const feet={value:new T.Vector4()};
+ const portrait=new URLSearchParams(location.search).get('portrait')==='1';
  const facing={value:new T.Vector2(0,1)};
  // Roll the grass in opposite directions for a final monogram on the cut turf.
  const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
@@ -125,18 +127,24 @@ export async function prepare(){
  function start(r){Object.assign(r,{x:2.3,z:-5.15,yaw:-.24,speed:0});initialized=false;}
  function follow(camera,r,dt,{first,aerial,orbitYaw,orbitPitch,reduced,started}){
   facing.value.set(Math.sin(r.yaw),Math.cos(r.yaw));
-  const mobile=camera.aspect<.9,view=first?'first':aerial?'aerial':'follow';
+  const mobile=camera.aspect<.9;
+  const preview=!started&&portrait&&!first&&!aerial;
+  const view=preview?'portrait':first?'first':aerial?'aerial':'follow';
   const snap=!initialized||reduced||lastView!==view;
   const yaw=r.yaw+orbitYaw;
   heading=snap?yaw:heading+Math.atan2(Math.sin(yaw-heading),Math.cos(yaw-heading))*(1-Math.exp(-dt*6));
   const sx=Math.sin(heading),sz=Math.cos(heading);
-  if(first){
-   eye.set(r.x-.88*Math.sin(r.yaw),1.65,r.z-.88*Math.cos(r.yaw));
+  if(preview){
+   const offset=mobile?.96:.85,side=mobile?.2:.28;
+   eye.set(r.x+sx*(offset-1.03)+sz*side,1.68,r.z+sz*(offset-1.03)-sx*side);
+   focus.set(r.x-sx*1.04,1.52,r.z-sz*1.04);
+  }else if(first){
+   eye.set(r.x-1.02*Math.sin(r.yaw),1.65,r.z-1.02*Math.cos(r.yaw));
    focus.set(eye.x+sx*4,eye.y-3.3+orbitPitch*2,eye.z+sz*4);
   }else if(aerial){
    eye.set(0,Math.max(26,22/camera.aspect),-.01);focus.set(0,0,0);
   }else{
-   const d=mobile?4.65:4.06,side=mobile?-1.58:-2.65;
+   const d=mobile?4.8:4.22,side=mobile?-1.49:-2.21;
    eye.set(r.x-sx*d+sz*side,1.86+orbitPitch*1.9,r.z-sz*d-sx*side);
    const ox=eye.x,oz=eye.z;
    eye.x=clamp(ox,-10.05,10.05);eye.z=clamp(oz,-12.3,12.3);
@@ -173,12 +181,12 @@ export async function prepare(){
   r.speed+=(speed-r.speed)*(1-Math.exp(-dt*(throttle?5.6:10)));
   turn+=(steer*(1.85-.31*Math.abs(r.speed))-turn)*(1-Math.exp(-dt*12));
   const yaw=r.yaw+turn*dt;
-  const valid=(x,z,a)=>free(x,z,.34)&&free(x-Math.sin(a)*1.05,z-Math.cos(a)*1.05,.2);
+  const valid=(x,z,a)=>free(x,z,.34)&&free(x-Math.sin(a)*1.21,z-Math.cos(a)*1.21,.2);
   if(valid(r.x,r.z,yaw))r.yaw=yaw;
   else {
    // Pivot about the operator when their heels would cross the boundary.
-   const px=r.x+1.05*(Math.sin(yaw)-Math.sin(r.yaw));
-   const pz=r.z+1.05*(Math.cos(yaw)-Math.cos(r.yaw));
+   const px=r.x+1.21*(Math.sin(yaw)-Math.sin(r.yaw));
+   const pz=r.z+1.21*(Math.cos(yaw)-Math.cos(r.yaw));
    if(valid(px,pz,yaw)){r.x=px;r.z=pz;r.yaw=yaw;}
    else turn=0;
   }
@@ -187,65 +195,8 @@ export async function prepare(){
   else r.speed=0;
   return turn;
  }
- const legs=[];
- let hips,spine,head;
- function dress(actor,machine){
-  actor.traverse(o=>{
-   if(o.material?.name.includes('jersey')){
-    o.material.color.set(0xeedcc6);
-    const geo=o.geometry,p=geo.attributes.position;
-    // Shape the hem, drape the fabric and add diagonal compression folds.
-    for(let i=0;i<p.count;i++){
-     const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
-     const hem=clamp((1.32-y)*2.1,0,1);
-     const fold=Math.sin(y*57+x*13+z*8+Math.sin(13*x)*2)*.006+
-      Math.sin(x*65+Math.sin(y*11))*.0035+Math.sin(y*125-x*35)*.0018;
-     p.setXYZ(i,x*(1-.078*hem),y+hem*.036, z*(1-.12*hem)+fold*(.17+hem*.58)*Math.sign(z));
-    }
-    p.needsUpdate=true;geo.computeVertexNormals();
-   }
-   if(o.material?.name.includes('dark waves')){
-    const p=o.geometry.attributes.position;
-    for(let i=0;i<p.count;i++)p.setY(i,1.72-(1.72-p.getY(i))*.76);
-    p.needsUpdate=true;
-   }
-   if(o.material?.name.includes('linen'))o.material.color.set(0xb67952);
-  });
-  hips=actor.getObjectByName('root');spine=actor.getObjectByName('torso');head=actor.getObjectByName('head');
-  for(const side of ['L','R']){
-   const leg=['thigh','shin','foot'].map(n=>actor.getObjectByName(n+side));
-   if(leg.every(Boolean))legs.push(leg);
-  }
-  // Separate the deck highlights from the tyre and engine materials.
+ function dress(machine){
   machine.traverse(o=>{if(o.isMesh&&o.material.color.r>o.material.color.g*2){o.material.color.set(0xc92b1b);o.material.roughness=.26;o.material.metalness=.32;}});
  }
- // Distance drives foot placement. Stance travels at ground speed, swing
- // returns the heel through a smooth arc. Solve equal length femur/tibia.
- let weight=0;
- function pose(travel,speed,turn,dt){
-  if(legs.length!==2||!hips)return;
-  weight+=(Math.min(1,speed*2.8)-weight)*(1-Math.exp(-dt*13));
-  const phase=travel/1.32,cycle=phase-Math.floor(phase);
-  const bob=.033*Math.cos(cycle*Math.PI*4);
-  hips.position.y=(-.049-bob)*weight;
-  hips.position.x=.022*Math.sin(cycle*6.283)*weight;
-  if(spine){
-   spine.rotation.z=-turn*.035-.014*Math.sin(cycle*6.283)*weight;
-   spine.rotation.x=.036*weight;
-  }
-  if(head)head.rotation.y=turn*.13;
-  legs.forEach(([upper,lower,foot],i)=>{
-   const t=(cycle+i*.5)%1, swing=t>.5, u=(t%.5)*2;
-   const z=.33*(swing?2*u*u*(3-2*u)-1:1-2*u)*weight;
-   const lift=swing?.135*Math.sin(Math.PI*u)**2*weight:0;
-   const y=.85+hips.position.y-lift;
-   const bend=Math.acos(Math.min(1,Math.hypot(y,z)/.85));
-   const hip=Math.atan2(z,y)+bend;
-   upper.rotation.set(Math.PI-hip,0,0);
-   lower.rotation.set(bend*2,0,0);
-   foot.quaternion.set(0,-Math.SQRT1_2,Math.SQRT1_2,0);
-   foot.rotateX(hip-2*bend-lift*1.3);
-  });
- }
- return {start,build,follow,waypoint,drive,shade,light,dress,pose,rye,signature,reveal,facing,finish};
+ return {start,build,follow,waypoint,drive,shade,light,dress,rye,signature,reveal,facing,finish,feet};
 }
