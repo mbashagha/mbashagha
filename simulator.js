@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {createGrass} from './sim-render-grass.js?v=28';
+import {createGrass} from './sim-render-grass.js?v=29';
 import {QualityController,QUALITY} from './sim-render-quality.mjs?v=21';
 import {FrameMetrics} from './sim-render-metrics.mjs';
 import {loadGardenEnvironmentAssets,buildGardenEnvironment} from './sim-garden-environment.js?v=27';
@@ -117,7 +117,7 @@ async function init(){
  bootStage('assetDownloads');
  // Fetch/decode independently, then assemble with the same deterministic random
  // sequence. A slow character or sky no longer holds up every other request.
- const terrace=summer?import('./summer.js?v=2').then(m=>m.prepare()):null;
+ const terrace=summer?import('./summer.js?v=3').then(m=>m.prepare()):null;
  const skyReady=basicGraphics?Promise.resolve(null):new RGBELoader().loadAsync('./assets/garden-v2/day-sky-1k.hdr').catch(()=>null);
  const mapsReady=loadGardenMaps(renderer).then(value=>{bootStage('materials');return value;});
  const environmentReady=loadGardenEnvironmentAssets(summer).then(value=>({value}),error=>({error}));

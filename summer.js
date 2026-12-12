@@ -30,7 +30,7 @@ export async function prepare(){
  rye.wrapS=rye.wrapT=T.MirroredRepeatWrapping;
  const beds=new T.MeshBasicMaterial({map:flowers,alphaTest:.38,side:T.DoubleSide});
  facade.colorSpace=T.SRGBColorSpace;facade.anisotropy=8;
- const brick=new T.MeshBasicMaterial({map:facade});
+ const brick=new T.MeshStandardMaterial({map:facade,emissiveMap:facade,emissive:0xffffff,emissiveIntensity:.32,roughness:.92});
  const aim=new T.Vector3(),eye=new T.Vector3(),focus=new T.Vector3();
  let initialized=false,lastView='',heading=0;
  const shade={value:null};
@@ -86,30 +86,132 @@ export async function prepare(){
   const roof=new T.MeshStandardMaterial({color:0x413d39});
   const stone=new T.MeshStandardMaterial({color:0xa49a85});
   const clay=new T.MeshStandardMaterial({color:0x98593a});
-  const leaves=new T.MeshStandardMaterial({color:0x49622c,roughness:.95});
-  // Recessed brick facade, projecting steel lintels and glazing mullions.
-  for(const x of [-14,0,14]){
-   const wall=new T.Mesh(new T.PlaneGeometry(14,7),brick);
-   wall.rotation.y=Math.PI;wall.position.set(x,3.47,15.82);scene.add(wall);
-   block(roof,x,7,15.9,14,.22,.68);
-   block(metal,x,3.75,15.61,7.36,.31,.45);
-   for(const dx of [-3.55,-1.62,1.62,3.55])block(metal,x+dx,1.84,15.68,.084,3.58,.21);
-   for(const dx of [-1.94,1.88])block(stone,x+dx,4.31,15.72,1.79,.095,.27);
-   for(const dx of [-3.99,3.99])block(metal,x+dx,3.5,15.71,.11,7,.18);
-   block(roof,x,7.4,17.4,14,.95,3.1);
-   for(const dx of [-5.8,4.8]){
-    block(clay,x+dx,7.94,17.5,1.1,1.65,.7);
-    for(let i=-1;i<=1;i++)block(clay,x+dx+i*.33,8.96,17.5,.23,.51,.23);
+  // Draw each bay from its own part of the elevation. Recess the doors
+  // behind the brick returns, with the outer panes catching the sky.
+  const oak=new T.MeshStandardMaterial({color:0x926439,roughness:.83});
+  const glass=new T.MeshStandardMaterial({color:0x42534a,roughness:.11,metalness:.36,transparent:true,opacity:.21,depthWrite:false,envMapIntensity:1.65});
+  function panel(x0,x1,y0,y1,z,mat=brick){
+   const g=new T.PlaneGeometry(x1-x0,y1-y0).rotateY(Math.PI).translate((x0+x1)/2,(y0+y1)/2,z);
+   const {uv,position:p}=g.attributes;
+   for(let i=0;i<4;i++)uv.setXY(i,.5-p.getX(i)/14,(p.getY(i)+.03)/7);
+   const m=new T.Mesh(g,mat);m.receiveShadow=true;scene.add(m);
+  }
+  panel(-7,7,3.73,6.97,15.82);
+  panel(-7,-3.52,0,3.73,15.82);
+  panel(3.52,7,0,3.73,15.82);
+  panel(-3.52,3.52,0,3.73,16.32);
+  panel(-3.51,3.51,.18,3.46,16.24,glass);
+  for(const s of [-1,1]){
+   block(metal,s*3.54,1.83,16.03,.13,3.66,.64);
+   block(metal,s*1.62,1.81,16.19,.082,3.49,.12);
+   block(metal,s*1.53,1.27,16.08,.025,.45,.06);
+   block(metal,s*3.98,3.5,15.71,.093,7,.16);
+   for(let i=0;i<5;i++)block(metal,s*3.98,.47+i*1.55,15.71,.126,.068,.20);
+   const x=s*1.94-.13;
+   block(stone,x,4.21,15.72,1.78,.093,.32);
+   block(stone,x,5.48,15.78,1.59,.045,.09);
+   block(stone,x,5.46,15.78,.032,2.18,.08);
+   panel(x-.69,x+.69,4.48,6.42,15.79,glass);
+  }
+  block(metal,0,3.72,15.64,7.23,.27,.4);
+  block(metal,0,6.98,15.68,14,.13,.32);
+  // Set adjoining buildings back behind the climbing plants.
+  for(const s of [-1,1]){
+   const wing=new T.Mesh(new T.PlaneGeometry(13,6.6),brick);
+   wing.rotation.y=Math.PI;wing.position.set(13.5*s,3.28,17.85);wing.receiveShadow=true;scene.add(wing);
+   block(clay,7*s,3.42,16.87,.18,6.9,2.1);
+   block(roof,s*13.5,6.75,18.8,13,.48,2.45);
+  }
+  for(let i=0;i<17;i++)block(roof,0,7.01+i*.095,15.82+i*.2,14.2,.13,.29);
+  for(const x of [-6.14,5.91]){
+   block(clay,x,8.09,17.5,1.1,1.92,.7);
+   block(stone,x,9.04,17.5,1.2,.13,.8);
+   for(let i=-1;i<=1;i++){
+    batches.get(clay).push(new T.CylinderGeometry(.102,.125,.53,12).translate(x+i*.33,9.35,17.5),
+     new T.CylinderGeometry(.135,.135,.08,12).translate(x+i*.33,9.62,17.5));
    }
   }
-  for(let x=-12;x<=12;x++)for(let z=0;z<5;z++)block(stone,x,-.065,12.4+z*.8,.993,.119,.795);
-  for(const x of [-8.7,-6.5,-4.4,4.9,7,9.3]){
-   const h=.42+rand()*.36,z=13.4+rand();
-   batches.get(clay).push(new T.CylinderGeometry(h*.6,h*.39,h,24).translate(x,h*.5,z),
-    new T.CylinderGeometry(h*.65,h*.65,.09,24).translate(x,h,z));
-   if(!batches.has(leaves))batches.set(leaves,[]);
-   for(let i=0;i<56;i++)batches.get(leaves).push(new T.IcosahedronGeometry(.11,0).scale(1,2.1,1).translate(x+(rand()-.5)*h,h+rand()*.54,z+(rand()-.5)*h));
+  // Two courses of limestone steps and staggered terrace paving.
+  for(let i=0;i<2;i++)for(let x=-4;x<=4;x++)
+   block(stone,x,.043+i*.087,12.28+i*.37,.996,.086,.38);
+  for(let z=0;z<5;z++)for(let x=-12;x<=12;x++)
+   block(stone,x+(z%2)*.5,.084,13.2+z*.76,.994,.167,.754);
+  block(metal,0,.18,16,7,.04,.55);
+  for(const x of [-3.59,3.59]){
+   block(oak,x,1.72,13.15,.16,3.15,.16);
+   block(metal,x,.31,13.15,.18,.31,.18);
+   for(const sign of [-1,1])batches.get(oak).push(new T.BoxGeometry(.098,.88,.11).rotateZ(-sign*.79).translate(x+sign*.34,2.9,13.15));
   }
+  block(oak,0,3.31,13.15,8.46,.19,.16);
+  block(oak,0,3.31,15.61,8.46,.19,.16);
+  for(let i=-9;i<=9;i++)block(oak,i*.445,3.47,14.21,.092,.155,3.32);
+  // Folded leaves, racemes and stems share vertex colours and one draw call.
+  const pts=[],col=[],idx=[],c=new T.Color();
+  function leaf(x,y,z,a,r,h,w,bend,tint){
+   const u=Math.sin(a),v=Math.cos(a),i=pts.length/3;
+   pts.push(x,y,z,x+u*r*.5+v*w,y+h*.5+bend,z+v*r*.5-u*w,
+    x+u*r*.5,y+h*.5+bend+w*.44,z+v*r*.5,
+    x+u*r*.5-v*w,y+h*.5+bend,z+v*r*.5+u*w,x+u*r,y+h,z+v*r);
+   idx.push(i,i+1,i+2,i,i+2,i+3,i+1,i+4,i+2,i+2,i+4,i+3);
+   c.set(tint).multiplyScalar(.66+rand()*.59);
+   for(let j=0;j<5;j++)col.push(c.r,c.g,c.b);
+  }
+  function cluster(x,y,z,length,colour,scale=1){
+   for(let j=0;j<15;j++){
+    const t=j/15,d=(.086-.056*t)*(.67+rand()*.6)*scale;
+    const a=j*2.4;
+    leaf(x,y-length*t,z,a,d,-d*.69,d*.44,d*.13,colour);
+    if(scale<1)leaf(x,y-length*t,z,a+.67,d*.91,-d*.49,d*.38,d*.22,colour);
+   }
+  }
+  function vine(x,y,z,r){
+   for(let j=0;j<44;j++){
+    const a=rand()*6.28,d=r*rand();
+    leaf(x+Math.sin(a)*d,y+rand()*.18,z+Math.cos(a)*d,a,.08+rand()*.15,rand()*.24-.17,.046,.041,j%4?0x465923:0x87933d);
+   }
+  }
+  for(const s of [-1,1]){
+   for(let j=0;j<18;j++)vine(s*(3.59+.089*Math.sin(j*.59)),.2+j*.178,13.12,.135);
+   for(let j=0;j<(s>0?31:16);j++){
+    const x=s*(4.1-j*.102),z=12.81+rand()*.39;
+    vine(x,3.35+rand()*.19,z,.27);
+    if(rand()<.72)cluster(x,3.5,z-.21,.24+rand()*.52,j%3?0x9a82bc:0xd5c7ea);
+   }
+  }
+  for(const x of [-8.7,-6.5,-4.4,4.9,7,9.3]){
+   const h=.42+rand()*.36,z=13.4+rand(),y=.17+h;
+   batches.get(clay).push(new T.CylinderGeometry(h*.6,h*.39,h,24).translate(x,.17+h*.5,z),
+    new T.CylinderGeometry(h*.65,h*.65,.09,24).translate(x,y,z));
+   for(let i=0;i<125;i++){
+    const a=rand()*6.28,d=rand()*h*.41;
+    leaf(x+d*Math.sin(a),y,z+d*Math.cos(a),a,.08+rand()*.33,.48-d*1.55+rand()*.28,.026,.08+rand()*.12,i%3?0x596d33:0x808c55);
+   }
+  }
+  // Plant the outer lip of the borders in drifting groups, with occasional
+  // taller spires that break the line of the hedges.
+  for(const s of [-1,1])for(let j=0;j<74;j++){
+   const z=-11.7+j*.32,x=s*(10.21+.14*Math.sin(z*.29)+.075*Math.cos(z*.71));
+   const drift=.5+.5*Math.sin(z*1.57+s*3);
+   for(let k=0;k<30;k++){
+    const a=rand()*6.28;
+    leaf(x+rand()*.21*s,.05,z+rand()*.33,a,rand()*.38,.11+rand()*(.18+.32*drift),.008+rand()*.014,.1,k%3?0x596636:0x8b9156);
+   }
+   if(drift<.21)continue;
+   for(let k=0;k<5;k++){
+    const px=x+s*(rand()*.21-.09),pz=z+rand()*.32,h=.37+rand()*.59*drift;
+    const dx=rand()*.25-.13;
+    leaf(px,.04,pz,Math.PI/2,dx,h,.009,0,0x617337);
+    leaf(px,.04,pz,1.4,dx,h,.008,0,0x617337);
+    if(drift>.59)cluster(px+dx,h+.04,pz,.15+rand()*.09,k%3?0x825696:0xada1ca,.45);
+    else for(let m=0;m<6;m++)leaf(px+dx,h+.04,pz,m*1.047,.037,.016,.016,.01,0xffefd5);
+   }
+  }
+  const planting=new T.BufferGeometry();
+  planting.setAttribute('position',new T.Float32BufferAttribute(pts,3));
+  planting.setAttribute('color',new T.Float32BufferAttribute(col,3));
+  planting.setIndex(idx);planting.computeVertexNormals();
+  const garden=new T.Mesh(planting,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.86}));
+  garden.receiveShadow=garden.castShadow=true;scene.add(garden);
   for(const [material,geos] of batches){
    const mesh=new T.Mesh(mergeGeometries(geos.map(g=>g.index?g.toNonIndexed():g)),material);
    mesh.receiveShadow=mesh.castShadow=true;scene.add(mesh);
@@ -117,14 +219,15 @@ export async function prepare(){
  }
  function light({night,sun,hemi,scene,renderer}){
   beds.color.set(night?0x7586a3:0xe5e6cf);
-  brick.color.set(night?0x7487ad:0xe1dbcc);
+  brick.color.set(night?0x7788a8:0xdeddd5);
+  brick.emissiveIntensity=night?.09:.32;
   if(night)return;
   sun.position.set(32,26,-9);sun.color.set(0xffe7c4);sun.intensity=4.25;
   hemi.color.set(0xc9deff);hemi.groundColor.set(0x9b9a6c);hemi.intensity=renderer.shadowMap.enabled?1.15:2.2;
-  scene.environmentIntensity=.64;scene.fog=new T.FogExp2(0xbfc8af,.009);
+  scene.environmentIntensity=.64;scene.fog=new T.FogExp2(0xe2d7bd,.0078);
   renderer.toneMappingExposure=1.04;
  }
- function start(r){Object.assign(r,{x:2.3,z:-5.15,yaw:-.24,speed:0});initialized=false;}
+ function start(r){Object.assign(r,{x:2.3,z:-5.15,yaw:-.295,speed:0});initialized=false;}
  function follow(camera,r,dt,{first,aerial,orbitYaw,orbitPitch,reduced,started}){
   facing.value.set(Math.sin(r.yaw),Math.cos(r.yaw));
   const mobile=camera.aspect<.9;
@@ -144,8 +247,8 @@ export async function prepare(){
   }else if(aerial){
    eye.set(0,Math.max(26,22/camera.aspect),-.01);focus.set(0,0,0);
   }else{
-   const d=mobile?4.8:4.22,side=mobile?-1.49:-2.21;
-   eye.set(r.x-sx*d+sz*side,1.86+orbitPitch*1.9,r.z-sz*d-sx*side);
+   const d=mobile?5.15:5.83,side=mobile?-1.06:-1.56;
+   eye.set(r.x-sx*d+sz*side,2.08+orbitPitch*1.9,r.z-sz*d-sx*side);
    const ox=eye.x,oz=eye.z;
    eye.x=clamp(ox,-10.05,10.05);eye.z=clamp(oz,-12.3,12.3);
    eye.y+=Math.hypot(eye.x-ox,eye.z-oz)*.74;
@@ -157,7 +260,7 @@ export async function prepare(){
      eye.x+=rx*(u+.09);eye.z+=rz*(u+.09);eye.y+=1.5;
     }else if(len<1.25){eye.x+=dx*(1.25-len)/Math.max(.01,len);eye.z+=dz*(1.25-len)/Math.max(.01,len);}
    }
-   focus.set(r.x+sx*.86,.93,r.z+sz*.86);
+   focus.set(r.x+sx*.86,1.31,r.z+sz*.86);
   }
   const blend=snap?1:1-Math.exp(-dt*(first?20:9));
   camera.position.lerp(eye,blend);aim.lerp(focus,blend);camera.lookAt(aim);

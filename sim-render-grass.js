@@ -65,8 +65,12 @@ export function createGrass(scene,mask,random,maps,free=()=>true,{basic=false,se
       bladeHeight=h;`);
     s.fragmentShader='varying float sunPatch;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
       vec3 shade=mix(vec3(.28,.40,.52),vec3(1.),max(sunPatch,0.))*(1.+min(sunPatch,0.));
-      outgoingLight=(outgoingLight*.48+diffuseColor.rgb*.58)*shade;
-      outgoingLight*=mix(vec3(.98,.89,.95),vec3(1.75,1.52,1.12),cutAmount);
+      // Ease sub-pixel blade highlights into the colour of the surrounding sward.
+      float farTurf=smoothstep(3.,14.,length(vViewPosition));
+      vec3 grassLight=outgoingLight*.38+diffuseColor.rgb*.81;
+      grassLight=mix(grassLight,vec3(.091,.129,.029),farTurf*.32);
+      outgoingLight=grassLight/(1.+grassLight*(.55+farTurf*.6))*shade;
+      outgoingLight*=mix(vec3(1.08,.93,.92),vec3(1.75,1.52,1.12),cutAmount);
       #include <opaque_fragment>`);
   };material.customProgramCacheKey=()=> 'garden-grass-v20';
   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide});
@@ -84,7 +88,7 @@ export function createGrass(scene,mask,random,maps,free=()=>true,{basic=false,se
       shapes.set([.27+variety*.48,.01+random()*(season?.108:.065),variety>.8?.009:0,variety],i*4);
       const dry=random()<.016;
       color.setHSL(dry?.12:.218+patch*.010+random()*.024,dry?.32:.48+random()*.14,.225+random()*.085+patch*.019,T.SRGBColorSpace);
-      if(season)color.setHSL(dry?.115:.214+patch*.018+variety*.033,dry?.37:.49+random()*.21,.245+random()*.098+patch*.027,T.SRGBColorSpace);
+      if(season)color.setHSL(dry?.115:.201+patch*.011+variety*.029,dry?.37:.42+random()*.20,.274+random()*.068+patch*.021,T.SRGBColorSpace);
       colors.set([color.r,color.g,color.b],i*3);
     }
     geo.setAttribute('blade',new T.InstancedBufferAttribute(blades,4));geo.setAttribute('bladeShape',new T.InstancedBufferAttribute(shapes,4));geo.setAttribute('color',new T.InstancedBufferAttribute(colors,3));geo.instanceCount=count;
@@ -117,7 +121,7 @@ export function createGrass(scene,mask,random,maps,free=()=>true,{basic=false,se
         float shadow=texture2D(canopyMap,lawnUv).r;
         float tuft=.5+.25*sin(lawnUv.x*137.+sin(lawnUv.y*71.)*3.)+.25*sin(lawnUv.y*183.+sin(lawnUv.x*49.)*2.);
         outgoingLight*=mix(vec3(.27,.37,.51),vec3(1.),shadow);
-        outgoingLight*=mix(vec3(.85,.64,.80),vec3(1.95,1.22,1.28),m)*(.76+.39*tuft);
+        outgoingLight*=mix(vec3(.85,.64,.80),vec3(1.95,1.22,1.28),m)*(.94+.34*tuft);
         outgoingLight*=.48+.52*smoothstep(.14,.68,length(local));
         outgoingLight*=1.-.2*texture2D(trackMap,lawnUv).r;
         outgoingLight*=contact(local)*(.72+.28*smoothstep(.08,.52,length(local+facing*1.21)));
