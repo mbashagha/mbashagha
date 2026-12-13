@@ -81,7 +81,7 @@ body.portfolio-open #portfolio-scene{background:#0d241b55;backdrop-filter:blur(8
 #settings button,#settings select,#career-dialog button{min-height:44px}
 #mode{font-size:16px}
 @media(pointer:coarse){#garden:focus-visible{outline:none}}
-body.signing :is(#hud,#top){visibility:hidden}
+body.finishing :is(#hud,#top){visibility:hidden}
 #top,#hud{-webkit-tap-highlight-color:transparent}
 
 /* Let the last camera frame dissolve onto the already rendered lawn. */
@@ -185,4 +185,29 @@ body:has(#settings[open],#error:not([hidden])) #stick{visibility:hidden}
   #tools #mow-all{padding-inline:10px;font-size:13px}
   #welcome h1{font-size:30px}
   #welcome p{font-size:12px}
+}
+
+/* Start over sits alongside the cut percentage, clear of the joystick. */
+#start-over{
+  pointer-events:auto;white-space:nowrap;gap:6px;padding:0 15px;min-height:46px;
+  font-size:14px;color:var(--paper);background:#12281e99;border:1px solid #fff5;
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)
+}
+#start-over svg{width:16px;height:16px}
+#start-over:hover{background:#0d201bce}
+#start-over:focus-visible{outline:2px solid var(--paper);outline-offset:3px}
+.portfolio-open #hud{visibility:hidden}
+@media(max-width:700px){
+  #meter{width:auto;gap:9px}
+  #start-over{padding-inline:11px;font-size:13px;min-height:44px}
+}
+@media(max-width:380px){
+  #meter{gap:7px}
+  #start-over{padding-inline:9px;gap:4px}
+}
+@media(max-width:355px){
+  #meter{bottom:calc(var(--diam) + 10px)}
+}
+@media(min-width:541px) and (max-width:700px) and (max-height:510px){
+  #meter{position:absolute;right:0;bottom:calc(var(--diam) + 3px);margin:0}
 }

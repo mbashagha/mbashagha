@@ -1,23 +1,20 @@
 import * as T from 'three';
 import {loadActor} from './actor.js?v=85';
 import {loadMower} from './mower.js';
-import {createTurf} from './turf.js?v=87';
+import {createTurf} from './turf.js?v=92';
 import {start,step,bounds,deck,confine,clamp} from './drive.js?v=87';
 
 const el=id=>document.getElementById(id), canvas=el('garden'), query=new URLSearchParams(location.search);
 const film=window.gardenFilm;
 const mobile=matchMedia('(pointer:coarse)').matches, reduced=film.reduced;
 const width=bounds.maxX-bounds.minX,depth=bounds.maxZ-bounds.minZ;
-const storage=film.storage;
 let player=start(), target=null, pointer=null, keys=new Set(), game=null, moved=false;
-let reveal=0,finished=false, open=false, wide=reduced, time=0, dirty=false, lastSave=0, frames=[], last=0;
+let finishAt=0,finished=false, open=false, wide=reduced, time=0, frames=[], last=0;
 let sweep=null;
 const mowAll=el('mow-all');
 function startSweep(){
-  if(!game||paused()||reveal||finished||sweep)return;
-  // Save manual progress once. Don't store an intermediate sweep if
-  // the tab is closed or the user switches to a different edition.
-  stop();persist();moved=true;
+  if(!game||paused()||finishAt||finished||sweep)return;
+  stop();moved=true;
   sweep={elapsed:0,col:0};
   mowAll.disabled=true;
   canvas.focus({preventScroll:true});
@@ -31,7 +28,7 @@ function advanceSweep(dt,instant=false){
   game.turf.finishColumns(sweep.col,end);
   sweep.col=end;
   if(t>=1){
-    sweep=null;game.nextHUD=0;dirty=true;
+    sweep=null;game.nextHUD=0;
   }
 }
 mowAll.onclick=startSweep;
@@ -39,7 +36,6 @@ addEventListener('mo:mow-all',startSweep);
 const paused=()=>opening||open||el('settings').open||document.hidden;
 const intro=el('arrival-scene'),arrival=el('arrival');
 let opening=false,landing=false,introTimer,attempt=0;
-const saved=film.saved;
 const introAudio=el('intro-audio'),autoIntro=el('autoplay-intro');
 const introKey=film.pref;
 autoIntro.checked=film.auto;
@@ -179,65 +175,45 @@ function stop(){
   player.speed=player.turn=0;
   if(sound)sound.gain.gain.setTargetAtTime(0,sound.ctx.currentTime,.05);
 }
-function persist(){
-  if(!game||!dirty||sweep)return;
-  try{
-    localStorage.setItem(storage,JSON.stringify({cut:game.turf.save(),finished,player}));
-    dirty=false;lastSave=time;
-  }catch{lastSave=time}
-}
-function restore(){
-  try{
-    const v=saved;
-    if(!v || !['x','z','angle','distance'].every(k=>Number.isFinite(v.player[k])))return;
-    const p=deck(v.player),q=confine(p,0);
-    if(p.x!==q.x||p.z!==q.z||!game.turf.restore(v.cut))return;
-    Object.assign(player,v.player,{speed:0,turn:0});
-    finished=game.turf.progress()>=.9; moved=true;
-    mowAll.hidden=finished;
-    el('blade').checked=player.blade;
-  }catch{}
-}
 function reset(){
   sweep=null;mowAll.disabled=mowAll.hidden=false;
-  stop();landing=false;reveal=0;game?.turf.sign(0);game?.turf.reset();player=start();
-  // The HUD, autosave and animation all use the same simulation clock.
-  // Deadlines from the previous lawn would suppress them on the next run.
-  time=lastSave=last=0;finished=moved=dirty=false;
+  stop();landing=false;finishAt=0;game?.turf.reset();player=start();
+  time=last=0;finished=moved=false;
+  wide=reduced;el('view').setAttribute('aria-pressed',wide);
   el('blade').checked=true;el('settings').close();
-  try{localStorage.removeItem(storage)}catch{}
+  el('percent').textContent='0%';
   if(game){game.nextHUD=0;game.departure=undefined;game.snap=true;game.turf.update(0,player);meter()}
 }
-function route(view){
-  const u=new URL(location.href);u.searchParams.set('view',view);u.hash='';
+function backToLawn(){
+  const u=new URL(location.href);u.searchParams.set('view','game');u.hash='';
   history.replaceState(null,'',u)
 }
 const workLabel=el('work').innerHTML;
 function portfolio(show){
   if(show)endIntro();
   if(show&&sweep){advanceSweep(0,true);finished=true;}
-  open=show;reveal=0;document.body.classList.remove("signing");stop();persist();
+  open=show;finishAt=0;document.body.classList.remove("finishing");stop();
   document.body.classList.toggle('portfolio-open',show);
   el('portfolio-scene').inert=!show;
   canvas.inert=show;
   el('work').innerHTML=show?(finished?'Mow again':'Back to lawn'):workLabel;
   document.title=show?'Mo Bashagha — Product Designer':'Mo the lawn! — Mo Bashagha';
-  if(show){el('portfolio-title').focus({preventScroll:true});route('portfolio')}
-  else{canvas.focus({preventScroll:true});route('game')}
+  if(show)el('portfolio-title').focus({preventScroll:true});
+  else{canvas.focus({preventScroll:true});backToLawn()}
 }
 el('work').onclick=()=>{if(open&&finished)reset();portfolio(!open)};
 el('fallback').onclick=()=>portfolio(true);
 el('retry').onclick=()=>location.reload();
 el('name').onclick=e=>{e.preventDefault();portfolio(true)};
-el('mode').onchange=e=>{if(e.target.value){persist();location.assign(e.target.value)}};
-el('workbtn').onclick=()=>{el('career-dialog').showModal();el('workbtn').setAttribute('aria-expanded','true');history.pushState(null,'','#work')};
+el('mode').onchange=e=>{if(e.target.value){location.assign(e.target.value)}};
+el('workbtn').onclick=()=>{el('career-dialog').showModal();el('workbtn').setAttribute('aria-expanded','true');history.pushState({work:true},'',location.pathname+location.search+'#work')};
 el('career-close').onclick=()=>el('career-dialog').close();
-el('career-dialog').onclose=()=>{el('workbtn').setAttribute('aria-expanded','false');if(location.hash==='#work')history.back()};
+el('career-dialog').onclose=()=>{el('workbtn').setAttribute('aria-expanded','false');if(location.hash==='#work'){if(history.state?.work)history.back();else history.replaceState(null,'',location.pathname+location.search)}};
 el('career-dialog').onclick=e=>{if(e.target===el('career-dialog')){
   const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close()}};
 addEventListener('popstate',()=>{if(location.hash==='#work'){if(!open)portfolio(true);el('career-dialog').showModal()}else el('career-dialog').close()});
 function pause(){
-  stop();persist();
+  stop();
   el('replay-intro').hidden=moved||!game;
   el('settings').showModal();
 }
@@ -250,7 +226,12 @@ el('replay-intro').onclick=()=>{
   el('skip-intro').focus({preventScroll:true});
 };
 el('restart').onclick=reset;
-el('blade').onchange=e=>{player.blade=e.target.checked;dirty=true};
+el('start-over').onclick=()=>{
+  if(!moved||paused()||finishAt||sweep)return;
+  reset();
+  canvas.focus({preventScroll:true});
+};
+el('blade').onchange=e=>{player.blade=e.target.checked};
 el('view').setAttribute('aria-pressed',wide);
 el('view').onclick=()=>{landing=false;wide=!wide;el('view').setAttribute('aria-pressed',wide);canvas.focus({preventScroll:true})};
 el('quality').onchange=()=>{if(game){game.scale=1;resize()}};
@@ -287,14 +268,14 @@ addEventListener('keydown',e=>{
   }
   if(!steeringFromIntro&&e.target.closest('button,select,input,dialog,a'))return;
   if(open){if(e.key==='Escape'&&!el('career-dialog').open)el('work').click();return}
-  if(paused()||reveal||sweep)return;
+  if(paused()||finishAt||sweep)return;
   if(movement.includes(e.code)){e.preventDefault();keys.add(e.code);target=null}
   else if(['Space','Escape'].includes(e.code)){e.preventDefault();pause()}
   else if(e.code==='KeyC'&&!e.repeat)el('view').click();
 });
 addEventListener('keyup',e=>keys.delete(e.code));
-for(const ev of ['pagehide','blur','visibilitychange'])addEventListener(ev,()=>{stop();persist()});
-document.addEventListener('visibilitychange',()=>{last=0;stop();persist()});
+for(const ev of ['pagehide','blur'])addEventListener(ev,stop);
+document.addEventListener('visibilitychange',()=>{last=0;stop();});
 const stick=el('stick'),thumb=stick.querySelector('i');
 function releaseStick(){
   const id=pointer?.id;
@@ -316,7 +297,7 @@ function steerPointer(e){
   thumb.style.transform='translate('+p.dx*r+'px,'+p.dy*r+'px)';
 }
 canvas.onpointerdown=e=>{
-  if(!game||paused()||reveal||sweep||pointer||e.button!==0)return;
+  if(!game||paused()||finishAt||sweep||pointer||e.button!==0)return;
   const box=stick.getBoundingClientRect(),radius=box.width/2;
   const cx=box.left+radius,cy=box.top+radius;
   const offset=Math.hypot(e.clientX-cx,e.clientY-cy);
@@ -358,13 +339,14 @@ function controls(){
   return {x:-sz*x+sx*y,z:sx*x+sz*y,power}
 }
 el('map').onpointerdown=e=>{
-  if(pointer||paused()||reveal||sweep||e.button!==0)return;
+  if(pointer||paused()||finishAt||sweep||e.button!==0)return;
   const r=e.currentTarget.getBoundingClientRect();
   target=confine({x:bounds.maxX-(e.clientX-r.left)/r.width*width,z:bounds.maxZ-(e.clientY-r.top)/r.height*depth});
   canvas.focus({preventScroll:true})
 };
 function meter(){
   el('welcome').hidden=moved;el('meter').hidden=!moved;
+  el('start-over').hidden=!!sweep||finished;
   if(!moved)return;
   const value=game.turf.progress();
   el('percent').textContent=Math.floor(value*100)+'%';
@@ -415,67 +397,19 @@ function follow(dt){
   }
   let x=full?.53:.5+(a.x*.54+c.x*.46)*.5;
   let y=full?.579:.5-(a.y+Math.min(b.y,c.y))*.25-.02*fh;
-  if(!wide&&ar>1.15&&!opening&&!landing&&!reveal){
+  if(!wide&&ar>1.15&&!opening&&!landing){
     const room=clamp((ar-1.15)/.42,0,1);
     fh=Math.min(h,fh*(1+.10*room));
     y-=.066*room*fh;
   }
   // Look a fraction of a second along the projected deck path. Ease this
   // away as the operator turns so the player stays in the portrait crop.
-  if(!wide&&!reduced&&!opening&&!landing&&!reveal){
+  if(!wide&&!reduced&&!opening&&!landing){
     const lead=.23*player.speed/(1+.46*Math.abs(player.turn));
     const ahead=view(p.x+lead*Math.sin(player.angle),0,p.z+lead*Math.cos(player.angle));
     x+=clamp(.5*(ahead.x-c.x),-.047*fh*ar/aspect,.047*fh*ar/aspect);
     y+=clamp(.5*(c.y-ahead.y),-.04*fh,.04*fh);
   }
-  if(reveal){
-    // Start where the frame actually stopped, including a crop against the
-    // edge of the plate. Ease pan and framing together before the final hold.
-    const from=g.endView??={x:g.cx,y:g.cy,h:g.h};
-    // Pick a clear patch of cut grass for the initials, away from both
-    // the operator and the deck. Test in the fixed camera's projection.
-    if(!g.signed){
-      let best=-Infinity;
-      const nose=view(p.x+.45*Math.sin(player.angle),0,p.z+.45*Math.cos(player.angle));
-      const samples=[a,b,c,nose,a.clone().lerp(b,.5),b.clone().lerp(c,.5)];
-      for(const dx of [0,-.75,.75,-1.44,1.44])for(const dz of [0,.8,-.8,1.46,-1.46]){
-        const xx=.55+dx,zz=1.25+dz;
-        const pt=view(xx,0,zz),unit=view(xx-.845,0,zz+.535);
-        const scale=Math.abs(unit.x-pt.x);
-        const clear=Math.min(...samples.map(o=>Math.hypot(o.x-pt.x,2.25*(o.y-pt.y))))/scale;
-        // On a narrow screen keep the letters and the mower in one shot.
-        const spread=Math.max(...samples.map(o=>Math.abs(o.x-pt.x)))/scale;
-        const score=Math.min(clear,1.99)-.15*Math.hypot(dx,dz)-.06*dz
-          -(ar<.8?.34*Math.max(0,spread-1.16):0);
-        if(score>best){g.turf.signature.set(xx,zz);best=score}
-      }
-      g.signed=true;
-    }
-    const centre=view(g.turf.signature.x,0,g.turf.signature.y),t=clamp((time-reveal)/1.55,0,1);
-    const blend=t*t*t*(10+t*(-15+6*t));
-    const height=Math.min(h,from.h),half=.5*height*ar/aspect;
-    const startX=clamp(from.x,half,1-half),startY=clamp(from.y,height/2,1-height/2);
-    const end=Math.min(h,Math.max(.42,(ar<.8?.43:.36)/ar)),edge=.5*end*ar/aspect;
-    // Leave space for Mo's head beside the lettering on wide displays.
-    const sx=.5+.5*centre.x,sy=.5-.5*centre.y;
-    const ax=.5+.5*a.x,ay=.5-.5*a.y;
-    let mx=ar>=1.25?clamp(ax-sx,-edge,edge)*.14:0;
-    if(ar<.8){
-      const nose=view(p.x+.45*Math.sin(player.angle),0,p.z+.45*Math.cos(player.angle));
-      const xs=[ax,.5+.5*b.x,.5+.5*c.x,.5+.5*nose.x];
-      const lo=Math.min(...xs)-sx,hi=Math.max(...xs)-sx;
-      // Leave room for the tyres and the full width of both letters.
-      const letter=Math.abs(view(g.turf.signature.x-1.10,0,g.turf.signature.y+.69).x-centre.x)*.5;
-      const inner=Math.min(.18/aspect,edge);
-      const room=Math.max(0,.94*inner-letter);
-      mx=clamp(clamp(0,hi-.69*inner,lo+.69*inner),-room,room);
-    }
-    const my=ar>=1.25?clamp(ay+.405*end-sy,-.14*end,0):0;
-    x=startX+blend*(clamp(sx+mx,edge,1-edge)-startX);
-    y=startY+blend*(clamp(sy+my,end/2,1-end/2)-startY);
-    fh=height+blend*(end-height);
-    g.snap=true; // This move already includes damping.
-  }else {g.endView=undefined;g.signed=false}
   // Match the 3:2 Blender camera, including its centre-cut portrait encode.
   // Very wide displays reserve a little more room for the front wheels.
   // Stay on the last composition until the first step or a view change.
@@ -502,7 +436,7 @@ function follow(dt){
   const zoomRate=3.8*startEase*startEase*(3-2*startEase);
   const dh=(fh-g.h)*(g.snap||reduced?1:1-Math.exp(-dt*zoomRate));
   const maxChange=g.h*dt*.30;
-  g.h+=portraitFollow&&!reveal&&!g.snap?clamp(dh,-maxChange,maxChange):dh;
+  g.h+=portraitFollow&&!g.snap?clamp(dh,-maxChange,maxChange):dh;
   const height=g.h,width=height*ar/aspect;
   const left=clamp(g.cx-width/2,0,1-width),top=clamp(g.cy-height/2,0,1-height);
   camera.setViewOffset(config.width,config.height,left*config.width,top*config.height,width*config.width,height*config.height);
@@ -527,10 +461,10 @@ function frame(t){
   last=t;time+=dt;
   const {camera,renderer,scene,actor,mower,turf}=game;
   if(sweep&&!paused())advanceSweep(dt);
-  const input=paused()||reveal||sweep?null:controls();
+  const input=paused()||finishAt||sweep?null:controls();
   step(player,input,dt);
   const moving=player.speed>.001||Math.abs(player.turn)>.005;
-  if(moving){moved=dirty=true}
+  if(moving){moved=true}
   for(const model of [actor,mower]){
     model.group.position.set(player.x,0,player.z);model.group.rotation.y=player.angle;
     model.pose(player.distance,player.speed,player.turn,time);
@@ -542,18 +476,14 @@ function frame(t){
   const light=clamp((game.sample[offset+1]-32)/70,0,1);
   game.sun.intensity+=(.46+light*3.15-game.sun.intensity)*(1-Math.exp(-dt*5.5));
   game.sky.intensity+=(1.24+.49*light-game.sky.intensity)*(1-Math.exp(-dt*5.5));
-  if(reveal){
-    turf.sign(clamp((time-reveal-.62)/1.08,0,1));
-    if(time-reveal>2.5){reveal=0;portfolio(true)}
-  }
+  if(finishAt&&time-finishAt>=.65)portfolio(true);
   renderer.render(scene,camera);
   if(!paused())motor();
   if(game.snap||!game.nextHUD||time>=game.nextHUD){
     meter();game.nextHUD=time+.12;
     if(!sweep&&!finished&&turf.progress()>=.90){
-      finished=true;dirty=true;stop();persist();if(reduced)portfolio(true);else {reveal=time;document.body.classList.add("signing")}
+      finished=true;stop();if(reduced)portfolio(true);else {finishAt=time;document.body.classList.add("finishing")}
     }
-    if(time-lastSave>2)persist();
   }
   if(since>0&&el('quality').value==='auto'&&game.scale>.66){
     frames.push(since);
@@ -684,11 +614,11 @@ async function boot(){
   // Finish material compilation before controls can access a partial scene.
   await renderer.compileAsync(scene,camera);
   game={sun,sky,sample,renderer,scene,camera,photo,texture,config,turf,actor,mower,sx:dir.x,sz:dir.z,scale:1,cx:.5,cy:.5,h:.5,snap:true};
-  restore();resize();follow(0);game.snap=true;meter();
+  resize();follow(0);game.snap=true;meter();
   addEventListener('resize',resize);
   el('hint').textContent=mobile?'Drag to steer or tap the grass':'Click the grass or use the arrow keys';
-  if(query.get('view')==='portfolio'||location.hash==='#work'||((finished||reduced)&&query.get('view')!=='game')){
-    const work=location.hash==='#work';portfolio(true);if(work)el('workbtn').click();
+  if(query.get('view')==='portfolio'||location.hash==='#work'||(reduced&&query.get('view')!=='game')){
+    portfolio(true);if(location.hash==='#work'){el('career-dialog').showModal();el('workbtn').setAttribute('aria-expanded','true')}
   }
   turf.update(0,player);
   renderer.render(scene,camera);
@@ -700,7 +630,7 @@ async function boot(){
   requestAnimationFrame(frame);
   if(opening&&arrival.ended)endIntro(true);
 }
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();endIntro();stop();persist();el('error').hidden=false});
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();endIntro();stop();el('error').hidden=false});
 canvas.addEventListener('webglcontextrestored',()=>location.reload());
 if(film.start)startIntro(true);
 boot().catch(err=>{

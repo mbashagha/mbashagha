@@ -6,7 +6,7 @@
 <title>Mo the lawn! — Mo Bashagha</title>
 <link rel="icon" href="../favicon.svg">
 <link rel="stylesheet" href="../portfolio-ui.css">
-<link rel="stylesheet" href="./garden.css?v=90">
+<link rel="stylesheet" href="./garden.css?v=92">
 <link rel="modulepreload" href="../vendor/three.module.min.js">
 <script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
 </head>
@@ -27,9 +27,7 @@
 window.gardenFilm=(()=>{
   const url=new URL(location.href),q=url.searchParams;
   const gameOnly=q.get('view')!=='portfolio'&&url.hash!=='#work';
-  // Old comparison links keep their own save. All paths play the same film.
-  const legacySave=q.get('intro')==='b';
-  const pref='mo:photoreal:play-intro',storage=legacySave?'mo:photoreal:087-sweep':'mo:photoreal:087';
+  const pref='mo:photoreal:play-intro';
   const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const net=navigator.connection;
   const poster=innerWidth/innerHeight<=.75?'./wheel-tall.jpg?v=90':'./wheel.jpg?v=90',tall='./wheel-tall.mp4?v=90',wide='./wheel.mp4?v=90';
@@ -46,9 +44,10 @@ window.gardenFilm=(()=>{
     return r.responseStart>0&&r.encodedBodySize>=8192&&ms>=50&&r.encodedBodySize*8<2750*ms;
   });
   const light=!offline&&(net?.saveData||(!fast&&constrained));
-  let saved,auto=true;
-  try{auto=localStorage.getItem(pref)!=='off';saved=JSON.parse(localStorage.getItem(storage))}catch{}
-  const start=gameOnly&&!saved&&auto&&!reduced&&q.get('intro')!=='0'&&(offline||!net?.saveData);
+  // Remember the intro preference only. A round lives in this document.
+  let auto=true;
+  try{auto=localStorage.getItem(pref)!=='off'}catch{}
+  const start=gameOnly&&auto&&!reduced&&q.get('intro')!=='0'&&(offline||!net?.saveData);
   function source(portrait){
     if(light)return portrait?'./wheel-tall-light.mp4?v=90':'./wheel-light.mp4?v=90';
     return portrait?tall:wide;
@@ -62,7 +61,7 @@ window.gardenFilm=(()=>{
     v.poster=poster;
     v.src=source(portrait);
   }
-  return {auto,pref,saved,storage,reduced,start,light,source,
+  return {auto,pref,reduced,start,light,source,
     get poster(){return innerWidth/innerHeight<=.75?'./wheel-tall.jpg?v=90':'./wheel.jpg?v=90'}};
 })();
 </script>
@@ -72,7 +71,7 @@ window.gardenFilm=(()=>{
   <a id="name" href="?view=portfolio">Mo Bashagha<small>Product designer</small></a>
   <label id="modes">Ultra Dec ‘26 <svg viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg>
     <select id="mode" aria-label="Garden edition">
-      <option value="">Ultra Dec ‘26</option><option value="../index.html?gfx=retro&view=game">8-bit</option><option value="../index.html?gfx=ultra&view=game">Ultra June ‘26</option><option value="../simulator.html?view=game">Ultra Sept ‘26</option>
+      <option value="">Ultra Dec ‘26</option><option value="../classic.html?gfx=retro&view=game">8-bit</option><option value="../classic.html?gfx=ultra&view=game">Ultra June ‘26</option><option value="../simulator.html?view=game">Ultra Sept ‘26</option>
     </select>
   </label>
   <button id="work">View work <svg viewBox="0 0 20 20"><path d="M4 16 16 4M5 4h11v11"/></svg></button>
@@ -83,7 +82,9 @@ window.gardenFilm=(()=>{
     <i></i>
   </div>
   <div id="welcome"><h1>Mo the lawn!</h1><p id="hint" role="status">Preparing the garden…</p></div>
-  <div id="meter" hidden><canvas width="156" height="130" id="map" aria-hidden="true"></canvas><div><strong id="percent">0%</strong><span>Lawn mown</span></div></div>
+  <div id="meter" hidden><canvas width="156" height="130" id="map" aria-hidden="true"></canvas><div><strong id="percent">0%</strong><span>Lawn mown</span></div>
+    <button id="start-over" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v5h5M3.4 8a7 7 0 1 1 .6 5"/></svg>Start over</button>
+  </div>
   <div id="tools">
     <button id="mow-all" type="button" title="Finish the lawn and see my work">Mow all</button>
     <button id="view" aria-label="Wide camera" title="Wide camera" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></svg></button>
@@ -234,5 +235,5 @@ window.gardenFilm=(()=>{
                 <p class="hint"><span class="key"></span> Career milestone &nbsp;&nbsp; <span class="key work"></span> Shipped work</p>
             </div>
 </div></dialog>
-<script type="module" src="./main.js?v=90"></script>
+<script type="module" src="./main.js?v=92"></script>
 </body></html>

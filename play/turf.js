@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
-// World metres, +Z forward. Red records each harvested cell once, green
-// stores the rolling tyre imprint, blue and alpha describe the lay of the cut.
+// Cut coverage in red. Blue and alpha store the lay of the grass.
+// Pressure under moving tyres and shoes is computed in the shader only.
 function createSwath({minX,maxX,minZ,maxZ},reduced) {
   const width=maxX-minX, depth=maxZ-minZ;
   const cols=Math.ceil(width*54),rows=Math.ceil(depth*54);
@@ -10,17 +10,13 @@ function createSwath({minX,maxX,minZ,maxZ},reduced) {
   const texture=new THREE.DataTexture(texels,cols,rows,THREE.RGBAFormat);
   texture.minFilter=texture.magFilter=THREE.LinearFilter;
   texture.needsUpdate=true;
-  // The persistent cut map keeps its original save format. A separate, short
-  // lived channel records newly exposed tips as they settle into the stripe.
+  // Recently cut tips relax over the next 1.25 seconds.
   const tips=new Uint8Array(cols*rows), active=new Uint32Array(tips.length);
   const fresh=new THREE.DataTexture(tips,cols,rows,THREE.RedFormat);
   fresh.minFilter=fresh.magFilter=THREE.LinearFilter;
   fresh.needsUpdate=true;
-  // Keep the r1 byte for each cell beside its RGBA texel. Cell direction
-  // never changes once cut, even when the wheels cross it again.
-  const mask=new Uint8Array(cols*rows);
   let total=0,last=null,live=0,clock=0;
-  // Use the existing mask allocation for a small subimage upload. Three
+  // Use the existing texture allocation for a small subimage upload. Three
   // r170's copyTextureToTexture queries GL state on every call, stalling
   // some drivers. Other versions retain the ordinary DataTexture path.
   const region=new THREE.Box2();
@@ -67,41 +63,31 @@ function createSwath({minX,maxX,minZ,maxZ},reduced) {
 
   // Capsule signed distance from the swept path. Stamping a segment keeps
   // coverage continuous even on frames delayed by loading or shader compilation.
-  function sweep(x,z,ex,ez,radius,track,sideX,sideZ) {
+  function sweep(x,z,ex,ez,radius,sideX,sideZ) {
     const x0=Math.max(0,Math.floor((Math.min(x,ex)-radius-minX)/dx));
     const x1=Math.min(cols-1,Math.floor((Math.max(x,ex)+radius-minX)/dx));
     const z0=Math.max(0,Math.floor((Math.min(z,ez)-radius-minZ)/dz));
     const z1=Math.min(rows-1,Math.floor((Math.max(z,ez)+radius-minZ)/dz));
     const bx=Math.round(127.5*(1+sideX)),bz=Math.round(127.5*(1+sideZ));
-    const bearing=track?0:128|((Math.round(Math.atan2(bx-127.5,bz-127.5)*8/Math.PI)&15)<<3);
     const a=ex-x,b=ez-z,inv=1/Math.max(1e-12,a*a+b*b);
     let changed=false;
     for(let row=z0;row<=z1;row++) {
       const pz=minZ+(row+.5)*dz-z;
       for(let col=x0;col<=x1;col++) {
         const i=(row*cols+col)*4;
-        if(!track&&texels[i])continue;
+        if(texels[i])continue;
         const px=minX+(col+.5)*dx-x;
         const t=Math.min(1,Math.max(0,(a*px+b*pz)*inv));
         const qx=px-a*t,qz=pz-b*t,d2=qx*qx+qz*qz;
         if(d2>radius*radius)continue;
-        if(track) {
-          const w=Math.min(1,2.1*(1-d2/(radius*radius)));
-          const strength=Math.round(w*255);
-          if(strength<=texels[i+1])continue;
-          texels[i+1]=strength;
-          mask[i/4]=(mask[i/4]&248)|Math.round(strength/255*7);
-        } else {
-          texels[i]=255;
-          texels[i+2]=bx;
-          texels[i+3]=bz;
-          mask[i/4]=bearing|(mask[i/4]&7);
-          if(!reduced){
-            const cell=i/4;
-            tips[cell]=255;active[live++]=cell;
-          }
-          total++;
+        texels[i]=255;
+        texels[i+2]=bx;
+        texels[i+3]=bz;
+        if(!reduced){
+          const cell=i/4;
+          tips[cell]=255;active[live++]=cell;
         }
+        total++;
         changed=true;
       }
     }
@@ -121,75 +107,31 @@ function createSwath({minX,maxX,minZ,maxZ},reduced) {
     const change=Math.hypot(here.x-prev.x,here.z-prev.z);
     if(change<1e-6&&Math.abs(sx-prev.sx)+Math.abs(sz-prev.sz)<1e-6)return 0;
     const before=total;
-    if(blade)sweep(prev.x,prev.z,here.x,here.z,.44,false,sx,sz);
-    for(const i of [-.39,.39])for(const j of [-.28,.28]){
-      sweep(prev.x+i*prev.sz+j*prev.sx,prev.z-i*prev.sx+j*prev.sz,
-            here.x+i*sz+j*sx,here.z-i*sx+j*sz,.071,true,0,0);
-    }
+    if(blade)sweep(prev.x,prev.z,here.x,here.z,.44,sx,sz);
     if(!reduced&&total!==before)fresh.needsUpdate=true;
     return (total-before)*dx*dz;
   }
-  // One byte per cell in storage. Resolution remains constant when a phone
-  // rotates or browser quality changes. Do not overwrite a valid field on error.
-  const version='r1:'+cols+'x'+rows+':';
-  function save(){
-    if(mask.toBase64)return version+mask.toBase64();
-    let bytes='';
-    for(let k=0;k<mask.length;k+=8192)bytes+=String.fromCharCode(...mask.subarray(k,k+8192));
-    return version+btoa(bytes);
-  }
-  function restore(encoded){
-    if(typeof encoded!=='string'||!encoded.startsWith(version)||encoded.length!==version.length+4*Math.ceil(cols*rows/3))return false;
-    let bytes;
-    try {bytes=atob(encoded.slice(version.length))}catch{return false}
-    if(bytes.length!==cols*rows)return false;
-    total=0; last=null;clearTips();
-    for(let k=0;k<bytes.length;k++){
-      const i=k*4,v=bytes.charCodeAt(k),angle=(v>>3&15)*Math.PI/8;
-      mask[k]=v&128?v:v&7;
-      texels[i]=v&128?255:0;
-      texels[i+1]=Math.round((v&7)*255/7);
-      texels[i+2]=v&128?Math.round(127.5*(1+Math.sin(angle))):0;
-      texels[i+3]=v&128?Math.round(127.5*(1+Math.cos(angle))):0;
-      total+=v>>7;
-    }
-    texture.needsUpdate=true;
-    return true;
-  }
-  // Positive world X projects to the left. Upload only the newly
-  // mown columns. Preserve existing user stripes and tyre imprints.
+  // Finish only untouched columns. Keep the direction of earlier passes.
   function finishColumns(start,end){
     const left=cols-end,right=cols-start;
     if(left>=right)return;
     for(let col=left;col<right;col++){
       const forward=Math.floor(col*dx/.88)%2;
-      for(let cell=col;cell<mask.length;cell+=cols){
+      for(let cell=col;cell<cols*rows;cell+=cols){
         const i=4*cell;
         if(texels[i])continue;
         texels[i]=255;
         texels[i+2]=128;
         texels[i+3]=forward?255:0;
-        mask[cell]=(forward?128:192)|(mask[cell]&7);
         total++;
       }
     }
     region.min.x=Math.min(region.min.x,left);region.min.y=0;
     region.max.x=Math.max(region.max.x,right);region.max.y=rows;
   }
-  function finish(){
-    clearTips();
-    for(let i=0;i<texels.length;i+=4)if(!texels[i]){
-      texels[i]=255;
-      texels[i+2]=128;
-      texels[i+3]=Math.floor((i/4%cols)*dx/.88)%2?255:0;
-      mask[i/4]=(texels[i+3]?128:192)|(mask[i/4]&7);
-    }
-    total=cols*rows;
-    texture.needsUpdate=true;
-  }
   return {
-    texture,fresh,sync,settle,advance,save,restore,finish,finishColumns,progress:()=>total/(cols*rows),
-    reset(){total=0; last=null;clearTips(); mask.fill(0); texels.fill(0); texture.needsUpdate=true;}
+    texture,fresh,sync,settle,advance,finishColumns,progress:()=>total/(cols*rows),
+    reset(){total=0; last=null;clearTips(); region.makeEmpty(); texels.fill(0); texture.needsUpdate=true;}
   };
 }
 
@@ -236,13 +178,11 @@ function blades(bounds,mobile) {
 
 const shared=`
 uniform mat4 capture;
-uniform float signOff;
-uniform vec2 signature;
 uniform vec4 rect, person, shoeRight, shoeLeft;
 uniform vec2 loadSoles;
 uniform sampler2D swath, freshTips;
 varying vec4 vTint;
-varying vec4 vCoord;
+varying vec3 vCoord;
 varying vec2 vClip;
 vec2 localXZ(vec2 location) {
   vec2 p=location-person.xy;
@@ -288,7 +228,7 @@ void main() {
     float ripple=sin(phase*3.2+xz.x*1.7+form.w);
     vec2 lean=form.xy*.90+vec2(-1.,.41)*(.055*ripple+.26*gust)*(1.-.82*cut);
     // The deck approaches from local -Z. Leave the roots fixed, bow the tips
-    // around the two leading wheels and let tyre imprints persist behind them.
+    // around the leading wheels. Pressure releases as the wheels pass.
     vec2 nose=local-vec2(0.,1.05);
     float bow=(1.-smoothstep(.35,.715,length(nose)))*smoothstep(.05,.37,nose.y);
     bow*=travel*(1.-cut);
@@ -296,9 +236,9 @@ void main() {
     vec2 lay=mark.ba*2.-cut;
     float recent=texture2D(freshTips,lawnXZ*rect.zw).r;
     float h=mix(rootWidth.z,.022+form.z*.016+.012*recent,cut);
-    float squeeze=(1.-.42*mark.g)*(1.-.955*crush)*(1.-.32*bow-.085*gust*(1.-cut));
+    float squeeze=(1.-.955*crush)*(1.-.32*bow-.085*gust*(1.-cut));
     vec2 offset=h*(.31*t+.69*position.z)*lean;
-    offset+=t*t*(lay*(.008+.02*mark.g)+person.zw*.036*crush);
+    offset+=t*t*(lay*.008+person.zw*.036*crush);
     // Keep a sliver of leaf turned to the camera as the wind bends the tip.
     vec2 right=vec2(viewMatrix[0].x,viewMatrix[2].x);
     vec2 halfWidth=rootWidth.w*mix(.71,1.,cut)*(right+form.xy*.35);
@@ -308,10 +248,10 @@ void main() {
     vTint.rgb=vec3(.87+.235*form.z,1.,.93+.16*form.w)*light;
     vTint.rgb*=1.+t*(.23*gust+.042*ripple-.088)*(1.-cut);
     vTint.a=.35+.65*t;
-    vCoord=vec4(xz,cut,mark.g);
+    vCoord=vec3(xz,cut);
     vClip=lay;
   #else
-    vCoord=vec4(world.xz,0.,0.);
+    vCoord=vec3(world.xz,0.);
     vClip=vec2(0.);
   #endif
   vec4 worldPosition=vec4(world,1.);
@@ -334,7 +274,7 @@ void main(){
   vec2 garden=projected.xy/projected.w*.5+.5;
   vec3 base=texture2D(bake,garden).rgb;
   #ifdef LEAF
-    vec2 marks=vCoord.zw;
+    float cut=vCoord.z;
     vec2 lay=vClip;
     // A leaf covers multiple pixel rows. Root sampling avoids smearing and
     // maintains the shadow of the house as the tips shift in the wind.
@@ -345,36 +285,21 @@ void main(){
     float border=min(inset.x,inset.y);
     float fringe=.025*sin(vCoord.x*65.+vCoord.y*32.);
     vec4 m=texture2D(swath,uv)*smoothstep(-.02,.17,border+fringe);
-    vec2 marks=m.rg;
+    float cut=m.r;
     vec2 lay=m.ba*2.-m.r;
   #endif
-  float cut=marks.x;
   #ifndef LEAF
     cut+=cut*(1.-cut)*clamp((base.g-.125)*3.,-1.,1.);
   #endif
   // The roller brushes each strip in the direction of travel. Thin, bright
   // tips alternate with darker lengths when viewed against the lay.
   vec2 toEye=normalize(cameraPosition.xz-vCoord.xy);
-  float grain=-.21*dot(lay,toEye);
+  float grain=-.085*dot(lay,toEye);
   float straw=sin(dot(vCoord.xy,vec2(-lay.y,lay.x))*102.+5.*base.g);
   vec3 cropped=base*vec3(2.18,1.80,1.31)+vec3(.067,.076,.015);
   float recent=texture2D(freshTips,uv).r;
   cropped+=vec3(.057,.055,.010)*smoothstep(0.,1.,recent);
-  vec3 lit=mix(base,cropped*(1.+grain+.038*straw),cut)*(1.-.44*marks.y);
-  // Roll the cut grass into Mo's initials at the end of a pass.
-  if(signOff>0.) {
-    vec2 pos=vCoord.xy-signature;
-    vec2 q=vec2(dot(pos,vec2(-.845,.535)),dot(pos,vec2(.535,.845))*.58);
-    vec2 m=vec2(abs(q.x+.58), q.y);
-    float upright=length(vec2(m.x-.44,m.y-clamp(m.y,-.60,.60)));
-    vec2 diagonal=vec2(.44,.65);
-    vec2 p0=m+vec2(0.,.05);
-    float notch=length(p0-diagonal*clamp(dot(p0,diagonal)/dot(diagonal,diagonal),0.,1.));
-    float o=abs(length((q-vec2(.62,0.))*vec2(1.18,.92))-.55);
-    float stroke=1.-smoothstep(.066,.092,min(o,min(upright,notch)));
-    float reveal=smoothstep(-.18,.18,signOff*2.9-1.45-q.x);
-    lit=mix(lit,lit*1.65+vec3(.23,.26,.093),stroke*reveal);
-  }
+  vec3 lit=mix(base,cropped*(1.+grain+.018*straw),cut);
   vec2 p=localXZ(vCoord.xy);
   vec2 deck=(p-vec2(0.,.96))*vec2(2.05,1.6);
   // The low skirt screens the sky more than the higher rear handle.
@@ -486,9 +411,9 @@ export function createTurf({bounds,texture,matrix,mobile=false,reduced=false}) {
   const {minX,maxX,minZ,maxZ}=bounds;
   const width=maxX-minX,depth=maxZ-minZ;
   const group=new THREE.Group();
-  group.name='Rye and tyre trails';
+  group.name='Garden rye';
   const path=createSwath(bounds,reduced);
-  const uniforms={signature:{value:new THREE.Vector2(.55,1.25)},signOff:{value:0},
+  const uniforms={
     bake:{value:texture},capture:{value:matrix},swath:{value:path.texture},freshTips:{value:path.fresh},
     rect:{value:new THREE.Vector4(minX,minZ,1/width,1/depth)},
     time:{value:0},travel:{value:0},person:{value:new THREE.Vector4(-30,-30,0,1)},
@@ -532,14 +457,9 @@ export function createTurf({bounds,texture,matrix,mobile=false,reduced=false}) {
     if(!reduced)cuttings.update(dt,m,area);
   }
   function reset(){path.reset();cuttings.reset();uniforms.time.value=uniforms.travel.value=0;}
-  function restore(encoded){
-    if(!path.restore(encoded))return false;
-    cuttings.reset();
-    return true;
-  }
   function dispose(){
     for(const mesh of group.children){mesh.geometry.dispose();mesh.material.dispose();mesh.dispose?.();}
     path.texture.dispose();path.fresh.dispose();
   }
-  return {group,update,reset,dispose,signature:uniforms.signature.value,sign:v=>uniforms.signOff.value=v,mask:path.texture,progress:path.progress,save:path.save,restore,finish:path.finish,finishColumns:path.finishColumns};
+  return {group,update,reset,dispose,mask:path.texture,progress:path.progress,finishColumns:path.finishColumns};
 }
