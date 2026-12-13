@@ -154,7 +154,7 @@ vec3 actorPoint(vec3 p) {
 `;
 
 function deform(material,uniforms) {
-  material.customProgramCacheKey=()=> 'garden-skin-084';
+  material.customProgramCacheKey=()=> 'garden-eye-085';
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms);
     if(material.isMeshStandardMaterial){
@@ -163,11 +163,11 @@ function deform(material,uniforms) {
       // vSurface holds the light angle and an offset for each part.
       // On the trousers the offset follows the outer seam. On the groom
       // it records how close the surface is to the silhouette.
-      const rest='varying vec4 vCloth; varying vec2 vSurface; varying float vFibre; varying float vComb;\n';
+      const rest='varying vec4 vCloth; varying vec2 vSurface; varying float vFibre; varying float vComb; varying float vFront085;\n';
       shader.vertexShader='attribute vec3 strand;\n'+rest+shader.vertexShader.replace('#include <color_vertex>',`
         #include <color_vertex>
         vCloth=vec4(position,actorPart);
-        vComb=float(gl_VertexID%3);
+        vComb=float(gl_VertexID%3); vFront085=0.;
         // Follow the larger shape of the curl mass through a turn.
         vSurface=vec2(0.);vFibre=0.;
         if(actorPart>5.5&&actorPart<6.5&&color.b>.99){
@@ -203,7 +203,7 @@ function deform(material,uniforms) {
           // The direction of each curl controls where it catches the light.
           vec3 axis=mat3(modelMatrix)*strand;
           vec3 halfVector=normalize(toEye+vec3(.891,.3896,-.2332));
-          vFibre=dot(axis,halfVector);
+          vFibre=dot(axis,halfVector); vFront085=smoothstep(-.68,.19,dot(toEye,mat3(modelMatrix)[2]));
           vSurface=vec2(dot(envelope,vec3(.891,.3896,-.2332)),1.-max(dot(envelope,toEye),0.));
         }
       `);
@@ -363,31 +363,30 @@ function deform(material,uniforms) {
                    (.395-.16*far077)*clarity083*(1.-band077*actorEyes.y);
           albedo=pow(max(vec3(0.),(albedo+.055)/1.055),vec3(2.4));
           if(vFibre>.5){
-            // Soft limbal ring, brown iris and a restrained sky reflection.
-            vec2 gaze=vSurface-vec2(.05+actorEyes.x,.23);
-            float radius=length(gaze);
-            float aa=clamp(span*350.,.42,2.1);
-            float iris=1.-smoothstep(6.2-aa,6.2+aa,radius);
-            float pupil=smoothstep(2.1-aa,2.1+aa,radius);
-            float glint=1.-smoothstep(.24,1.6+aa,length((vSurface-vec2(-1.64,1.98))*vec2(.65,1.3)));
-            float band=1.-smoothstep(4.1,5.9,radius);
-            vec3 brown=vec3(.006,.003,.002)+vec3(.036,.013,.007)*pupil*band;
-            float shade=1.-.52*smoothstep(.2,5.,vSurface.y)-.26*smoothstep(7.,16.,abs(vSurface.x));
-            vec3 white=outgoingLight*.6+vec3(.054,.049,.045);
-            outgoingLight=mix(white,brown,iris)*shade+vec3(.18,.20,.225)*glint;
-            outgoingLight=mix(outgoingLight,albedo*(.99+.11*sun),detail.a*(.88-.31*far077));
-            // Dark, distinct pupil under a soft reflection of the sky.
-            vec2 eye083=vec2(photo.x-(X<0.?360.:511.),photo.y-(X<0.?569.:568.))/2.36;
-            eye083.x-=actorEyes.x;
-            float d083=length(eye083);
-            float smooth083=clamp(span*230.,.36,1.7);
-            float pupil083=1.-smoothstep(2.15-smooth083,2.15+smooth083,d083);
-            float ring083=1.-smoothstep(.24,1.2+smooth083,abs(d083-5.82));
-            outgoingLight*=1.-.45*pupil083-.23*ring083;
-            vec2 shine083=(eye083+vec2(1.82,1.26))*vec2(.84,1.16);
-            float reflex083=exp2(-dot(shine083,shine083)/(.61+smooth083*.6));
-            outgoingLight+=vec3(.085,.104,.120)*reflex083*(1.-.63*far077);
-            outgoingLight=mix(outgoingLight,vec3(.056,.021,.014),smoothstep(.64,.97,actorEyes.y));
+            // Use projected iris centres throughout. Mixing gaze coordinates
+            // used to leave a second catchlight and a ghost pupil on turns.
+            vec2 eye085=vec2(photo.x-(X<0.?360.:511.),photo.y-(X<0.?569.:568.))/2.36;
+            eye085.x-=actorEyes.x;
+            float aa085=clamp(span*340.,.4,2.1);
+            float d085=length(eye085);
+            float iris085=1.-smoothstep(5.93-aa085,5.93+aa085,d085);
+            float pupil085=smoothstep(2.53-aa085,2.53+aa085,d085);
+            float band085=1.-smoothstep(4.44,5.96,d085);
+            float down085=smoothstep(-3.2,4.8,eye085.y);
+            vec3 brown085=vec3(.007,.003,.002)+vec3(.051,.018,.010)*pupil085*band085*(.57+down085);
+            float lid085=eyeLocal.y+11.8-.012*eyeLocal.x*eyeLocal.x;
+            float shade085=(.42+.58*smoothstep(.0,12.,lid085))*(1.-.42*smoothstep(9.,16.,abs(vSurface.x)));
+            vec3 white085=vec3(.268,.227,.214)*(.82+.16*sun);
+            vec3 cornea085=mix(white085,brown085,iris085)*shade085;
+            float lidBase085=eyeLocal.y-.11*eyeLocal.x;
+            float blend085=smoothstep(1.,8.,lid085)*(1.-smoothstep(18.,36.,abs(eyeLocal.x)))
+                          *(1.-smoothstep(3.,11.,lidBase085));
+            outgoingLight=mix(albedo*(.97+.11*sun),cornea085,(.04+.54*blend085)*(1.-.4*far077));
+            vec2 shine085=(eye085+vec2(1.63,1.51))*vec2(.63,1.25);
+            float sky085=exp2(-dot(shine085,shine085)/(.43+aa085*.4));
+            outgoingLight+=vec3(.205,.259,.31)*sky085*(1.-.74*far077);
+            outgoingLight=mix(outgoingLight,vec3(.056,.021,.014),smoothstep(.57,.94,actorEyes.y));
+            outgoingLight=mix(outgoingLight,albedo,smoothstep(8.,11.,lidBase085));
           }else{
             float x=vSurface.x, a=abs(x), z=vSurface.y+1546.;
             float w=-vFibre;
@@ -522,18 +521,28 @@ function deform(material,uniforms) {
             float grain083=grain*(.55+.45*smoothstep(-.45,.4,grain));
             float mask083=max(max(growth082,sideBeard*.77),max(soul*.60,upper*.62));
             float cover083=mask083*(1.-mouth083)*hairs083;
+            // Taper stubble across the jaw, with a softer edge at the lip.
+            float jaw085=smoothstep(-48.,-27.,Z)*(1.-smoothstep(-18.,3.,Z-.008*X*X))
+                          *smoothstep(5.,44.,D)*(1.-outer);
+            cover083=max(cover083,jaw085*(1.-mouth083)*hairs083);
+            tone082*=1.-jaw085*(.109-.094*grain);
+            // Keep the filaments below the nose as short as the cheek stubble.
+            float lip085=smoothstep(5.,13.,Z)*(1.-smoothstep(17.,27.,Z+.009*a*a))
+                        *(1.-smoothstep(24.,34.,a))*smoothstep(52.,79.,D);
+            cover083=max(cover083,lip085*(1.-mouth083)*hairs083*.79);
+            tone082+=lip085*vec3(.013,.007,.004)*(1.-mouth083)*faceWeight;
             // Offset each follicle in a skew grid and fade its tapered tip.
             // Cell width is in millimetres, so the pattern turns with the jaw.
             vec2 root083=vec2((X-.135*s*Z-.53*s*D)*1.02,Z*.57+.11*D);
-            root083+=.38*sin(root083.yx*vec2(1.73,1.1)+root083*vec2(.64,1.1));
+            root083+=.53*sin(root083.yx*vec2(1.73,1.1)+root083*vec2(.64,1.1));
             vec2 tile083=floor(root083);
             vec3 seed083=fract(tile083.xyx*vec3(.1631,.1793,.1547));
             seed083+=dot(seed083,seed083.yxz+32.5);
             vec2 jitter083=fract((seed083.xx+seed083.yz)*seed083.zy)-.5;
             vec2 st083=fract(root083)-.5-jitter083*vec2(.72,.54);
-            st083.x+=st083.y*(.27*s+jitter083.x*.62);
-            float whisker083=exp2(-63.*st083.x*st083.x-11.*st083.y*st083.y);
-            tone082*=1.-cover083*((.28+.23*jitter083.x)*whisker083+.10*grain+.046);
+            st083.x+=st083.y*(.31*s+jitter083.x*1.25);
+            float whisker083=exp2(-77.*st083.x*st083.x-7.*st083.y*st083.y);
+            tone082*=1.-cover083*((.42+.50*jitter083.x)*whisker083+.15*grain+.038);
             tone082*=1.+grain083*.067;
             // The short beard should read as one zone at playing distance.
             float beardLine083=smoothstep(15.,40.,abs(X))*(1.-smoothstep(53.,70.,abs(X)));
@@ -573,6 +582,28 @@ function deform(material,uniforms) {
             lit084*=mix(vec3(1.),vec3(.90,1.,1.038),warm084);
             float flush084=smoothstep(.30,.64,lit084.r-lit084.g);
             lit084=mix(lit084,vec3(dot(lit084,vec3(.31,.58,.11))),flush084*.086);
+            // Fine skin breakup and eyebrows follow the original projection.
+            // Stop the lid's tiny bevel facets from pushing the pigment sampler
+            // into a coarser mip or imprinting a triangle on the lower eyelid.
+            float lower085=eyeLocal.y-.12*eyeLocal.x;
+            float softLid085=smoothstep(4.,10.,lower085)*(1.-smoothstep(15.,25.,lower085))
+                            *(1.-smoothstep(14.,28.,abs(eyeLocal.x)))*(1.-far077)
+                            *smoothstep(55.,77.,D)*(1.-actorEyes.y);
+            if(softLid085>.001){
+              vec3 lidTone085=textureLod(actorPigment,uv077,0.).rgb;
+              lit084=mix(lit084,lidTone085*lidTone085*vec3(.91,.78,.79),.95*softLid085);
+            }
+            float close085=1.-smoothstep(.0014,.0044,span);
+            float browX085=abs(photo.x-435.)-55.;
+            float browY085=photo.y-509.-.0104*browX085*browX085;
+            float brow085=(1.-smoothstep(3.,13.,abs(browY085)))*(1.-smoothstep(29.,63.,abs(browX085)));
+            float bristle085=fract(.34*browX085+.38*browY085+.008*browX085*browY085+.53*grain);
+            float tufts085=smoothstep(.62,1.,bristle085);
+            float fuzz085=(.052*grain+.23*brow085*smoothstep(25.,42.,abs(photo.x-435.))*(grain+.42-tufts085*1.65))*close085;
+            lit084*=1.+fuzz085*faceWeight;
+            // Model the cheek plane beneath the zygoma in lateral light.
+            float hollow085=exp2(-.0026*(abs(X)-50.)*(abs(X)-50.)-.0032*(Z-21.)*(Z-21.));
+            lit084*=1.-.108*hollow085*smoothstep(12.,50.,D);
             outgoingLight=lit084+sheen084*skin084*(1.-.37*far077);
           }
         }else if(kind>6.5){
@@ -650,6 +681,14 @@ function deform(material,uniforms) {
           outgoingLight+=vec3(.084,.047,.023)*glancing*(1.-faceLight);
           float crest=smoothstep(1.678,1.727,q.y)*smoothstep(.21,.85,halo);
           outgoingLight+=vec3(.21,.16,.11)*crest*(.32+.68*canopy)*(.35+.65*sun);
+          // Keep the warm edge off the part and lift the dark side curls.
+          float part085=vFront085*smoothstep(.0,.149,q.z)*smoothstep(1.54,1.705,q.y);
+          float curl085=vFront085*smoothstep(.046,.164,q.z)*smoothstep(1.46,1.59,q.y);
+          float crest085=vFront085*smoothstep(1.62,1.730,q.y)*smoothstep(-.022,.085,q.z);
+          outgoingLight*=1.-part085*.24;
+          outgoingLight/=1.+crest085*max(0.,outgoingLight.r-.047)*11.;
+          outgoingLight+=crest085*(.007+.035*band)*vec3(.96,.86,.78);
+          outgoingLight+=vec3(.063,.056,.049)*curl085*(.08+.92*band*band)*(.45+.55*halo);
           vec3 excess=max(outgoingLight-.12,vec3(0.));
           outgoingLight+=excess/(1.+excess*(1.-crown)*2.4)-excess;
         }
@@ -934,6 +973,7 @@ function shapeLocks(positions,part,index,normals){
       for(let j=i;j<i+3;j++)m[j]+=w*(m[j-3]+m[j+3]-2*m[j]);
     }
     waves081(m,r,n,seed,side,wisp);
+    comb085(m,r,n,seed);
     // Parallel transport each ring around its new axis so the lock stays
     // round across tight curves. The tangent also controls the shine.
     right.fromArray(normals,3*first).normalize();
@@ -956,6 +996,80 @@ function shapeLocks(positions,part,index,normals){
   }
 }
 
+function comb085(m,r,n,seed){
+  const {sin,cos}=Math;
+  const a=sin(seed*1.793),b=cos(seed*.385),c=sin(seed*3.41);
+  const head=(i,x,y,d)=>{
+    m[i]=.001*(.991913*x-.0734*y-.103543*d);
+    m[i+1]=1.546+.001*(.050867*x+.977329*y-.205525*d);
+    m[i+2]=.112+.001*(.116281*x+.198596*y+.973159*d);
+  };
+  if(n===18){
+    // The original thick roots sat flush with the surface. Sink the
+    // first ring under the part, swell gradually and roll over the ridge.
+    const x=.991913*m[0]-.116281*(.112-m[2])+.050867*(m[1]-1.546);
+    const y=-.0734*m[0]-.198596*(.112-m[2])+.977329*(m[1]-1.546);
+    if(x>.032&&x<.048&&y>.14&&m[2]>.15){
+      for(let j=0;j<3;j++){
+        const i=3*j,t=j/3,h=ease(1-t);
+        m[i]+=h*(.003+.004*c);
+        m[i+1]+=h*(-.004+.005*b);
+        m[i+2]-=h*.007;
+        r[j]*=.32+.68*ease(t);
+      }
+    }
+  }else if(n===10){
+    // The shortest guides had sharp zigzags across the part. Fan them
+    // outwards in arcs from the high left part into the temple underlayer.
+    const sign=b>.68?1:-1;
+    for(let j=0;j<n;j++){
+      const t=j/9,u=t*Math.PI;
+      if(sign>0){
+        head(j*3,31+5*c+(54+8*a)*sin(t*1.38),148+6*a+17*sin(u)-46*t*t,43+5*a+9*sin(u)-13*t);
+        r[j]=(.0013+.0009*c)*(1-.95*t*t);
+      }else{
+        const bend=2.3*u+.8*b+1.5*a;
+        const d=24+17*a+31*sin(u)+7*sin(bend);
+        const x=27+10*c-(120+9*b)*sin(t*1.36)+6*sin(bend+.6);
+        const y=146+11*c+27*sin(u*1.39+b*.24)-31*t*t+9*sin(u)+6*cos(bend);
+        head(j*3,x,y,d);
+        r[j]=(.0013+.0010*b)*(.35+.65*ease(t/.25))*(1-.94*t*t);
+      }
+    }
+  }else if(n===28){
+    const x=1000*(.991913*m[0]-.116281*(.112-m[2])+.050867*(m[1]-1.546));
+    const y=1000*(-.0734*m[0]-.198596*(.112-m[2])+.977329*(m[1]-1.546));
+    if(x>42&&x<59&&y>135&&y<153){
+      // A wave crossing the ear. Ease through the narrow inward turn,
+      // then separate into two curling tips beside the jaw.
+      for(let j=0;j<n;j++){
+        const t=j/27,w=t*(11.8+.63*a)+.68*b+1.1;
+        const open=ease(t/.34);
+        const X=47+38*open+8*sin(w)+6*b+4*sin(1.67*w);
+        const Y=151-(191+20*c)*t+5*cos(w-.68)+3*a;
+        const D=31+23*ease(t/.27)-30*ease((t-.45)/.54)+8*cos(w+.14)+7*c;
+        head(3*j,X,Y,D);
+        r[j]=(.0016+.0011*b)*(1-.93*t**3);
+      }
+    }else if(x< -23&&x> -38&&y>146){
+      for(let j=0;j<n;j++){
+        const t=j/27,w=15*t+.5*a;
+        head(3*j,-36-36*ease(t/.27)-12*t+8*sin(w),156-161*t+4*sin(w),48+42*ease(t/.22)-46*t+12*cos(w)+3*b);
+        r[j]=.0015*(1-.94*t**3);
+      }
+    }else if(y>154&&x>20){
+      // Retain the forelock but curve its tip back below the brow.
+      for(let j=0;j<n;j++){
+        const t=j/27,h=ease((t-.4)/.6),u=t*Math.PI;
+        const X=25+5*b-83*ease(t*1.39)+8*sin(4*u+b*.76)*h;
+        const Y=145+7*a+27*sin(u*1.36)-19*t*t+6*sin(4*u+b+.35)+13*sin(u);
+        const D=23+57*ease(t/.33)+13*h+6*cos(3.5*u+b)+6*c-10*ease((t-.8)/.2);
+        head(j*3,X,Y,D);
+        r[j]*=.84*(1-.48*h)*(.44+.56*ease(t/.27));
+      }
+    }
+  }
+}
 function waves081(m,r,n,seed,side,wisp) {
   const {sin,cos,abs}=Math;
   const end=3*n-3,X=m[end],Z=m[end+2],S=X>0?1:-1;
@@ -1266,7 +1380,7 @@ function wisps077(g){
  for(let i=0;i<14;i++){
    const phase=.27+random()*1.2,off=random()*10;
    const l=65+random()*12;
-   ring(t=>local(-30-38*ease(t*2.5)+6.3*sin(13*t+phase)+off*.47,163-l*t+4*sin(5*t+phase)+off*.68,50+40*ease(t*3)+6*cos(12*t+phase)+off*.39),i%4===0?1.02:.17+.34*random(),34);
+   ring(t=>local(-34-26*ease(t*3)+8.1*sin(10.5*t+phase*.89)+off*.42,157-l*t+2*sin(8*t+phase)+off*.34,51+41*ease(t*3)+6*cos(12*t+phase)-9*ease((t-.74)/.26)+off*.39),i%4===0?1.02:.17+.34*random(),34);
  }
  // Rounded highlights near the crest and short flyaways at the part.
  for(let i=0;i<22;i++){
@@ -1478,7 +1592,7 @@ export async function loadActor(){
     const lead=ahead*turnRate;
     // Place the loaded leg first. A trailing shoe can come underneath the
     // body on a lateral step if the other leg has made room for it.
-    let support;
+    let support, supportSole, supportHalf;
     for(let j=0;j<2;j++) {
       const i=p<.5?1-j:j;
       const foot=feet[i], side=i?-1:1, baseX=.10*side, baseZ=i?.170:-.169;
@@ -1495,7 +1609,10 @@ export async function loadActor(){
       const bearing=lead+turnRate*sustained*Math.min(.085,timeLeft);
       const rs=Math.sin(bearing),rc=Math.cos(bearing);
       const strideZ=baseZ-.68*(p-ease((t-.05)/.89));
-      const aimZ=strideZ*(1-pivot)+pivot*(1.05-.88*rc-.14*side*rs+.44*speed*ahead);
+      // During a turn in place the outside foot will swing toward the
+      // mower after it lands. Reserve up to four centimetres for that arc.
+      const reserve=side*turnRate>0?.04*(1-ease(speed/.6))*sustained:0;
+      const aimZ=strideZ*(1-pivot)+pivot*(1.05-.88*rc-.14*side*rs-reserve+.44*speed*ahead);
       const dx=foot.x-x, dz=foot.z-z;
       const reset=!foot.valid || dx*dx+dz*dz>.55*.55;
       const release=reset?1:ease((flex-.12+.025*pivot)/(.40-.36*pivot));
@@ -1509,24 +1626,30 @@ export async function loadActor(){
       if(reset || cadence<.14 || Math.abs(turnRate)>.02 || lateral>.01)foot.walk=false;
       else if(flex>.5)foot.walk=true;else if(flex<.165)foot.walk=false;
       // Bound the ankle reach, yaw and swing speed on sudden reversals.
-      const aimX=baseX+side*Math.max(-.065,Math.min(.211,.047*pivot-side*.96*rs));
+      const aimX=baseX+side*Math.max(-.065,Math.min(.211,.047*pivot-side*.96*rs*(1-.30*(1-shuffle)*ease(speed/.45))));
       // Ease the free ankle through toe-off and heel strike. Leave sustained
       // turns their full lateral travel once the steering has settled.
       const rocker=Math.max(0,lift-.06*sn-.076*cm);
-      const envelope=1-pivot*(1-.88*shuffle)*(1-ease((rocker-.003)/.029));
+      const envelope=1-pivot*(1-.74*shuffle)*(1-ease((rocker-.003)/.029));
       // Carry the lifted foot further on moving turns to reach the next plant in time.
       const carry=1+(.01+.05*ease(speed/.20))*pivot*ease(flex/.46);
       const swingLimit=envelope*carry*swingSpeed*dt/Math.max(.001,Math.hypot(aimX-holdX,aimZ-holdZ));
       // A stopped deck should not drag an airborne foot to a new
       // horizontal target as its step winds down.
       const rate=reset?1:cadence<.14?0:Math.min(foot.walk?1:release,swingLimit);
-      const inner=j===0?-.085:Math.max(-.085,.155-support);
-      const outer=j===0?.40:Math.min(.40,.653-support);
+      const yaw=Math.max(-.26,Math.min(.26,holdYaw*(1-rate)+.72*lead*rate));
+      // A turned boot has a different inner extent from a straight one.
+      // Fit to both shoe meshes across the permitted yaw range, in metres.
+      // Leave 17 mm between these estimates, then limit actual sole spread
+      // independently. The supporting leg always retains priority.
+      const toe=side*yaw, innerHalf=.068-.09*toe+.279*toe*toe;
+      const soleOff=(.06*(1+cm)-.076*sn)*Math.sin(toe);
+      const inner=j===0?-.085:Math.max(-.085,innerHalf+supportHalf+.017-support);
+      const outer=j===0?.40:Math.min(.40,.647-supportSole-soleOff);
       const ankleX=Math.max(inner,Math.min(outer,side*(holdX+(aimX-holdX)*rate)));
-      if(j===0)support=ankleX;
+      if(j===0){support=ankleX;supportHalf=innerHalf;supportSole=ankleX+soleOff;}
       const reach=side*ankleX-baseX;
       const ankleZ=Math.max(-.24,Math.min(.218,holdZ+(aimZ-holdZ)*rate));
-      const yaw=Math.max(-.26,Math.min(.26,holdYaw*(1-rate)+.65*lead*rate));
       foot.x=x+c*(baseX+reach)+s*ankleZ;
       foot.z=z-s*(baseX+reach)+c*ankleZ;
       foot.heading=heading+yaw;
