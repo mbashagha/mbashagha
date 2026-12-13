@@ -28,7 +28,18 @@ vec3 clothFold(vec3 q){
         float pull=clamp(.64*actorFabric.x-.78*actorFabric.y,-1.,1.);
         vec2 height=-.0080*free*max(vec2(pull,-pull),vec2(0.))*ridge;
         vec2 grad=-2.*d*ridge*height;
-        return vec3(height.x+height.y,dot(grad,scale),dot(grad,slope));
+        float side=sign(q.x),across=abs(q.x);
+        float panel=smoothstep(.07,.178,across)*(1.-smoothstep(.242,.284,across));
+        panel*=smoothstep(.966,1.118,q.y)*(1.-smoothstep(1.228,1.364,q.y));
+        panel*=1.-smoothstep(.036,.138,q.z);
+        vec2 dz=vec2(46.,62.);
+        vec2 dx=side*vec2(23.,-18.);
+        vec2 fold=(q.y-vec2(1.133,1.218))*dz+(across-.176)*side*dx;
+        fold+=vec2(.52,-.33)*actorFabric.y*side;
+        vec2 soft=1./(1.+fold*fold);
+        vec2 relief=vec2(-.0042,.0027)*panel*soft;
+        vec2 slopeArm=-2.*fold*soft*relief;
+        return vec3(height.x+height.y+relief.x+relief.y,dot(grad,scale)+dot(slopeArm,dx),dot(grad,slope)+dot(slopeArm,dz));
     }
     if(actorPart<2.5){
         bool right=q.x>0.;
@@ -143,7 +154,7 @@ vec3 actorPoint(vec3 p) {
 `;
 
 function deform(material,uniforms) {
-  material.customProgramCacheKey=()=> 'garden-fit-079';
+  material.customProgramCacheKey=()=> 'garden-cotton-082';
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms);
     if(material.isMeshStandardMaterial){
@@ -181,6 +192,9 @@ function deform(material,uniforms) {
           float b=.151+.005*smoothstep(.08,.245,h)-.015*smoothstep(.24,.45,h)
                   -.334*clamp(h-.45,0.,.265)-.123*max(h-.715,0.);
           vSurface.y=position.z-(position.x>0.?a:b);
+        }
+        if(actorPart<1.5){
+          vSurface.x=dot(mat3(modelMatrix)*vec3(position.x,0.,position.z-.04),vec3(.891,.3896,-.2332));
         }
         if(actorPart>6.5){
           vec3 radial=vec3(position.x,max(position.y-1.606,0.),position.z-.080);
@@ -230,7 +244,24 @@ function deform(material,uniforms) {
             // transition between direct sun and shade on the back.
             float rearLight=1.-smoothstep(-.062,.070,q.z);
             outgoingLight+=vec3(.016,.013,.008)*(1.-sun)*(.42+.8*arm);
-            outgoingLight=mix(outgoingLight,vec3(.463,.487,.498),.24*rearLight);
+            // The panel is lit by a large sky and a narrower sun to camera left.
+            // A broad, model-space gradient carries the light across the back
+            // instead of switching from ivory to blue at the shadow-map edge.
+            float softSide=smoothstep(-.097,.145,vSurface.x);
+            vec3 skyBounce=mix(vec3(.42,.48,.55),vec3(.639,.602,.539),softSide);
+            float backPanel=rearLight*(1.-arm*.66)*(1.-napeShadow);
+            outgoingLight=mix(outgoingLight,vec3(.463,.487,.498),.165*rearLight);
+            outgoingLight=mix(outgoingLight,skyBounce,.22*backPanel);
+            outgoingLight+=vec3(.014,.018,.022)*arm*(1.-occlusion);
+            outgoingLight*=mix(vec3(1.),vec3(.90,.98,1.015),occlusion);
+            // Sleeve seam at the back edge of the armhole. Suppress the line
+            // where the sampling footprint exceeds the width of the seam.
+            float seamY=clamp((q.y-1.15)/.238,0.,1.);
+            float dart=abs(q.x)-(.225-.012*(1.-seamY))+.008*(q.z-.095);
+            float seamBand=arm*smoothstep(1.138,1.264,q.y)*(1.-smoothstep(.084,.20,q.z));
+            float thread=1.-smoothstep(.0006,.0026+min(.006,coverage.x),abs(dart));
+            outgoingLight*=1.-.070*thread*seamBand;
+
             float hemUV=q.y-.862-.108*q.x*q.x;
             float cuffUV=.71*(q.y-q.z-1.028);
             float shoulder=smoothstep(.139,.193,abs(q.x))*smoothstep(.103,.18,q.z);
@@ -293,6 +324,7 @@ function deform(material,uniforms) {
           float skin=smoothstep(.02,.13,diffuseColor.r-diffuseColor.b);
           float top=smoothstep(-.4,.91,worldN.y);
           outgoingLight*=1.+skin*(.45*top-.25);
+            outgoingLight+=skin*vec3(.006,.013,.011)*top;
           outgoingLight+=skin*vec3(.052,.043,.029)*top*rim;
         }else if(kind>5.5&&kind<6.5){
           vec3 refPos=vec3(q.x,.112-q.z,q.y-1.546)*1000.;
@@ -405,20 +437,20 @@ function deform(material,uniforms) {
             vec3 tonal=diffuse077*relight*vec3(1.04,.987,.98);
             vec3 border=mix(old,skin,w)*vec3(1.34,1.22,1.17);
             float baseBeard=1.-smoothstep(-40.,-6.,Z-.42*abs(X));
-            float neck077=1.-smoothstep(-57.,-23.,Z);
+            float neck077=1.-smoothstep(-67.,-16.,Z);
             float whiskers077=baseBeard*smoothstep(45.,74.,D)*(1.-neck077);
             float collarAO=.86+.16*smoothstep(-99.,-64.,Z);
             float chinShadow=smoothstep(-92.,-44.,Z+.004*X*X)*(1.-smoothstep(10.,56.,abs(X)));
             float tendon=exp2(-.006*pow(abs(abs(X)-27.+.20*(Z+73.)),2.));
-            vec3 neckTone=mix(vec3(.302,.087,.050),vec3(1.03,.290,.143),smoothstep(-29.,38.,X));
-            vec3 neck077Color=neckTone*(1.015+.31*sun+.057*grain)*collarAO*(1.-.45*chinShadow+.11*tendon);
-            border=mix(border,neck077Color,.84*neck077*(1.-smoothstep(46.,75.,D)));
+            vec3 neckTone=mix(vec3(.271,.093,.059),vec3(.760,.244,.142),smoothstep(-44.,52.,X));
+            vec3 neck077Color=neckTone*(.955+.24*sun+.085*grain+.115*worldN.y)*collarAO*(1.-.44*chinShadow+.085*tendon);
+            border=mix(border,neck077Color,.77*neck077*(1.-smoothstep(37.,78.,D)));
             border*=1.+.54*whiskers077*grain-.18*whiskers077;
             float sideBeard=smoothstep(29.,55.,abs(X))*(1.-smoothstep(-16.,16.,Z-.3*abs(X)))*smoothstep(14.,58.,D)*smoothstep(-50.,-25.,Z);
             border*=1.+sideBeard*(.42*grain-.1);
             vec3 smallBeard=vec3(.410,.276,.218);
             float micro=smoothstep(38.,61.,abs(X))*smoothstep(-51.,-15.,Z)*(1.-smoothstep(18.,48.,Z));
-            border=mix(border,smallBeard*smallBeard*(.78+.73*grain),micro*.53);
+            border=mix(border,smallBeard*smallBeard*(.85+.47*grain),micro*.34);
             float taper=smoothstep(761.,862.,photo.y+.003*(photo.x-435.)*(photo.x-435.));
             border*=1.-.34*taper*smoothstep(47.,71.,D);
             float root=smoothstep(116.,163.,Z+.009*X*X);
@@ -428,14 +460,39 @@ function deform(material,uniforms) {
             float underJaw=1.-smoothstep(-46.,-25.,Z-.010*X*X);
             tonal*=1.-.35*underJaw;
             tonal=mix(tonal,border,.25*smoothstep(56.,78.,abs(X)));
-            border=mix(border,earLight*vec3(.64,.159,.088)*(.87+.15*sun+.056*grain),outer);
-            border=mix(border,earLight*diffuse077,ear077*detail.a);
+            border=mix(border,earLight*vec3(.54,.170,.107)*(.91+.13*sun+.08*grain),outer*.82);
+            border=mix(border,earLight*diffuse077,ear077*detail.a*.79);
             outgoingLight=mix(border,tonal,faceWeight);
             // In the garden-wide shot, return the large-scale colour to the
             // player's outdoor light so the skin sits with the arms and neck.
             vec3 distanceLight=vec3(.57,.68,.77)+vec3(.14,.12,.11)*sun;
             outgoingLight*=mix(vec3(1.),distanceLight,far077);
             outgoingLight=mix(outgoingLight,skin,.12*far077*faceWeight);
+            // Skin pass 082. Keep the eye sockets, brows, lids and corneas
+            // intact. Correct the warm bias most on the sunward cheek.
+            float socket082=(1.-smoothstep(21.,33.,abs(abs(X)-32.)))
+                           *(1.-smoothstep(24.,39.,abs(Z-79.)));
+            float side082=smoothstep(42.,77.,abs(X));
+            float shade082=1.-smoothstep(-.5,.8,incidence);
+            float cool082=.52+.29*redSun+.19*sun;
+            vec3 tone082=outgoingLight*mix(vec3(1.),vec3(.876,1.008,1.109),cool082);
+            // Sky reflection and softer shade across the cheekbone. Colour
+            // remains attached to the moving surface as the player turns.
+            tone082*=1.+.062*worldN.y+.044*(sun-.5)-.068*side082*shade082;
+            tone082+=vec3(.0026,.0041,.0056)*shade082*(.45+.55*rim);
+            // Carry the short beard from the chin onto the cheeks. The
+            // existing strand noise is already filtered for pixel coverage.
+            float sideJaw082=smoothstep(15.,49.,abs(X));
+            float line082=-16.+.0125*X*X;
+            float growth082=(1.-smoothstep(line082-15.,line082+15.,Z))
+                            *smoothstep(-58.,-31.,Z)*smoothstep(9.,51.,D);
+            growth082*=(1.-.81*outer)*(1.-.5*smoothstep(53.,76.,abs(X)));
+            float beard082=growth082*(.67+.33*sideJaw082);
+            tone082*=1.-beard082*(.094+.062*far077-.29*grain);
+            // Preserve a lighter strip below the lip and blend the short
+            // upper-lip hairs with the rest of the stubble.
+            tone082+=vec3(.014,.009,.006)*upper*faceWeight;
+            outgoingLight=mix(tone082,outgoingLight,socket082);
           }
         }else if(kind>6.5){
           // Diffuse transmission at the tips, and a narrow line of sunlight
@@ -497,7 +554,21 @@ function deform(material,uniforms) {
           outgoingLight+=vec3(.027,.024,.024)*faceLight*band*(.27+.73*sun);
           // Light passing between the fine ends softens their shadow on white.
           float tips=1.-smoothstep(1.412,1.473,q.y-.14*q.x*q.x);
-          outgoingLight+=vec3(.10,.084,.075)*tips*tips*(1.-faceLight);
+          outgoingLight+=vec3(.044,.031,.027)*tips*tips*(1.-faceLight);
+          // Keep a narrow sun edge on the crown. Let the mass fall into
+          // shadow while the curved fibres still reflect cool skylight.
+          float trim=smoothstep(.56,.98,halo)*sky;
+          outgoingLight*=mix(vec3(.64,.67,.73),vec3(1.03,.99,.92),max(trim,faceLight));
+          outgoingLight+=vec3(.029,.023,.022)*band*band*(.41+.59*sky);
+          outgoingLight+=vec3(.009,.006,.005)*smoothstep(.03,.16,q.z)*(.28+.72*sky);
+          // Low sunlight scattered through the exposed edges of the waves.
+          float through=smoothstep(.16,.91,vSurface.x)*smoothstep(1.478,1.582,q.y)
+                       *(1.-smoothstep(1.675,1.738,q.y))*(1.-faceLight);
+          outgoingLight+=vec3(.118,.076,.039)*through*(.46+.31*sun+.23*band);
+          float glancing=halo*canopy*smoothstep(1.585,1.655,q.y)*(1.-smoothstep(1.69,1.733,q.y));
+          outgoingLight+=vec3(.084,.047,.023)*glancing*(1.-faceLight);
+          float crest=smoothstep(1.678,1.727,q.y)*smoothstep(.21,.85,halo);
+          outgoingLight+=vec3(.21,.16,.11)*crest*(.32+.68*canopy)*(.35+.65*sun);
           vec3 excess=max(outgoingLight-.12,vec3(0.));
           outgoingLight+=excess/(1.+excess*(1.-crown)*2.4)-excess;
         }
@@ -781,6 +852,7 @@ function shapeLocks(positions,part,index,normals){
       const w=n===28?.26:wisp?.19:.18;
       for(let j=i;j<i+3;j++)m[j]+=w*(m[j-3]+m[j+3]-2*m[j]);
     }
+    waves081(m,r,n,seed,side,wisp);
     // Parallel transport each ring around its new axis so the lock stays
     // round across tight curves. The tangent also controls the shine.
     right.fromArray(normals,3*first).normalize();
@@ -803,6 +875,83 @@ function shapeLocks(positions,part,index,normals){
   }
 }
 
+function waves081(m,r,n,seed,side,wisp) {
+  const {sin,cos,abs}=Math;
+  const end=3*n-3,X=m[end],Z=m[end+2],S=X>0?1:-1;
+  const rand=sin(seed*3.83),a=cos(seed*2.16);
+  if(n===18&&!wisp){
+    // Sample more of each guide below the crown, where the turns are tight.
+    const path=m.slice(0,3*n),radius=r.slice(0,n);
+    const theta=Math.atan2(X,.073-Z);
+    const phase=2.0*sin(5.7*theta)+.7*sin(10*theta)+1.1*rand;
+    const fall=1+.06*sin(4.3*theta)+.035*a;
+    for(let j=0;j<n;j++){
+      const i=j*3,t=j/17;
+      const f=Math.min(17,17*t+2.25*sin(Math.PI*t)*(1.5-t));
+      const k=Math.min(16,Math.floor(f)),w=f-k;
+      const read=d=>path[3*k+d]*(1-w)+path[3*k+3+d]*w;
+      const x=read(0),y=read(1),z=read(2);
+      const root=ease((t-.04)/.30),free=ease((t-.23)/.34);
+      const tail=ease((t-.66)/.34),hook=ease((t-.85)/.15);
+      const phi=phase+((t-.33)*15+3*t*t)*fall+.23*hook;
+      const arc=(.010*root+.006*free)*(.87+.24*a)*(1-.33*tail);
+      const wave=arc*sin(phi),bend=arc*cos(phi);
+      const temple=ease((abs(x)-.045)/.043)*ease((z-.005)/.079);
+      const spread=free*(.004+.001*tail)*Math.sin(theta);
+      m[i]=x+spread+wave*.96+S*.002*temple-.007*S*hook-.009*free*Math.sin(theta);
+      m[i+1]=y+.0045*free*cos(phi+.75)+.007*tail*rand+.014*hook+.006*tail+.003*a*root;
+      m[i+2]=z+1.03*bend+.004*free-.009*free*ease((.115-z)/.063)*ease((z-.01)/.047)+.037*temple*free+.006*hook;
+      r[j]=(radius[k]*(1-w)+radius[k+1]*w)*(1+.08*root-.37*tail)*(1+.08*rand);
+    }
+    for(let i=3;i<end;i++){
+      m[i]+=.179*(m[i-3]+m[i+3]-2*m[i]);
+    }
+  }else if(n===18&&wisp){
+    // The part needs an underlayer over the crown and a few soft waves
+    // bridging into the top of the side locks.
+    const u=.5+.5*sin(seed*1.73),v=cos(seed*.47);
+    for(let j=0;j<n;j++){
+      const t=j/17,i=j*3,phi=12*t+rand*2.7;
+      if(a<-.26){
+        const s=v>-.46?1:-1;
+        m[i]=s*(.066+.026*ease(t*4)+.009*sin(phi)+.011*u);
+        m[i+1]=1.675-(.135+.050*u)*t+.006*cos(phi);
+        m[i+2]=.166+.009*v-.028*t+.010*cos(phi);
+        r[j]=(.0048+.0022*rand)*(1-.93*t**3);
+      }else if(v<.15){
+        const sweep=ease(t*1.84);
+        m[i]=.003-(.083+.022*u)*sweep+.004*sin(phi);
+        m[i+1]=1.713+.023*sin(5.8*t)+.006*rand-.076*t*t;
+        m[i+2]=.156-.052*u-.058*t+.004*cos(phi);
+        r[j]=(.005+.003*a)*(.36+.64*ease(t/.19))*(1-.89*t**3);
+      }else{
+        const arc=t*(1.66+.27*v)-.08;
+        m[i]=.003+(.070*u-.042)*ease(t*1.9)+.009*sin(phi)+.013*rand;
+        m[i+1]=1.592+(.135+.007*v)*cos(arc)+.004*cos(phi+.5);
+        m[i+2]=.125-(.172+.011*rand)*sin(arc)+.011*cos(phi);
+        r[j]=(.005+.0029*rand)*(1-.93*t**3);
+      }
+    }
+  }else if(n===28||n===10){
+    for(let i=0;i<=end;i+=3){
+      const t=i/end,x=m[i],y=m[i+1],z=m[i+2];
+      const roll=ease(t/.32)*ease((z-.10)/.09);
+      const temple=ease((abs(x)-.052)/.032)*ease((1.69-y)/.055);
+      const phi=16*t+.67*rand+3*side;
+      m[i]+=.004*roll*sin(phi)+side*temple*(.002+.005*sin(phi));
+      m[i+1]+=.003*roll*cos(phi+.65)+.003*a;
+      m[i+2]+=.005*roll*cos(phi)+temple*(.009+.008*cos(phi));
+      r[i/3]*=1+.55*temple;
+      if(n===28&&a<-.39){
+        const s=rand<.38?-1:1,angle=seed+14*t;
+        m[i]=s*(.073+.034*ease(t/.31)-.012*ease((t-.7)/.30)+.012*sin(angle)+.003*rand);
+        m[i+1]=1.667-t*(.141+.052*rand)+.007*cos(angle-.8);
+        m[i+2]=.152-.028*t+.017*cos(angle)+.021*a;
+        r[i/3]=(.0011+.00055*rand)*(1-.93*t**3);
+      }
+    }
+  }
+}
 function groomAxis(positions,part,index) {
   const first=part.indexOf(7),axis=new Int8Array(positions.length);
   if(first<0)return axis;
@@ -912,6 +1061,38 @@ function refine077(positions,part){
  }
 }
 
+function mantle081(ring,random){
+  // Fine outer layer. Related strands turn as a bundle with slight
+  // differences in length and phase, opening at the ends.
+  const {sin,cos}=Math;
+  for(let b=0;b<22;b++){
+    const theta=(b-7)*.232,phase=6.28*random(),offset=random();
+    const turns=12+6*random(),length=.238+.033*offset;
+    for(let k=0;k<4;k++){
+      const drift=random()-.5,phi=phase+.64*drift;
+      const radius=k===0?2.2:k===1?1.2:.30+.34*random();
+      ring(t=>{
+        const h=ease(t/.39),end=ease((t-.78)/.22);
+        const w=phi+t*turns;
+        const size=(.007+.009*h)*(.90+.23*drift);
+        let x,y,z;
+        if(b<15){
+          const a=theta+.095*sin(w+.12)+drift*.072;
+          x=(.039+.066*h-.021*end+.017*drift*h)*sin(a)+.006*cos(w)+.007*drift;
+          y=1.709-length*t+.008*cos(w)+.019*end+.008*drift;
+          z=.062-(.020+.094*h+.012*offset-.007*end)*cos(a)+size*cos(w+.47)+.006*drift;
+        }else{
+          // Bring the two temple cascades just ahead of the ears.
+          const sign=b<20?1:-1;
+          x=sign*(.065+.033*h+.011*sin(w)-.009*end)+.006*drift;
+          y=1.677-t*(length-.049)+.006*cos(w)+.015*end+.009*drift;
+          z=(sign>0?.174:.158)+.014*cos(w)-.030*t+.009*(b%3-1)+.004*drift;
+        }
+        return new THREE.Vector3(x,y,z);
+      },radius,36);
+    }
+  }
+}
 function wisps077(g){
  const p=[],n=[],axis=[],colour=[],ids=[];
  const start=g.attributes.position.count;
@@ -942,26 +1123,7 @@ function wisps077(g){
      }
    }
  };
- // Fine curls follow the temples and turn back below the lobe.
- for(let side of [-1,1]){
-   for(let b=0;b<11;b++){
-     const phase=random()*6,cycles=9+8*random(),lens=54+35*random();
-     const width=9+random()*8,base=(side<0?95:85)+random()*14;
-     const depth=-28+random()*51;
-     const top=105-11*b+16*random();
-     for(let f=0;f<4;f++){
-       const a=phase+random()*.73,delta=random()*7,l=lens*(.82+.3*random());
-       const R=f===0?.89:.24+random()*.38;
-       ring(t=>{
-          const m=sin(t*cycles+a),r=cos(t*cycles+a);
-          const x=base+delta+width*m+2*sin(a+29*t)-21*(1-ease(5*t))-21*ease((t-.72)/.28);
-          const z=top-l*t+7*r+delta+3*sin(6*t+a);
-          const d=depth+15*r+3*cos(25*t+phase);
-          return local(x*side,z,d);
-       },R,36);
-     }
-   }
- }
+ mantle081(ring,random);
  // Forelock over the higher temple, continuing past the corner of the brow.
  for(let i=0;i<14;i++){
    const phase=.27+random()*1.2,off=random()*10;
@@ -1047,6 +1209,19 @@ async function geometry() {
   g.setIndex(new THREE.BufferAttribute(index,1));
   g.setAttribute('strand',new THREE.BufferAttribute(groomAxis(positions,part,index),3,true));
   wisps077(g);
+  // Match the silhouette in the last frame of the opening film. Keep the
+  // hairline and the temple anchors in place while widening the rear.
+  const hair=g.attributes.position.array;
+  const kind=g.attributes.actorPart.array;
+  for(let j=0;j<hair.length;j+=3){
+    if(kind[j/3]!==7)continue;
+    const x=hair[j],y=hair[j+1],z=hair[j+2];
+    const rear=ease((.165-z)/.115),low=ease((1.616-y)/.151);
+    const top=ease((y-1.641)/.087);
+    hair[j]+=x*rear*(.073+.044*low);
+    hair[j+1]+=.013*top*(.3+.7*rear)-.032*low*(.36+.64*rear);
+    hair[j+2]-=.008*rear*low;
+  }
   g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.885,.085),1.10);
   return g;
 }
@@ -1082,13 +1257,13 @@ export async function loadActor(){
   const fabric=u.actorFabric.value;
   fabric.set(0,0,0,0);
   let trailing=0,twist=0;
-  let last=0, steer=0, moving=0, restPhase=null, settling=0, extraCycles=0, lateral=0, lastPivot=0;
+  let last=0, steer=0, moving=0, restPhase=null, settling=0, extraCycles=0, lateral=0, lastPivot=0, priorSpeed=0;
   function pose(distance=0,speed=0,turnRate=0,time=0) {
     if(time<last){
       // Restarting the garden also resets the accumulated step and turn state.
       trailing=twist=0;
       fabric.set(0,0,0,0);
-      last=0;steer=0;moving=0;restPhase=null;settling=0;extraCycles=0;lateral=0;lastPivot=0;
+      last=0;steer=0;moving=0;restPhase=null;settling=0;extraCycles=0;lateral=0;lastPivot=0;priorSpeed=0;
       for(const foot of feet)foot.valid=false;
     }
     const dt=Math.min(.12,Math.max(0,time-last));last=time;
@@ -1147,11 +1322,20 @@ export async function loadActor(){
     if(cadence>=.14)lastPivot=ease((Math.abs(turnRate)-.45)/1.5);
     const pivot=lastPivot;
     // Aim at mid-stance, a quarter cycle ahead. As the operator turns
-    // around the deck 1.05 m away, step in 18.5 cm on a full pivot.
+    // around the deck 1.05 m away, step in 17 cm on a full pivot.
+    // Let a braking shoe coast down with the deck instead of racing
+    // sideways to recover its nominal stride just before landing.
+    const braking=priorSpeed>speed+.001&&Math.abs(turnRate)<.01;
+    priorSpeed=speed;
+    const swingSpeed=braking?1.05+1.25*speed:5.2;
     const ahead=Math.min(.12,.25/Math.max(.2,cadence));
     const lead=ahead*turnRate;
     const rs=Math.sin(lead),rc=Math.cos(lead);
-    for(let i=0;i<2;i++) {
+    // Place the loaded leg first. A trailing shoe can come underneath the
+    // body on a lateral step if the other leg has made room for it.
+    let support;
+    for(let j=0;j<2;j++) {
+      const i=p<.5?1-j:j;
       const foot=feet[i], side=i?-1:1, baseX=.10*side, baseZ=i?.170:-.169;
       const t=Math.min(1,Math.max(0,(2*p-i-.05+.05*pivot)/(.91+.09*pivot)));
       const flex=Math.sin(Math.PI*t)**2;
@@ -1160,25 +1344,32 @@ export async function loadActor(){
       const cm=Math.cos(angle)-1;
       // Reproject the loaded ankle from world space. During swing, reach
       // into the turn and shorten the fore/aft stride in proportion to it.
-      const strideZ=baseZ-.68*(p-ease(t));
-      const aimZ=strideZ*(1-pivot)+pivot*(1.05-.865*rc-.17*side*rs+.44*speed*ahead);
+      const strideZ=baseZ-.68*(p-ease((t-.05)/.89));
+      const aimZ=strideZ*(1-pivot)+pivot*(1.05-.88*rc-.14*side*rs+.44*speed*ahead);
       const dx=foot.x-x, dz=foot.z-z;
       const reset=!foot.valid || dx*dx+dz*dz>.55*.55;
       const release=reset?1:ease((flex-.12+.025*pivot)/(.40-.36*pivot));
       const holdX=reset?baseX:c*dx-s*dz;
-      const holdZ=reset?aimZ:s*dx+c*dz;
+      // During a straight stride, place the ball of the foot on the same
+      // patch of ground through the small pitch change at heel strike.
+      const roll=reset||foot.walk||lateral>.01?0:foot.along-(.06*(1+cm)-.076*sn);
+      const holdZ=reset?aimZ:s*dx+c*dz+roll;
       const holdYaw=reset?0:foot.heading-heading;
       // Recover the original forward stride at the next full swing.
       if(reset || cadence<.14 || Math.abs(turnRate)>.02 || lateral>.01)foot.walk=false;
-      else if(flex>.5)foot.walk=true;
+      else if(flex>.5)foot.walk=true;else if(flex<.165)foot.walk=false;
       // Bound the ankle reach, yaw and swing speed on sudden reversals.
-      const aimX=baseX+side*Math.max(-.031,Math.min(.228,.075*pivot-side*.8*rs));
-      const swingLimit=5.2*dt/Math.max(.001,Math.hypot(aimX-holdX,aimZ-holdZ));
+      const aimX=baseX+side*Math.max(-.065,Math.min(.211,.047*pivot-side*.96*rs));
+      const swingLimit=swingSpeed*dt/Math.max(.001,Math.hypot(aimX-holdX,aimZ-holdZ));
       // A stopped deck should not drag an airborne foot to a new
       // horizontal target as its step winds down.
-      const rate=reset?1:cadence<.14&&lateral>.01?0:Math.min(foot.walk?1:release,swingLimit);
-      const reach=side*Math.max(-.031,Math.min(.228,side*(holdX-baseX+(aimX-holdX)*rate)));
-      const ankleZ=Math.max(-.218,Math.min(.218,holdZ+(aimZ-holdZ)*rate));
+      const rate=reset?1:cadence<.14?0:Math.min(foot.walk?1:release,swingLimit);
+      const inner=j===0?-.085:Math.max(-.085,.155-support);
+      const outer=j===0?.40:Math.min(.40,.653-support);
+      const ankleX=Math.max(inner,Math.min(outer,side*(holdX+(aimX-holdX)*rate)));
+      if(j===0)support=ankleX;
+      const reach=side*ankleX-baseX;
+      const ankleZ=Math.max(-.24,Math.min(.218,holdZ+(aimZ-holdZ)*rate));
       const yaw=Math.max(-.26,Math.min(.26,holdYaw*(1-rate)+.65*lead*rate));
       foot.x=x+c*(baseX+reach)+s*ankleZ;
       foot.z=z-s*(baseX+reach)+c*ankleZ;
@@ -1193,6 +1384,7 @@ export async function loadActor(){
       // Local position, ground contact and heading for the turf. Sample
       // each outsole 6 cm ahead of the ankle and 7.6 cm below the pivot.
       const along=.06*(1+cm)-.076*sn;
+      foot.along=along;
       const height=lift-.06*sn-.076*cm;
       soles[i].set(baseX+reach+along*Math.sin(yaw),ankleZ+along*Math.cos(yaw),
         1-ease(height/.047),yaw);
