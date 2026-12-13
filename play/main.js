@@ -2,7 +2,7 @@ import * as T from 'three';
 import {loadActor} from './actor.js?v=85';
 import {loadMower} from './mower.js';
 import {createTurf} from './turf.js?v=92';
-import {start,step,bounds,deck,confine,clamp} from './drive.js?v=87';
+import {start,step,bounds,deck,confine,clamp} from './drive.js?v=94';
 
 const el=id=>document.getElementById(id), canvas=el('garden'), query=new URLSearchParams(location.search);
 const film=window.gardenFilm;
@@ -335,6 +335,9 @@ function controls(){
   const y=pointer?.drag?-pointer.dy/42:down('KeyW','ArrowUp')-down('KeyS','ArrowDown');
   const power=Math.min(1,Math.hypot(x,y));
   if(power<.085)return null;
+  // The map runs from maxX to minX left to right and maxZ to minZ top to bottom.
+  // Reserve camera-relative steering for the pointer and virtual stick.
+  if(!pointer?.drag)return {x:-x,z:y,power,keyboard:true};
   const {sx,sz}=game;
   return {x:-sz*x+sx*y,z:sx*x+sz*y,power}
 }

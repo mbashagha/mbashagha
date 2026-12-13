@@ -35,10 +35,16 @@ export function step(m,input,dt){
   const diff=clamp(error*(1-Math.exp(-17.5*dt)),-limit,limit);
   m.angle+=diff;
   m.turn=diff/dt;
-  const intent=.96*power*Math.max(0,Math.cos(error));
+  // Let the deck pivot before powering into a keyboard row. Keep the
+  // existing braking ramp, operator motion and analog steering response.
+  const row=input?.keyboard && power>0;
+  const aligned=row && Math.abs(error-diff)<.12;
+  const intent=row&&!aligned?0:.96*power*Math.max(0,Math.cos(error));
   m.speed+=clamp(intent-m.speed,-5.4*dt,3.6*dt);
   const sx=Math.sin(m.angle),sz=Math.cos(m.angle);
-  const q=confine({x:p.x+m.speed*sx*dt,z:p.z+m.speed*sz*dt});
+  // During the last few degrees of easing, start on the requested line.
+  const dx=aligned?Math.sin(desired):sx,dz=aligned?Math.cos(desired):sz;
+  const q=confine({x:p.x+m.speed*dx*dt,z:p.z+m.speed*dz*dt});
   // Clip both ends of the rigid handle. Keep the operator on the lawn,
   // leaving the border strip clear for the outside shoe and the tyres.
   q.x=clamp(q.x,bounds.minX+.04+1.05*sx,bounds.maxX-.04+1.05*sx);
