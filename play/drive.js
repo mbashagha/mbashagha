@@ -1,13 +1,32 @@
 // World axes are those of the Cycles plate after converting Blender Z-up to Y-up.
-export const bounds={minX:-1.55,maxX:2.65,minZ:-.98,maxZ:3.55};
+export const bounds={"minX":-2.5,"maxX":3.6,"minZ":-1.95,"maxZ":4.45};
 export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export const start=()=>({x:0,z:-.58,angle:0,distance:0,speed:0,turn:0,blade:true});
 export const deck=m=>({x:m.x+1.05*Math.sin(m.angle),z:m.z+1.05*Math.cos(m.angle)});
-export const confine=(p,pad=.16)=>({x:clamp(p.x,bounds.minX+pad,bounds.maxX-pad),z:clamp(p.z,bounds.minZ+pad,bounds.maxZ-pad)});
+const deckPad=.23;
+export const confine=(p,pad=deckPad)=>({x:clamp(p.x,bounds.minX+pad,bounds.maxX-pad),z:clamp(p.z,bounds.minZ+pad,bounds.maxZ-pad)});
 export function step(m,input,dt){
   // Pivot at the wheels. During a turn the operator steps around the rear axle.
   const p=deck(m);
-  const desired=input?Math.atan2(input.x,input.z):m.angle;
+  // Ease away the outward part of the steering vector as the wheels
+  // reach the verge. Retain the full along-edge component so diagonal
+  // input glides past a border at the same speed at 30 and 120 Hz.
+  let desired=m.angle,power=0;
+  if(input){
+    const {x,z}=input;
+    const edgeX=x>0?bounds.maxX-p.x:p.x-bounds.minX;
+    const edgeZ=z>0?bounds.maxZ-p.z:p.z-bounds.minZ;
+    const fade=input.power>0?1:0;
+    const dx=x*(1-fade*clamp(1-(edgeX-deckPad)/.28,0,1)**2);
+    const dz=z*(1-fade*clamp(1-(edgeZ-deckPad)/.28,0,1)**2);
+    const length=Math.hypot(x,z),along=Math.hypot(dx,dz);
+    // Stop cleanly at the corner, without spinning on floating point
+    // noise. A turn in place remains available when drive is zero.
+    if(along>.03*length){
+      desired=Math.atan2(dx,dz);
+      power=input.power*along/length;
+    }
+  }
   const error=Math.atan2(Math.sin(desired-m.angle),Math.cos(desired-m.angle));
   // Build angular speed over 143 ms. A reversal takes the new direction
   // immediately. A shorter settling tail keeps the same time to target.
@@ -16,13 +35,14 @@ export function step(m,input,dt){
   const diff=clamp(error*(1-Math.exp(-17.5*dt)),-limit,limit);
   m.angle+=diff;
   m.turn=diff/dt;
-  const intent=input?.96*input.power*Math.max(0,Math.cos(error)):0;
+  const intent=.96*power*Math.max(0,Math.cos(error));
   m.speed+=clamp(intent-m.speed,-5.4*dt,3.6*dt);
   const sx=Math.sin(m.angle),sz=Math.cos(m.angle);
   const q=confine({x:p.x+m.speed*sx*dt,z:p.z+m.speed*sz*dt});
-  // Leave room for the person on the narrow verge between grass and flowerbeds.
-  q.x=clamp(q.x,-2.22+1.05*sx,3.20+1.05*sx);
-  q.z=clamp(q.z,-1.42+1.05*sz,4.32+1.05*sz);
+  // Clip both ends of the rigid handle. Keep the operator on the lawn,
+  // leaving the border strip clear for the outside shoe and the tyres.
+  q.x=clamp(q.x,bounds.minX+.04+1.05*sx,bounds.maxX-.04+1.05*sx);
+  q.z=clamp(q.z,bounds.minZ+.04+1.05*sz,bounds.maxZ-.04+1.05*sz);
   const advance=Math.hypot(q.x-p.x,q.z-p.z);
   m.distance+=advance;
   m.speed=Math.min(m.speed,advance/dt);

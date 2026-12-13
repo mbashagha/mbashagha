@@ -156,6 +156,26 @@ function createSwath({minX,maxX,minZ,maxZ},reduced) {
     texture.needsUpdate=true;
     return true;
   }
+  // Positive world X projects to the left. Upload only the newly
+  // mown columns. Preserve existing user stripes and tyre imprints.
+  function finishColumns(start,end){
+    const left=cols-end,right=cols-start;
+    if(left>=right)return;
+    for(let col=left;col<right;col++){
+      const forward=Math.floor(col*dx/.88)%2;
+      for(let cell=col;cell<mask.length;cell+=cols){
+        const i=4*cell;
+        if(texels[i])continue;
+        texels[i]=255;
+        texels[i+2]=128;
+        texels[i+3]=forward?255:0;
+        mask[cell]=(forward?128:192)|(mask[cell]&7);
+        total++;
+      }
+    }
+    region.min.x=Math.min(region.min.x,left);region.min.y=0;
+    region.max.x=Math.max(region.max.x,right);region.max.y=rows;
+  }
   function finish(){
     clearTips();
     for(let i=0;i<texels.length;i+=4)if(!texels[i]){
@@ -168,7 +188,7 @@ function createSwath({minX,maxX,minZ,maxZ},reduced) {
     texture.needsUpdate=true;
   }
   return {
-    texture,fresh,sync,settle,advance,save,restore,finish,progress:()=>total/(cols*rows),
+    texture,fresh,sync,settle,advance,save,restore,finish,finishColumns,progress:()=>total/(cols*rows),
     reset(){total=0; last=null;clearTips(); mask.fill(0); texels.fill(0); texture.needsUpdate=true;}
   };
 }
@@ -180,7 +200,7 @@ function random(seed){
 function blades(bounds,mobile) {
   const {minX,maxX,minZ,maxZ}=bounds;
   const sx=maxX-minX,sz=maxZ-minZ,rng=random(40831);
-  const count=Math.min(mobile?47500:126000,Math.round(sx*sz*(mobile?1300:3100)));
+  const count=Math.min(mobile?40500:94000,Math.round(sx*sz*(mobile?1300:3100)));
   const g=new THREE.InstancedBufferGeometry();
   // Width, distance from root and roll. Each tuft has shared prevailing lay.
   g.setAttribute('position',new THREE.Float32BufferAttribute(mobile?
@@ -217,6 +237,7 @@ function blades(bounds,mobile) {
 const shared=`
 uniform mat4 capture;
 uniform float signOff;
+uniform vec2 signature;
 uniform vec4 rect, person, shoeRight, shoeLeft;
 uniform vec2 loadSoles;
 uniform sampler2D swath, freshTips;
@@ -342,7 +363,7 @@ void main(){
   vec3 lit=mix(base,cropped*(1.+grain+.038*straw),cut)*(1.-.44*marks.y);
   // Roll the cut grass into Mo's initials at the end of a pass.
   if(signOff>0.) {
-    vec2 pos=vCoord.xy-vec2(.55,1.31);
+    vec2 pos=vCoord.xy-signature;
     vec2 q=vec2(dot(pos,vec2(-.845,.535)),dot(pos,vec2(.535,.845))*.58);
     vec2 m=vec2(abs(q.x+.58), q.y);
     float upright=length(vec2(m.x-.44,m.y-clamp(m.y,-.60,.60)));
@@ -467,7 +488,7 @@ export function createTurf({bounds,texture,matrix,mobile=false,reduced=false}) {
   const group=new THREE.Group();
   group.name='Rye and tyre trails';
   const path=createSwath(bounds,reduced);
-  const uniforms={signOff:{value:0},
+  const uniforms={signature:{value:new THREE.Vector2(.55,1.25)},signOff:{value:0},
     bake:{value:texture},capture:{value:matrix},swath:{value:path.texture},freshTips:{value:path.fresh},
     rect:{value:new THREE.Vector4(minX,minZ,1/width,1/depth)},
     time:{value:0},travel:{value:0},person:{value:new THREE.Vector4(-30,-30,0,1)},
@@ -520,5 +541,5 @@ export function createTurf({bounds,texture,matrix,mobile=false,reduced=false}) {
     for(const mesh of group.children){mesh.geometry.dispose();mesh.material.dispose();mesh.dispose?.();}
     path.texture.dispose();path.fresh.dispose();
   }
-  return {group,update,reset,dispose,sign:v=>uniforms.signOff.value=v,mask:path.texture,progress:path.progress,save:path.save,restore,finish:path.finish};
+  return {group,update,reset,dispose,signature:uniforms.signature.value,sign:v=>uniforms.signOff.value=v,mask:path.texture,progress:path.progress,save:path.save,restore,finish:path.finish,finishColumns:path.finishColumns};
 }
