@@ -2,12 +2,23 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <script>
+    // Open retired garden bookmarks in Astra before either module reads the URL.
+    {
+      const url = new URL(location.href);
+      if (['summer', 'cinema'].includes(url.searchParams.get('gfx'))) {
+        url.searchParams.delete('gfx');
+        url.searchParams.delete('portrait');
+        history.replaceState(history.state, '', url);
+      }
+    }
+  </script>
   <title>Mo Bashagha — 3D Gaming</title>
   <meta name="description" content="Take a little time outside. A playable third-person lawn-mowing garden by Mo Bashagha.">
   <link rel="icon" href="./favicon.svg"><link rel="stylesheet" href="./simulator.css?v=13">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <style>@font-face{font-family:'Instrument Serif';font-style:normal;font-weight:400;font-display:swap;src:url('./vendor/InstrumentSerif-Regular.ttf') format('truetype')}</style>
-<link rel="stylesheet" href="./portfolio-ui.css?v=31"><script defer src="./portfolio-ui.js?v=32"></script>
+<link rel="stylesheet" href="./portfolio-ui.css?v=31"><script defer src="./portfolio-ui.js?v=78"></script>
 </head>
 <body data-game="3d">
 <main class="scene" id="portfolio-scene">
