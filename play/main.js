@@ -91,6 +91,7 @@ function startIntro(initial=false){
   intro.inert=intro.hidden=false;
   if(game)game.snap=true;
   arrival.classList.remove('settling');
+  intro.style.removeProperty('--take');
   arrival.muted=introAudio.getAttribute('aria-pressed')!=='true';
   if(!initial){
     const portrait=innerWidth/innerHeight<=.75;
@@ -414,6 +415,11 @@ function follow(dt){
   }
   let x=full?.53:.5+(a.x*.54+c.x*.46)*.5;
   let y=full?.579:.5-(a.y+Math.min(b.y,c.y))*.25-.02*fh;
+  if(!wide&&ar>1.15&&!opening&&!landing&&!reveal){
+    const room=clamp((ar-1.15)/.42,0,1);
+    fh=Math.min(h,fh*(1+.10*room));
+    y-=.066*room*fh;
+  }
   // Look a fraction of a second along the projected deck path. Ease this
   // away as the operator turns so the player stays in the portrait crop.
   if(!wide&&!reduced&&!opening&&!landing&&!reveal){
@@ -506,6 +512,13 @@ function follow(dt){
 }
 function frame(t){
   requestAnimationFrame(frame);
+  if(opening&&!reduced&&canvas.dataset.ready&&arrival.duration>0){
+    const remaining=arrival.duration-arrival.currentTime;
+    if(remaining<=.375){
+      const t=clamp((.375-remaining)/.49,0,1);
+      intro.style.setProperty('--take',String(1-t*t*(3-2*t)));
+    }
+  }
   if(paused()&&!game.snap){last=0;return}
   // Resizing the drawing buffer clears the canvas. Apply quality changes
   // before drawing, without snapping the camera or blanking the previous frame.
@@ -632,7 +645,7 @@ async function boot(){
     });
   }
   const [config,texture,actor,mower]=await Promise.all([
-    fetch('./camera.json?v=87').then(r=>r.json()),loadPlate(film.light?'./garden-light.webp?v=87':'./garden.webp?v=87'),loadActor(),loadMower()
+    fetch('./camera.json?v=87').then(r=>r.json()),loadPlate(film.light?'./garden-light.webp?v=90':'./garden.webp?v=90'),loadActor(),loadMower()
   ]);
   const aspect=config.width/config.height;
   const photo=new T.PerspectiveCamera(2*Math.atan(config.sensor/(2*config.lens*aspect))*180/Math.PI,aspect,.05,55);

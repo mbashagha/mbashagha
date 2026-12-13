@@ -103,9 +103,10 @@ body.signing :is(#hud,#top){visibility:hidden}
 #settings #replay-intro{display:flex;width:100%;background:#1936230d}
 #settings #replay-intro:hover{background:#19362319}
 :is(.preparing,.opening) :is(#top,#hud){opacity:0;visibility:hidden}
+body.opening #arrival-scene{opacity:var(--take,1)}
 body:not(.opening) #arrival-scene{opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
-  body:not(.opening) #arrival-scene{transition:opacity .48s ease-in-out}
+  body:not(.opening) #arrival-scene{transition:opacity .16s ease-out}
   body:not(.opening) #arrival-scene:not([hidden]) ~ :is(#top,#hud){transition:opacity .38s ease-out .14s}
 }
 #garden-loading{display:none;position:fixed;inset:0;z-index:42;background:#132319}

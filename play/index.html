@@ -6,7 +6,7 @@
 <title>Mo the lawn! — Mo Bashagha</title>
 <link rel="icon" href="../favicon.svg">
 <link rel="stylesheet" href="../portfolio-ui.css">
-<link rel="stylesheet" href="./garden.css?v=87">
+<link rel="stylesheet" href="./garden.css?v=90">
 <link rel="modulepreload" href="../vendor/three.module.min.js">
 <script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
 </head>
@@ -32,7 +32,7 @@ window.gardenFilm=(()=>{
   const pref='mo:photoreal:play-intro',storage=legacySave?'mo:photoreal:087-sweep':'mo:photoreal:087';
   const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const net=navigator.connection;
-  const poster=innerWidth/innerHeight<=.75?'./wheel-tall.jpg?v=73':'./wheel.jpg?v=73',tall='./wheel-tall.mp4?v=73',wide='./wheel.mp4?v=73';
+  const poster=innerWidth/innerHeight<=.75?'./wheel-tall.jpg?v=90':'./wheel.jpg?v=90',tall='./wheel-tall.mp4?v=90',wide='./wheel.mp4?v=90';
   const offline=wide.startsWith('data:');
   // Chrome may report a stale cellular speed even on a fast local connection.
   // Use fresh stylesheet timings as a second signal when they exist.
@@ -50,7 +50,7 @@ window.gardenFilm=(()=>{
   try{auto=localStorage.getItem(pref)!=='off';saved=JSON.parse(localStorage.getItem(storage))}catch{}
   const start=gameOnly&&!saved&&auto&&!reduced&&q.get('intro')!=='0'&&(offline||!net?.saveData);
   function source(portrait){
-    if(light)return portrait?'./wheel-tall-light.mp4?v=73':'./wheel-light.mp4?v=73';
+    if(light)return portrait?'./wheel-tall-light.mp4?v=90':'./wheel-light.mp4?v=90';
     return portrait?tall:wide;
   }
   if(gameOnly&&!net?.saveData)document.getElementById('garden-still').src=poster;
@@ -63,7 +63,7 @@ window.gardenFilm=(()=>{
     v.src=source(portrait);
   }
   return {auto,pref,saved,storage,reduced,start,light,source,
-    get poster(){return innerWidth/innerHeight<=.75?'./wheel-tall.jpg?v=73':'./wheel.jpg?v=73'}};
+    get poster(){return innerWidth/innerHeight<=.75?'./wheel-tall.jpg?v=90':'./wheel.jpg?v=90'}};
 })();
 </script>
 <canvas id="garden" tabindex="0" aria-label="Mo the lawn. Tap a destination, drag the joystick or the lawn to steer, or use the arrow keys or WASD. Press Space to pause."></canvas>
@@ -234,5 +234,5 @@ window.gardenFilm=(()=>{
                 <p class="hint"><span class="key"></span> Career milestone &nbsp;&nbsp; <span class="key work"></span> Shipped work</p>
             </div>
 </div></dialog>
-<script type="module" src="./main.js?v=87"></script>
+<script type="module" src="./main.js?v=90"></script>
 </body></html>
