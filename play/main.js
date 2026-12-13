@@ -149,7 +149,7 @@ arrival.onerror=()=>endIntro();
 arrival.onended=()=>{if(canvas.dataset.ready)endIntro(true)};
 intro.onclick=()=>endIntro();
 function stop(){
-  keys.clear();target=null;pointer=null;el('stick').hidden=true;
+  keys.clear();target=null;releaseStick();
   player.speed=player.turn=0;
   if(sound)sound.gain.gain.setTargetAtTime(0,sound.ctx.currentTime,.05);
 }
@@ -266,35 +266,54 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys.delete(e.code));
 for(const ev of ['pagehide','blur','visibilitychange'])addEventListener(ev,()=>{stop();persist()});
 document.addEventListener('visibilitychange',()=>{last=0;stop();persist()});
+const stick=el('stick'),thumb=stick.querySelector('i');
+function releaseStick(){
+  const id=pointer?.id;
+  pointer=null;
+  stick.classList.remove('held');
+  thumb.style.transform='';
+  if(id!=null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+}
+function steerPointer(e){
+  const p=pointer;
+  if(!p||p.id!==e.pointerId)return;
+  const dx=e.clientX-p.x,dy=e.clientY-p.y,len=Math.hypot(dx,dy);
+  if(!p.drag&&len<=7)return;
+  p.drag=true;
+  const scale=p.onPad?42/p.range:1;
+  p.dx=dx*scale;p.dy=dy*scale;
+  const r=p.travel/Math.max(42,Math.hypot(p.dx,p.dy));
+  stick.classList.add('held');
+  thumb.style.transform='translate('+p.dx*r+'px,'+p.dy*r+'px)';
+}
 canvas.onpointerdown=e=>{
   if(!game||paused()||reveal||pointer||e.button!==0)return;
+  const box=stick.getBoundingClientRect(),radius=box.width/2;
+  const cx=box.left+radius,cy=box.top+radius;
+  const offset=Math.hypot(e.clientX-cx,e.clientY-cy);
+  const onPad=radius>0&&offset<=radius;
+  // Grab the thumb where touched. A press on the ring steers immediately.
+  const rim=onPad&&offset>radius*.36;
   canvas.focus({preventScroll:true});
   canvas.setPointerCapture(e.pointerId);target=null;
-  pointer={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,drag:false};
+  pointer={id:e.pointerId,x:rim?cx:e.clientX,y:rim?cy:e.clientY,
+    dx:0,dy:0,drag:false,onPad,range:radius*.8,travel:radius*.60};
+  if(rim)steerPointer(e);
 };
-canvas.onpointermove=e=>{
-  if(!pointer||pointer.id!==e.pointerId)return;
-  const p=pointer;p.dx=e.clientX-p.x;p.dy=e.clientY-p.y;
-  const len=Math.hypot(p.dx,p.dy);
-  if(len>7)p.drag=true;
-  if(p.drag){
-    const stick=el('stick');stick.hidden=false;
-    stick.style.left=p.x+'px';stick.style.top=p.y+'px';
-    const r=30/Math.max(40,len);
-    stick.firstElementChild.style.transform='translate('+p.dx*r+'px,'+p.dy*r+'px)';
-  }
-};
+canvas.onpointermove=steerPointer;
 canvas.onpointerup=e=>{
   if(!pointer||pointer.id!==e.pointerId)return;
-  if(!pointer.drag){
+  if(!pointer.drag&&!pointer.onPad){
     const ray=new T.Raycaster();
     ray.setFromCamera(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),game.camera);
     const point=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3());
     if(point)target=confine(point);
   }
-  pointer=null;el('stick').hidden=true;
+  releaseStick();
 };
-canvas.onpointercancel=()=>{pointer=null;el('stick').hidden=true};
+canvas.onlostpointercapture=canvas.onpointercancel=e=>{
+  if(pointer?.id===e.pointerId)releaseStick();
+};
 function controls(){
   if(target){
     const p=deck(player),x=target.x-p.x,z=target.z-p.z,d=Math.hypot(x,z);
@@ -310,6 +329,7 @@ function controls(){
   return {x:-sz*x+sx*y,z:sx*x+sz*y,power}
 }
 el('map').onpointerdown=e=>{
+  if(pointer||paused()||reveal||e.button!==0)return;
   const r=e.currentTarget.getBoundingClientRect();
   target=confine({x:bounds.maxX-(e.clientX-r.left)/r.width*width,z:bounds.maxZ-(e.clientY-r.top)/r.height*depth});
   canvas.focus({preventScroll:true})
@@ -333,6 +353,7 @@ function meter(){
 
 
 function resize(){
+  if(pointer)releaseStick();
   resizeBuffer();
   game.snap=true;
 }
@@ -594,7 +615,7 @@ async function boot(){
   game={sun,sky,sample,renderer,scene,camera,photo,texture,config,turf,actor,mower,sx:dir.x,sz:dir.z,scale:1,cx:.5,cy:.5,h:.5,snap:true};
   restore();resize();follow(0);game.snap=true;meter();
   addEventListener('resize',resize);
-  el('hint').textContent=mobile?'Tap the grass or drag to steer':'Click the grass or use the arrow keys';
+  el('hint').textContent=mobile?'Drag to steer or tap the grass':'Click the grass or use the arrow keys';
   if(query.get('view')==='portfolio'||location.hash==='#work'||((finished||reduced)&&query.get('view')!=='game')){
     const work=location.hash==='#work';portfolio(true);if(work)el('workbtn').click();
   }

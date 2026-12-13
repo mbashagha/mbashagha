@@ -46,8 +46,6 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 #error{position:fixed;z-index:42;left:50%;top:50%;transform:translate(-50%,-50%);width:100%}
 .portfolio-open #error,.portfolio-open #tools{display:none}
 body.portfolio-open #portfolio-scene{background:#0d241b55;backdrop-filter:blur(8px);pointer-events:auto}
-body[data-game="3d"] #stick{width:80px;height:80px;border-radius:50%;border:1px solid #fffc;position:fixed;transform:translate(-50%,-50%);pointer-events:none;background:#142a1926;box-shadow:0 1px 5px #12281e42}
-#stick i{position:absolute;left:29px;top:29px;width:20px;height:20px;background:#fffcf0d9;box-shadow:0 1px 5px #12281e66;border-radius:50%}
 @media(max-width:700px){
   #top,#hud{gap:7px}
   #name{font-size:18px;letter-spacing:-.55px}
@@ -118,3 +116,44 @@ body:not(.opening) #arrival-scene{opacity:0;pointer-events:none}
 @keyframes load-caption{from{opacity:0}to{opacity:1}}
 @media(max-width:460px){#film-loading{bottom:calc(env(safe-area-inset-bottom) + 97px)}}
 @media(prefers-reduced-motion:reduce){#garden-loading span,#film-loading{animation:none}}
+
+/* The stick lives inside the gameplay HUD so that the film and portfolio
+   own the entire screen. The canvas underneath captures all steering. */
+#hud{--diam:clamp(92px,12vmin,112px);align-items:flex-end;justify-content:flex-start;gap:clamp(16px,2vw,32px)}
+#tools{margin-left:auto;margin-bottom:calc((var(--diam) - 48px)/2)}
+#meter{margin-bottom:calc((var(--diam) - 65px)/2)}
+body[data-game="3d"] #stick{
+  position:relative;inset:auto;flex:none;width:var(--diam);height:var(--diam);
+  display:grid;place-items:center;border-radius:50%;pointer-events:none;
+  border:1px solid #fffcf078;background:radial-gradient(circle,#0c211bbb,#162d22a6 46%,#20362770 47%,#132a1da3);
+  box-shadow:inset 0 1px 1px #ffffff22,0 2px 8px #0c180f29;
+}
+#stick svg{position:absolute;inset:0;width:100%;height:100%;stroke:#fffcf0cf;stroke-width:2.1}
+#stick i{width:36%;aspect-ratio:1;border-radius:50%;background:linear-gradient(145deg,#fffef4,#e5e4d3);
+  box-shadow:0 2px 7px #09150d80,inset 0 1px 1px #fff}
+#stick.held{border-color:var(--paper)}
+#stick.held i{background:var(--paper)}
+@media(prefers-reduced-motion:no-preference){
+  #stick:not(.held) i{transition:transform .12s ease-out}
+}
+@media(max-width:700px) and (min-height:511px), (max-width:540px){
+  #hud{--diam:clamp(94px,25vw,110px);gap:8px}
+  #welcome{position:absolute;bottom:58px;left:calc(var(--diam) + 17px);right:0}
+  #welcome h1{font-size:clamp(36px,10.8vw,58px)}
+  #welcome p{margin-top:4px;font-size:clamp(12px,3.6vw,15px)}
+  #tools{align-self:flex-end;margin-bottom:0}
+  #meter{position:absolute;right:0;bottom:56px;margin-bottom:0;gap:10px;width:144px;justify-content:flex-start}
+  #meter strong{font-size:22px}
+  #meter span{font-size:11px;margin-top:0}
+  #map{width:54px;height:46px}
+}
+@media(max-height:510px){
+  #hud{--diam:84px;bottom:calc(env(safe-area-inset-bottom) + 12px);gap:12px}
+  #welcome h1{font-size:34px}
+  #welcome p{max-width:34vw;font-size:13px}
+}
+@media(max-height:510px) and (max-width:540px){
+  #welcome{bottom:54px}
+  #welcome p{max-width:none}
+}
+body:has(#settings[open],#error:not([hidden])) #stick{visibility:hidden}
