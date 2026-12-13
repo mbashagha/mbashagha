@@ -1,7 +1,7 @@
 import * as T from 'three';
-import {loadActor} from './actor.js';
+import {loadActor} from './actor.js?v=75';
 import {loadMower} from './mower.js';
-import {createTurf} from './turf.js';
+import {createTurf} from './turf.js?v=75';
 import {start,step,bounds,deck,confine,clamp} from './drive.js';
 
 const el=id=>document.getElementById(id), canvas=el('garden'), query=new URLSearchParams(location.search);
@@ -83,7 +83,7 @@ function playIntro(buffer=false){
   // A declined autoplay, network stall or missing decoder must never block play.
   clearTimeout(introTimer);
   const start=performance.now();
-  let priorBuffer=0,lastGrowth=start,readySince=null;
+  let priorBuffer=0,lastGrowth=start,readySince=null,idleSince=null;
   function begin(){
     if(!opening||ticket!==attempt)return;
     // A little headroom avoids starting on the first decoded frame while
@@ -103,7 +103,13 @@ function playIntro(buffer=false){
     const enough=arrival.readyState===4&&(
       film.light?headroom>=1.9:capped&&(headroom>=(portrait?.30:.45)||now-readySince>=960)
     );
-    if(buffer&&!enough&&headroom<(film.light?2.6:portrait?1.55:1.85)&&now-start<2600){
+    // Some iOS decoders fetch only metadata until play(). Waiting for
+    // buffered frames there adds the whole timeout without loading a byte.
+    // Leave active downloads alone and wait for GPU setup to finish.
+    const idle=arrival.readyState===1&&arrival.networkState===1&&!arrival.buffered.length;
+    idleSince=idle?(idleSince??now):null;
+    const needsPlay=idle&&now-idleSince>=240&&canvas.dataset.ready==='true';
+    if(buffer&&!needsPlay&&!enough&&headroom<(film.light?2.6:portrait?1.55:1.85)&&now-start<2600){
       introTimer=setTimeout(begin,60);
       return;
     }

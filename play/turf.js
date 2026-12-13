@@ -16,7 +16,35 @@ function createSwath({minX,maxX,minZ,maxZ},reduced) {
   const fresh=new THREE.DataTexture(tips,cols,rows,THREE.RedFormat);
   fresh.minFilter=fresh.magFilter=THREE.LinearFilter;
   fresh.needsUpdate=true;
+  // Keep the r1 byte for each cell beside its RGBA texel. Cell direction
+  // never changes once cut, even when the wheels cross it again.
+  const mask=new Uint8Array(cols*rows);
   let total=0,last=null,live=0,clock=0;
+  // Use the existing mask allocation for a small subimage upload. Three
+  // r170's copyTextureToTexture queries GL state on every call, stalling
+  // some drivers. Other versions retain the ordinary DataTexture path.
+  const region=new THREE.Box2();
+  function sync(renderer){
+    if(region.isEmpty())return;
+    const web=THREE.REVISION==='170'&&renderer.isWebGLRenderer;
+    const props=web&&renderer.properties.get(texture);
+    if(props?.__webglTexture&&props.__version===texture.version){
+      const gl=renderer.getContext(),state=renderer.state;
+      const {min,max}=region;
+      state.activeTexture();
+      state.bindTexture(gl.TEXTURE_2D,props.__webglTexture);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+      gl.pixelStorei(gl.UNPACK_ROW_LENGTH,cols);
+      gl.texSubImage2D(gl.TEXTURE_2D,0,min.x,min.y,max.x-min.x,max.y-min.y,
+        gl.RGBA,gl.UNSIGNED_BYTE,texels,4*(min.y*cols+min.x));
+      gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);
+      state.unbindTexture();
+    }else texture.needsUpdate=true;
+    region.makeEmpty();
+  }
   function settle(dt){
     if(!live)return;
     clock+=dt*255/1.25;
@@ -44,7 +72,10 @@ function createSwath({minX,maxX,minZ,maxZ},reduced) {
     const x1=Math.min(cols-1,Math.floor((Math.max(x,ex)+radius-minX)/dx));
     const z0=Math.max(0,Math.floor((Math.min(z,ez)-radius-minZ)/dz));
     const z1=Math.min(rows-1,Math.floor((Math.max(z,ez)+radius-minZ)/dz));
+    const bx=Math.round(127.5*(1+sideX)),bz=Math.round(127.5*(1+sideZ));
+    const bearing=track?0:128|((Math.round(Math.atan2(bx-127.5,bz-127.5)*8/Math.PI)&15)<<3);
     const a=ex-x,b=ez-z,inv=1/Math.max(1e-12,a*a+b*b);
+    let changed=false;
     for(let row=z0;row<=z1;row++) {
       const pz=minZ+(row+.5)*dz-z;
       for(let col=x0;col<=x1;col++) {
@@ -56,18 +87,29 @@ function createSwath({minX,maxX,minZ,maxZ},reduced) {
         if(d2>radius*radius)continue;
         if(track) {
           const w=Math.min(1,2.1*(1-d2/(radius*radius)));
-          texels[i+1]=Math.max(texels[i+1],Math.round(w*255));
+          const strength=Math.round(w*255);
+          if(strength<=texels[i+1])continue;
+          texels[i+1]=strength;
+          mask[i/4]=(mask[i/4]&248)|Math.round(strength/255*7);
         } else {
           texels[i]=255;
-          texels[i+2]=Math.round(127.5*(1+sideX));
-          texels[i+3]=Math.round(127.5*(1+sideZ));
+          texels[i+2]=bx;
+          texels[i+3]=bz;
+          mask[i/4]=bearing|(mask[i/4]&7);
           if(!reduced){
             const cell=i/4;
             tips[cell]=255;active[live++]=cell;
           }
           total++;
         }
+        changed=true;
       }
+    }
+    if(changed){
+      region.min.x=Math.min(region.min.x,x0);
+      region.min.y=Math.min(region.min.y,z0);
+      region.max.x=Math.max(region.max.x,x1+1);
+      region.max.y=Math.max(region.max.y,z1+1);
     }
   }
   function advance({x,z,angle,blade=true}) {
@@ -84,7 +126,6 @@ function createSwath({minX,maxX,minZ,maxZ},reduced) {
       sweep(prev.x+i*prev.sz+j*prev.sx,prev.z-i*prev.sx+j*prev.sz,
             here.x+i*sz+j*sx,here.z-i*sx+j*sz,.071,true,0,0);
     }
-    texture.needsUpdate=true;
     if(!reduced&&total!==before)fresh.needsUpdate=true;
     return (total-before)*dx*dz;
   }
@@ -92,12 +133,7 @@ function createSwath({minX,maxX,minZ,maxZ},reduced) {
   // rotates or browser quality changes. Do not overwrite a valid field on error.
   const version='r1:'+cols+'x'+rows+':';
   function save(){
-    const mask=new Uint8Array(cols*rows);
-    for(let k=0;k<mask.length;k++){
-      const i=k*4;
-      const dir=texels[i]?Math.round(Math.atan2(texels[i+2]-127.5,texels[i+3]-127.5)*8/Math.PI)&15:0;
-      mask[k]=(texels[i]&128)|(dir<<3)|Math.round(texels[i+1]/255*7);
-    }
+    if(mask.toBase64)return version+mask.toBase64();
     let bytes='';
     for(let k=0;k<mask.length;k+=8192)bytes+=String.fromCharCode(...mask.subarray(k,k+8192));
     return version+btoa(bytes);
@@ -110,6 +146,7 @@ function createSwath({minX,maxX,minZ,maxZ},reduced) {
     total=0; last=null;clearTips();
     for(let k=0;k<bytes.length;k++){
       const i=k*4,v=bytes.charCodeAt(k),angle=(v>>3&15)*Math.PI/8;
+      mask[k]=v&128?v:v&7;
       texels[i]=v&128?255:0;
       texels[i+1]=Math.round((v&7)*255/7);
       texels[i+2]=v&128?Math.round(127.5*(1+Math.sin(angle))):0;
@@ -125,13 +162,14 @@ function createSwath({minX,maxX,minZ,maxZ},reduced) {
       texels[i]=255;
       texels[i+2]=128;
       texels[i+3]=Math.floor((i/4%cols)*dx/.88)%2?255:0;
+      mask[i/4]=(texels[i+3]?128:192)|(mask[i/4]&7);
     }
     total=cols*rows;
     texture.needsUpdate=true;
   }
   return {
-    texture,fresh,settle,advance,save,restore,finish,progress:()=>total/(cols*rows),
-    reset(){total=0; last=null;clearTips(); texels.fill(0); texture.needsUpdate=true;}
+    texture,fresh,sync,settle,advance,save,restore,finish,progress:()=>total/(cols*rows),
+    reset(){total=0; last=null;clearTips(); mask.fill(0); texels.fill(0); texture.needsUpdate=true;}
   };
 }
 
@@ -448,6 +486,7 @@ export function createTurf({bounds,texture,matrix,mobile=false,reduced=false}) {
     mesh.frustumCulled=false; mesh.receiveShadow=true;
     mesh.name=leaf?'Windblown rye':'Lawn base';
     mesh.renderOrder=leaf?1:0;
+    if(!leaf)mesh.onBeforeRender=path.sync;
     group.add(mesh);
   }
   const cuttings=scatter(group,mobile);

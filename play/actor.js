@@ -11,6 +11,43 @@ uniform vec4 actorLeft;
 uniform vec2 actorSteps;
 uniform vec2 actorLook;
 uniform vec4 actorPivot;
+uniform vec4 actorFabric;
+
+// Displacement in local Z and the two slopes of the same fold. Restrict
+// the response to the back panels, leaving shoulder, sleeve and cuff fixed.
+vec3 clothFold(vec3 q){
+    if(actorPart<1.5){
+        float free=(1.-smoothstep(1.025,1.246,q.y))*(1.-smoothstep(-.055,.015,q.z));
+        // The handle arrests both shoulders as the hips turn underneath.
+        // Oblique folds build over the working hip and release on the other.
+        vec2 scale=vec2(35.,-32.);
+        vec2 slope=vec2(-12.,-14.);
+        vec2 d=scale*q.x+slope*(q.y-.99)-vec2(2.96,2.70)+.28*actorFabric.x;
+        vec2 ridge=1./(1.+d*d);
+        float pull=clamp(.64*actorFabric.x-.78*actorFabric.y,-1.,1.);
+        vec2 height=-.0080*free*max(vec2(pull,-pull),vec2(0.))*ridge;
+        vec2 grad=-2.*d*ridge*height;
+        return vec3(height.x+height.y,dot(grad,scale),dot(grad,slope));
+    }
+    if(actorPart<2.5){
+        bool right=q.x>0.;
+        float bend=right?actorFabric.z:actorFabric.w;
+        float signX=right?1.:-1.;
+        float centre=right?mix(-.148,-.012,smoothstep(.17,.59,q.y)):.139;
+        float rear=smoothstep(.014,.093,centre-q.z);
+        float band=smoothstep(.16,.245,q.y)*(1.-smoothstep(.51,.615,q.y));
+        // A soft diagonal roll at the knee and a shallower counterfold
+        // down the shin. Keep the trouser pockets and shoe contact rigid.
+        vec2 slope=vec2(40.,31.);
+        vec2 across=vec2(12.,-8.)*signX;
+        vec2 d=slope*(q.y-vec2(.411,.290))+across*(q.x-signX*.122)+.30*bend;
+        vec2 ridge=1./(1.+d*d);
+        vec2 height=vec2(-.0068,-.0038)*rear*band*bend*ridge;
+        vec2 grad=-2.*d*ridge*height;
+        return vec3(height.x+height.y,dot(grad,across),dot(grad,slope));
+    }
+    return vec3(0.);
+}
 
 vec3 actorPoint(vec3 p) {
     float sway=actorMotion.x, rise=actorMotion.y, moving=actorMotion.z, turn=actorMotion.w;
@@ -78,12 +115,20 @@ vec3 actorPoint(vec3 p) {
             p+=t*vec3(-.009*turn-.011*a.x,-.004*wave+.0015*turn,-.006*moving-.002*wave);
         }
     }
+    if(actorPart<2.5){
+        p.z+=clothFold(position).x;
+        if(actorPart<1.5){
+            float loose=(1.-smoothstep(.846,1.127,z))*(1.-smoothstep(.180,.236,abs(x)));
+            p.x+=.007*loose*actorFabric.x;
+            p.y+=.006*x*loose*actorFabric.y;
+        }
+    }
     return p;
 }
 `;
 
 function deform(material,uniforms) {
-  material.customProgramCacheKey=()=> 'garden-push-v57';
+  material.customProgramCacheKey=()=> 'garden-push-v75-fibre';
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms);
     if(material.isMeshStandardMaterial){
@@ -98,6 +143,19 @@ function deform(material,uniforms) {
         vCloth=vec4(position,actorPart);
         // Follow the larger shape of the curl mass through a turn.
         vSurface=vec2(0.);vFibre=0.;
+        if(actorPart>5.5&&actorPart<6.5&&color.b>.99){
+          vSurface=color.rg;
+          vFibre=1.;
+          vColor.rgb=vec3(.285,.259,.230);
+        }else if(actorPart>5.5&&actorPart<6.5){
+          vec3 local=vec3(position.x,.112-position.z,position.y-1.546);
+          float a=abs(dot(local,vec3(.99191,-.11628,.05087)));
+          float h=dot(local,vec3(-.07340,-.19860,.97733));
+          float line=-.008+.040*smoothstep(.016,.068,a);
+          float beard=smoothstep(-.070,-.032,h)*(1.-smoothstep(line-.012,line+.012,h));
+          vFibre=-beard*smoothstep(.097,.147,position.z);
+          vSurface=vec2(a,h);
+        }
         if(actorPart>1.5&&actorPart<4.5){
           vSurface.x=dot(modelMatrix[0].xyz,vec3(.891,.3896,-.2332))*sign(position.x);
         }
@@ -143,9 +201,9 @@ function deform(material,uniforms) {
           if(kind<1.5){
             float neck=length((q-vec3(0.,1.484,.072))*vec3(4.8,7.4,4.5));
             outgoingLight*=1.-.46*(1.-smoothstep(.35,1.23,neck));
-            float napeShadow=smoothstep(1.410,1.46,q.y)*(1.-smoothstep(.104,.167,abs(q.x)))
+            float napeShadow=smoothstep(1.386,1.448,q.y-.32*q.x*q.x)*(1.-smoothstep(.104,.167,abs(q.x)))
                            *(1.-smoothstep(.03,.123,q.z));
-            outgoingLight*=1.-.14*napeShadow;
+            outgoingLight*=1.-.18*napeShadow;
             outgoingLight*=mix(vec3(.92,1.,1.06),vec3(.99,.96,.90),sun);
             outgoingLight=vec3(1.036,1.090,1.147)*outgoingLight+vec3(.076,.082,.088)*rim;
             // The undersleeve sees cool reflected sky in the crease at the arm.
@@ -154,6 +212,11 @@ function deform(material,uniforms) {
             outgoingLight*=mix(vec3(1.),vec3(.55,.82,.99),occlusion);
             outgoingLight+=vec3(.024,.046,.047)*(1.-sun)*(1.+arm*.32)*(1.-occlusion*.68);
             // The turned hem sits 21 mm above the bottom edge of the tee.
+            // Broad reflected light should survive beneath the arm and the
+            // transition between direct sun and shade on the back.
+            float rearLight=1.-smoothstep(-.062,.070,q.z);
+            outgoingLight+=vec3(.016,.013,.008)*(1.-sun)*(.42+.8*arm);
+            outgoingLight=mix(outgoingLight,vec3(.463,.487,.498),.24*rearLight);
             float hemUV=q.y-.862-.108*q.x*q.x;
             float cuffUV=.71*(q.y-q.z-1.028);
             float shoulder=smoothstep(.139,.193,abs(q.x))*smoothstep(.103,.18,q.z);
@@ -212,6 +275,34 @@ function deform(material,uniforms) {
           float ground=smoothstep(.0,.048,q.y);
           outgoingLight*=vec3(.47,.58,.53)*(.57+.43*ground)*(.72+.40*smoothstep(-.66,.84,vSurface.x));
           outgoingLight+=vec3(.006,.012,.006)*ground;
+        }else if(kind<5.5){
+          float skin=smoothstep(.02,.13,diffuseColor.r-diffuseColor.b);
+          float top=smoothstep(-.4,.91,worldN.y);
+          outgoingLight*=1.+skin*(.45*top-.25);
+          outgoingLight+=skin*vec3(.052,.043,.029)*top*rim;
+        }else if(kind>5.5&&kind<6.5){
+          if(vFibre>.5){
+            // Soft limbal ring, brown iris and a restrained sky reflection.
+            float radius=length(vSurface);
+            float aa=clamp(span*350.,.42,2.1);
+            float iris=1.-smoothstep(6.2-aa,6.2+aa,radius);
+            float pupil=smoothstep(2.1-aa,2.1+aa,radius);
+            float glint=1.-smoothstep(.24,1.6+aa,length((vSurface-vec2(-1.64,1.98))*vec2(.65,1.3)));
+            float band=1.-smoothstep(4.1,5.9,radius);
+            vec3 brown=vec3(.006,.003,.002)+vec3(.036,.013,.007)*pupil*band;
+            float shade=1.-.52*smoothstep(.2,5.,vSurface.y)-.26*smoothstep(7.,16.,abs(vSurface.x));
+            vec3 white=outgoingLight*.48+vec3(.030,.025,.023);
+            outgoingLight=mix(white,brown,iris)*shade+vec3(.121,.139,.152)*glint;
+          }else{
+            // Broad sky bounce on skin. Preserve the occlusion of the beard.
+            outgoingLight=mix(outgoingLight,diffuseColor.rgb,.20)*vec3(1.20,1.24,1.20);
+            // Let the projected size fade out individual hairs before aliasing.
+            vec3 cell=floor(q*vec3(755.,520.,750.));
+            vec3 h=fract(cell*vec3(.1031,.11369,.13787));
+            h+=dot(h,h.yzx+19.19);
+            float grain=fract((h.x+h.y)*h.z)-.5;
+            outgoingLight*=1.-grain*vFibre*.57*(1.-smoothstep(.0015,.0055,span));
+          }
         }else if(kind>6.5){
           // Diffuse transmission at the tips, and a narrow line of sunlight
           // over the crown. Both follow the rotating groom in world space.
@@ -235,6 +326,28 @@ function deform(material,uniforms) {
               +vec3(.075,.063,.062)*nape+vec3(.125,.087,.056)*glint*(.5+.5*comb)+vec3(.19,.15,.13)*rimLight*comb+vec3(.208,.125,.061)*ridge*comb
               +vec3(.79,.56,.36)*crown*crown*(.12+.22*sun+.52*halo+.12*rim);
           outgoingLight*=mix(vec3(1.),vec3(.48,.40,.35),temple*(.68+.32*streak));
+          // A smaller contour light keeps the individual waves visible.
+          float sheen=smoothstep(.37,.78,halo)*smoothstep(.4,.95,sky);
+          outgoingLight+=vec3(.075,.047,.026)*sheen*canopy*comb;
+          // Sky light diffuses through the thin, free ends over the collar.
+          float fineTips=1.-smoothstep(1.413,1.474,q.y);
+          outgoingLight+=vec3(.041,.031,.024)*fineTips*fineTips*(.42+.58*rim);
+          // The uppermost arc receives sunlight over the shadowed waves.
+          float arch=smoothstep(1.64,1.715,q.y)*(1.-smoothstep(1.727,1.755,q.y));
+          outgoingLight+=vec3(.083,.052,.031)*arch*canopy*comb*halo;
+          float bodyShade=(1.-temple)*(1.-sky);
+          outgoingLight*=vec3(1.,.975,.93)*(1.-.24*ridge*comb-.08*bodyShade);
+          outgoingLight+=vec3(.033,.019,.011)*canopy*halo*sky
+                       +vec3(.003,.0025,.002)*temple
+                       +vec3(.007,.006,.005)*smoothstep(.035,.125,-q.x)*sky;
+          // Lift the warm side bounce along the upper bend, where the
+          // cylindrical clumps face the sun but sit in their own shadow.
+          float bendLight=canopy*sky*(1.-halo)*comb;
+          outgoingLight+=vec3(.012,.007,.004)*bendLight;
+          outgoingLight+=vec3(.035,.028,.025)*fineTips*fineTips*comb;
+          // Warm transmitted light on finer hairs over the light shirt.
+          float overCollar=1.-smoothstep(1.411,1.462,q.y-.22*q.x*q.x);
+          outgoingLight+=vec3(.108,.091,.082)*overCollar*comb;
           vec3 excess=max(outgoingLight-.12,vec3(0.));
           outgoingLight+=excess/(1.+excess*(1.-crown)*2.4)-excess;
         }
@@ -245,6 +358,9 @@ function deform(material,uniforms) {
       .replace('#include <begin_vertex>','vec3 transformed = actorPoint(position);')
       .replace('#include <beginnormal_vertex>',`
         #include <beginnormal_vertex>
+        if(actorPart<2.5){
+          objectNormal.xy-=clothFold(position).yz*objectNormal.z;
+        }
         if (actorPart>1.5 && actorPart<4.5) {
           bool right=actorPart<2.5 ? position.x>0. : actorPart<3.5;
           vec4 gait=right ? actorRight : actorLeft;
@@ -284,6 +400,67 @@ function groomAxis(positions,part,index) {
   return axis;
 }
 
+function fitFace(positions,colors,part,index){
+  // The head and two eye meshes share a motion channel. Find the first
+  // component boundary from triangle connectivity at either level of detail.
+  const first=part.indexOf(6);
+  if(first<0)return;
+  let stop=first;
+  while(part[stop]===6)stop++;
+  const links=new Int32Array(stop-first);
+  for(let k=0;k<index.length;k+=3){
+    const i=index[k];
+    if(i<first||i>=stop)continue;
+    const lo=Math.min(i,index[k+1],index[k+2])-first;
+    links[lo]=Math.max(links[lo],i,index[k+1],index[k+2]);
+  }
+  let last=first;
+  for(let i=first;i<=last;i++) last=Math.max(last,links[i-first]);
+  const G=t=>Math.exp(-t*t);
+  for(let i=first;i<part.length;i++){
+    if(part[i]!==6)continue;
+    const j=i*3;
+    // Inverse of the export axes and skull rotation in face030.py, in mm.
+    const u=positions[j]*1000,v=112-positions[j+2]*1000,w=positions[j+1]*1000-1546;
+    const x=.991913*u-.116281*v+.050867*w;
+    const y=.103543*u+.973159*v+.205525*w-112;
+    const z=-.073400*u-.198596*v+.977329*w+1546;
+    const a=Math.abs(x),s=Math.tanh(x/5);
+    const front=ease((-y-141)/45),jaw=ease((-y-112)/58)*ease((z-1463)/37);
+    const orbit=front*G(((a-32)/22)**2),lip=front*G((z-1552)/11);
+    const dx=s*(jaw*(-3.65*G((a-60)/20)*G((z-1566)/47)+1.45*G((a-22)/13)*G((z-1504)/18))
+      +front*(1.18*G((a-15)/7)*G((z-1583)/7)-.83*G((a-8)/6)*G((z-1604)/15))-.94*lip*G((a-27)/10));
+    const dy=front*(2.55*G((a-45)/18)*G((z-1569)/28)-1.42*G((a-19)/16)*G((z-1518)/19)
+      -1.45*G(x/9)*G((z-1607)/15)-.80*G((a-13)/6)*G((z-1583)/7))
+      -orbit*(.79*G((z-1629)/4.8)+.52*G((z-1611)/6)) -lip*1.16*G((z-1549)/6)*G(x/20);
+    const dz=jaw*ease((1610-z)/55)*(3.0*G(a/58)+.8*G((z-1496)/14))+.83*front*G(x/18)*G((z-1587)/13)
+      +orbit*(1.74*G((a-31)/10)*G((z-1623)/5)-1.28*G((a-46)/7)*G((z-1619)/7)+(2.05*G((a-23)/14)-2.1*G((a-49)/12))*G((z-1640)/9))
+      +lip*(1.22*Math.tanh((z-1552)/4)*G(x/20)-(1.6+.34*s)*G((a-27)/10));
+    positions[j]+=(.991913*dx+.103543*dy-.073400*dz)*.001;
+    positions[j+1]+=(.050867*dx+.205525*dy+.977329*dz)*.001;
+    positions[j+2]-=(-.116281*dx+.973159*dy-.198596*dz)*.001;
+    if(i>last&&i<stop){
+      // Pack corneal coordinates into the eye's colour slots. The low-poly
+      // material boundaries otherwise create jagged, misaligned pupils.
+      colors[j]=x-31.3*s;
+      colors[j+1]=z-1619.22+1.06*s;
+      colors[j+2]=1;
+    }else if(i<=last){
+      // Preserve the original albedo. Carry short stubble along the jaw
+      // through minification, without drawing a hard line on the upper lip.
+      const beard=jaw*ease((1547+29*ease((a-13)/49)-z)/24)*ease((z-1476)/33);
+      const warm=front*G((z-1565)/9)*G(x/22);
+      const lid=.35*orbit*G((z-1622.1+.011*(a-29)**2)/2.15);
+      const bridge=front*.12*G(x/8)*G((z-1605)/18);
+      const ala=front*.32*G((a-12)/5)*G((z-1579)/3.7);
+      const cheek=front*G((z-1590)/20)*G((a-42)/17);
+      colors[j]*=1+bridge-ala-lid-.25*beard+.09*warm-.075*cheek;
+      colors[j+1]*=1+bridge-ala-lid-.18*beard+.10*warm+.055*cheek;
+      colors[j+2]*=1+bridge-ala-lid-.10*beard+.11*warm+.05*cheek;
+    }
+  }
+}
+
 async function geometry() {
   const response=await fetch(new URL('./actor064.bin',import.meta.url));
   if(!response.ok) throw new Error('Character load failed '+response.status);
@@ -319,17 +496,24 @@ async function geometry() {
     const curlBend=.0057*ease((1.694-y)/.088)*Math.sin(75*y+21*x-28*z);
     // Keep finer guides as flyaways. Let the thicker locks carry the volume.
     const body=ease((radius-.0018)/.0016);
-    const extra=.0056*curl*body;
+    const endCurl=ease((.0056-radius)/.004)*curl;
+    // Shorten the projected width at the nape and taper the last two
+    // bends. The cloth-casting mesh uses the same rest coordinates.
+    const back=ease((.115-z)/.092);
+    const collar=back*ease((1.537-y)/.135);
+    const arc=collar*Math.sin(83*y-28*z+17*x);
+    const extra=.0056*curl*body*(1.-.55*endCurl)*(1.-.13*collar);
     const tuck=ease((1.484-y)/.084);
     const nape=ease((1.505-y)/.085)*ease((.138-Math.abs(x))/.094)*ease((.11-z)/.10);
     const tip=curl*(1-ease((radius-.0012)/.0005))*(.37*ease((radius-.00046)/.00036)+.26*tuck*tuck);
     for(let k=j;k<j+9;k+=3){
-      positions[k]+=normals[k]*extra/127+curlBend-.094*x*tuck+.0035*nape*Math.sin(y*121+z*48)+tip*(positions[k-9]-x);
-      positions[k+1]+=normals[k+1]*extra/127+.005*tuck-.013*nape+tip*(positions[k-8]-y);
-      positions[k+2]+=normals[k+2]*extra/127-.57*curlBend+.006*tuck+tip*(positions[k-7]-z);
+      positions[k]+=normals[k]*extra/127+curlBend-.094*x*tuck-.024*x*collar+.005*arc+.0035*nape*Math.sin(y*121+z*48)+.002*endCurl*Math.sin(i*1.35)+tip*(positions[k-9]-x);
+      positions[k+1]+=normals[k+1]*extra/127+.005*tuck-.020*nape-.001*arc-.002*endCurl*Math.sin(i*2.91)+tip*(positions[k-8]-y);
+      positions[k+2]+=normals[k+2]*extra/127-.57*curlBend+.006*tuck-.001*endCurl-.003*collar+.005*arc+tip*(positions[k-7]-z);
     }
   }
   const index=new Index(bytes.slice(end));
+  fitFace(positions,colors,part,index);
   g.setIndex(new THREE.BufferAttribute(index,1));
   g.setAttribute('strand',new THREE.BufferAttribute(groomAxis(positions,part,index),3,true));
   g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.885,.085),1.10);
@@ -341,7 +525,7 @@ export async function loadActor(){
   const group=new THREE.Group();
   group.name='Mo | v043';
   const u={};
-  for(const k of ['actorMotion','actorBody','actorRight','actorLeft','actorPivot'])u[k]={value:new THREE.Vector4()};
+  for(const k of ['actorMotion','actorBody','actorRight','actorLeft','actorPivot','actorFabric'])u[k]={value:new THREE.Vector4()};
   for(const k of ['actorSteps','actorLook'])u[k]={value:new THREE.Vector2()};
   const mat=deform(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,side:THREE.DoubleSide}),u);
   // Thin patches and cuffs need front-face shadow casting as well.
@@ -352,11 +536,16 @@ export async function loadActor(){
   group.add(mesh);
   const feet=[{},{}];
   const soles=[new THREE.Vector4(),new THREE.Vector4()];
-  let last=0, steer=0, moving=0, restPhase=null, settling=0, extraCycles=0, lateral=0;
+  const fabric=u.actorFabric.value;
+  fabric.set(0,0,0,0);
+  let trailing=0,twist=0;
+  let last=0, steer=0, moving=0, restPhase=null, settling=0, extraCycles=0, lateral=0, lastPivot=0;
   function pose(distance=0,speed=0,turnRate=0,time=0) {
     if(time<last){
       // Restarting the garden also resets the accumulated step and turn state.
-      last=0;steer=0;moving=0;restPhase=null;settling=0;extraCycles=0;lateral=0;
+      trailing=twist=0;
+      fabric.set(0,0,0,0);
+      last=0;steer=0;moving=0;restPhase=null;settling=0;extraCycles=0;lateral=0;lastPivot=0;
       for(const foot of feet)foot.valid=false;
     }
     const dt=Math.min(.12,Math.max(0,time-last));last=time;
@@ -370,10 +559,14 @@ export async function loadActor(){
       // Resume at the settled pose. Start a stationary pivot with the
       // outside shoe so the other leg can support the first transfer.
       const prior=distance/.68-forward*dt+extraCycles;
-      extraCycles+=(restPhase-prior)*settling;
+      const blend=lateral>.01?ease(settling):settling;
+      extraCycles+=(restPhase-prior)*blend;
       // A gradual turn starts slowly. Only switch feet if the deck is
       // stationary, so a forward push preserves the opening stagger.
-      if(Math.abs(turnRate)>.1 && forward<.001 && Math.sign(turnRate)*Math.cos(restPhase*2*Math.PI)>0)extraCycles+=.5;
+      // Never swap legs until both shoes have landed. A half-cycle
+      // change in mid-air also flips the upper-body sway in one frame.
+      const grounded=Math.abs((restPhase-prior)*(1-blend))<.01 && moving<.1;
+      if(grounded && Math.abs(turnRate)>.1 && forward<.001 && Math.sign(turnRate)*Math.cos(restPhase*2*Math.PI)>0)extraCycles+=.5;
       restPhase=null;
       settling=0;
     }
@@ -382,19 +575,28 @@ export async function loadActor(){
     // Finish a stop at the nearer double-contact phase.
     if(cadence<.14){
       if(restPhase===null)restPhase=Math.round(2*cycles)*.5;
-      settling=1-(1-settling)*Math.exp(-dt*19);
+      // A lateral step should ease down rather than snap to the floor.
+      settling=lateral>.01?Math.min(1,settling+dt/.17):1-(1-settling)*Math.exp(-dt*19);
     }
-    const resolved=cycles+((restPhase??cycles)-cycles)*settling;
+    const resolved=cycles+((restPhase??cycles)-cycles)*(lateral>.01?ease(settling):settling);
     const p=resolved-Math.floor(resolved), a=2*Math.PI*p;
     if(cadence>=.14) lateral+=(1-forward/cadence-lateral)*(1-Math.exp(-dt*14));
     const sway=-Math.sin(a)*(1-.23*lateral)-.24*steer;
     const rise=Math.sin(a)**2*(1-.45*lateral), turn=-Math.cos(a)*moving;
     u.actorMotion.value.set(sway,rise,moving,turn);
+    // The loose edge lags the hips. Store residual sway and torso
+    // rotation separately so the cotton relaxes after a steering change.
+    trailing+=(sway-trailing)*(1-Math.exp(-dt*12));
+    twist+=(turn+.58*steer-twist)*(1-Math.exp(-dt*16));
+    fabric.x=Math.max(-1,Math.min(1,trailing-sway));
+    fabric.y=Math.max(-1,Math.min(1,twist));
     u.actorBody.value.set(moving*Math.sin(2*a-.8),.014*sway,.010*rise-.003*moving+.002*(1-moving)*Math.sin(time*2.55),.018*moving);
     u.actorLook.value.set(.275*steer+.016*Math.sin(time*1.89),.065*moving+.020*Math.sin(time*2.91));
     const {x,z}=group.position, heading=group.rotation.y;
     const c=Math.cos(heading), s=Math.sin(heading);
-    const pivot=ease((Math.abs(turnRate)-.45)/1.5);
+    // Preserve the last pivot's lift envelope as the shoe lands.
+    if(cadence>=.14)lastPivot=ease((Math.abs(turnRate)-.45)/1.5);
+    const pivot=lastPivot;
     // Aim at mid-stance, a quarter cycle ahead. As the operator turns
     // around the deck 1.05 m away, step in 18.5 cm on a full pivot.
     const ahead=Math.min(.12,.25/Math.max(.2,cadence));
@@ -421,10 +623,12 @@ export async function loadActor(){
       if(reset || cadence<.14 || Math.abs(turnRate)>.02 || lateral>.01)foot.walk=false;
       else if(flex>.5)foot.walk=true;
       // Bound the ankle reach, yaw and swing speed on sudden reversals.
-      const aimX=baseX+side*Math.max(-.026,Math.min(.228,.075*pivot-side*.8*rs));
-      const swingLimit=5.65*dt/Math.max(.001,Math.hypot(aimX-holdX,aimZ-holdZ));
-      const rate=reset?1:Math.min(foot.walk?1:release,swingLimit);
-      const reach=side*Math.max(-.026,Math.min(.228,side*(holdX-baseX+(aimX-holdX)*rate)));
+      const aimX=baseX+side*Math.max(-.031,Math.min(.228,.075*pivot-side*.8*rs));
+      const swingLimit=5.2*dt/Math.max(.001,Math.hypot(aimX-holdX,aimZ-holdZ));
+      // A stopped deck should not drag an airborne foot to a new
+      // horizontal target as its step winds down.
+      const rate=reset?1:cadence<.14&&lateral>.01?0:Math.min(foot.walk?1:release,swingLimit);
+      const reach=side*Math.max(-.031,Math.min(.228,side*(holdX-baseX+(aimX-holdX)*rate)));
       const ankleZ=Math.max(-.218,Math.min(.218,holdZ+(aimZ-holdZ)*rate));
       const yaw=Math.max(-.26,Math.min(.26,holdYaw*(1-rate)+.65*lead*rate));
       foot.x=x+c*(baseX+reach)+s*ankleZ;
@@ -434,6 +638,9 @@ export async function loadActor(){
       u.actorPivot.value.setComponent(i,reach).setComponent(i+2,yaw);
       (i?u.actorLeft:u.actorRight).value.set(baseZ-ankleZ,lift,sn,cm);
       u.actorSteps.value.setComponent(i,flex*(1-.45*lateral));
+      // Twill holds the knee crease briefly after extension.
+      const bend=u.actorSteps.value.getComponent(i), held=fabric.getComponent(i+2);
+      fabric.setComponent(i+2,held+(bend-held)*(1-Math.exp(-dt*(bend>held?32:16))));
       // Local position, ground contact and heading for the turf. Sample
       // each outsole 6 cm ahead of the ankle and 7.6 cm below the pivot.
       const along=.06*(1+cm)-.076*sn;
