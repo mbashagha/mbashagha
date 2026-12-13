@@ -10,6 +10,7 @@ uniform vec4 actorRight;
 uniform vec4 actorLeft;
 uniform vec2 actorSteps;
 uniform vec2 actorLook;
+uniform vec2 actorEyes;
 uniform vec4 actorPivot;
 uniform vec4 actorFabric;
 
@@ -106,9 +107,23 @@ vec3 actorPoint(vec3 p) {
     }
     else if(actorPart<5.5) p+=collar*smoothstep(-.396,-.185,y);
     else {
+        if(actorPart<6.5 && actorEyes.y>0.){
+          // Close the lid aperture in the local frame of fitFace.
+          vec3 uv=vec3(p.x,.112-p.z,p.y-1.546)*1000.;
+          float u=dot(uv,vec3(.99191,-.11628,.05087));
+          float v=dot(uv,vec3(-.07340,-.19860,.97733))-73.+sign(u);
+          float corner=abs(u)-31.;
+          float upper=smoothstep(.164,.194,p.z)*(1.-smoothstep(9.,19.,abs(corner)));
+          float fold=clamp(v+2.+.006*corner*corner,-4.,8.);
+          float drop=fold*upper*actorEyes.y*(1.-smoothstep(6.,18.,abs(v)));
+          p-=drop*vec3(-.0000734,.00097733,.00019860);
+        }
         // Ease neck rotation toward the collar, hold the roots of the groom.
         vec3 q=p-vec3(0.,1.546,.112);
-        vec2 a=actorLook*smoothstep(1.46,1.533,z);
+        float neck=smoothstep(1.46,1.533,z);
+        vec2 a=actorLook*neck;
+        float raise=.163*neck;
+        p.yz+=vec2(raise*q.z,-raise*q.y)-.5*raise*raise*q.yz;
         p+=vec3(a.x*q.z,-a.y*q.z,a.y*q.y-a.x*q.x)+collar;
         if(actorPart>6.5){
             float t=1.-smoothstep(1.383,1.625,z);
@@ -128,7 +143,7 @@ vec3 actorPoint(vec3 p) {
 `;
 
 function deform(material,uniforms) {
-  material.customProgramCacheKey=()=> 'garden-push-v75-fibre';
+  material.customProgramCacheKey=()=> 'garden-fit-079';
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms);
     if(material.isMeshStandardMaterial){
@@ -137,10 +152,11 @@ function deform(material,uniforms) {
       // vSurface holds the light angle and an offset for each part.
       // On the trousers the offset follows the outer seam. On the groom
       // it records how close the surface is to the silhouette.
-      const rest='varying vec4 vCloth; varying vec2 vSurface; varying float vFibre;\n';
+      const rest='varying vec4 vCloth; varying vec2 vSurface; varying float vFibre; varying float vComb;\n';
       shader.vertexShader='attribute vec3 strand;\n'+rest+shader.vertexShader.replace('#include <color_vertex>',`
         #include <color_vertex>
         vCloth=vec4(position,actorPart);
+        vComb=float(gl_VertexID%3);
         // Follow the larger shape of the curl mass through a turn.
         vSurface=vec2(0.);vFibre=0.;
         if(actorPart>5.5&&actorPart<6.5&&color.b>.99){
@@ -148,13 +164,11 @@ function deform(material,uniforms) {
           vFibre=1.;
           vColor.rgb=vec3(.285,.259,.230);
         }else if(actorPart>5.5&&actorPart<6.5){
+          vComb=dot(normal,vec3(-.103543,-.205525,.973159));
           vec3 local=vec3(position.x,.112-position.z,position.y-1.546);
-          float a=abs(dot(local,vec3(.99191,-.11628,.05087)));
-          float h=dot(local,vec3(-.07340,-.19860,.97733));
-          float line=-.008+.040*smoothstep(.016,.068,a);
-          float beard=smoothstep(-.070,-.032,h)*(1.-smoothstep(line-.012,line+.012,h));
-          vFibre=-beard*smoothstep(.097,.147,position.z);
-          vSurface=vec2(a,h);
+          vSurface=vec2(dot(local,vec3(.99191,-.11628,.05087)),
+                        dot(local,vec3(-.07340,-.19860,.97733)))*1000.;
+          vFibre=-smoothstep(.015,.068,-dot(local,vec3(.10354,.97316,.20553)));
         }
         if(actorPart>1.5&&actorPart<4.5){
           vSurface.x=dot(modelMatrix[0].xyz,vec3(.891,.3896,-.2332))*sign(position.x);
@@ -179,7 +193,7 @@ function deform(material,uniforms) {
           vSurface=vec2(dot(envelope,vec3(.891,.3896,-.2332)),1.-max(dot(envelope,toEye),0.));
         }
       `);
-      shader.fragmentShader=rest+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      shader.fragmentShader='uniform sampler2D actorPigment; uniform vec2 actorEyes;\n'+rest+shader.fragmentShader.replace('#include <opaque_fragment>',`
         vec3 q=vCloth.xyz;
         float kind=vCloth.w;
         float edge=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
@@ -281,9 +295,37 @@ function deform(material,uniforms) {
           outgoingLight*=1.+skin*(.45*top-.25);
           outgoingLight+=skin*vec3(.052,.043,.029)*top*rim;
         }else if(kind>5.5&&kind<6.5){
+          vec3 refPos=vec3(q.x,.112-q.z,q.y-1.546)*1000.;
+          float D=dot(refPos,vec3(-.103543,-.973159,-.205525));
+          float X=dot(refPos,vec3(.991913,-.116281,.050867));
+          float Z=dot(refPos,vec3(-.073400,-.198596,.977329));
+          vec2 photo=vec2(437.,570.)+vec2(X,73.-Z)*(1840./(872.-D));
+          float ear077=smoothstep(74.,86.,abs(X))*(1.-smoothstep(18.,37.,D))*smoothstep(-6.,6.,Z);
+          if(ear077>.01){
+            photo.x=437.+abs(photo.x-437.)+(X<0.?15.:0.);
+            photo.x-=.36*max(0.,D-4.);
+          }
+          vec2 uv077=(photo-vec2(248.,352.))/vec2(432.,544.);
+          // Corneal colour and reflection have an independent horizontal axis.
+          if(vFibre>.5)uv077.x-=actorEyes.x*2.36/432.;
+          // Compensate for loss of small features at the gameplay distance.
+          float far077=smoothstep(1.25,2.45,length(vViewPosition));
+          vec4 detail=texture2D(actorPigment,uv077,-.74*far077);
+          // Use the neighbouring lid tone around a closed eye. The animated
+          // cornea alone should carry the pupil, even in a partial blink.
+          vec2 eyeLocal=vec2(abs(photo.x-436.)-76.,photo.y-570.);
+          float band077=(1.-smoothstep(22.,40.,abs(eyeLocal.x)))*
+                     (1.-smoothstep(4.,11.,abs(eyeLocal.y-.007*eyeLocal.x*eyeLocal.x)));
+          if(vFibre<.5&&actorEyes.y>.01){
+            vec2 lidUV=vec2(uv077.x,(198.+.007*eyeLocal.x*eyeLocal.x)/544.);
+            detail=mix(detail,textureLod(actorPigment,lidUV,.25),band077*actorEyes.y);
+          }
+          vec3 albedo=detail.rgb/max(.005,detail.a);
+          albedo=pow(max(vec3(0.),(albedo+.055)/1.055),vec3(2.4));
           if(vFibre>.5){
             // Soft limbal ring, brown iris and a restrained sky reflection.
-            float radius=length(vSurface);
+            vec2 gaze=vSurface-vec2(.05+actorEyes.x,.23);
+            float radius=length(gaze);
             float aa=clamp(span*350.,.42,2.1);
             float iris=1.-smoothstep(6.2-aa,6.2+aa,radius);
             float pupil=smoothstep(2.1-aa,2.1+aa,radius);
@@ -291,17 +333,109 @@ function deform(material,uniforms) {
             float band=1.-smoothstep(4.1,5.9,radius);
             vec3 brown=vec3(.006,.003,.002)+vec3(.036,.013,.007)*pupil*band;
             float shade=1.-.52*smoothstep(.2,5.,vSurface.y)-.26*smoothstep(7.,16.,abs(vSurface.x));
-            vec3 white=outgoingLight*.48+vec3(.030,.025,.023);
-            outgoingLight=mix(white,brown,iris)*shade+vec3(.121,.139,.152)*glint;
+            vec3 white=outgoingLight*.6+vec3(.054,.049,.045);
+            outgoingLight=mix(white,brown,iris)*shade+vec3(.18,.20,.225)*glint;
+            outgoingLight=mix(outgoingLight,albedo*(.99+.11*sun),detail.a*(.96-.43*far077));
+            outgoingLight=mix(outgoingLight,vec3(.056,.021,.014),smoothstep(.64,.97,actorEyes.y));
           }else{
-            // Broad sky bounce on skin. Preserve the occlusion of the beard.
-            outgoingLight=mix(outgoingLight,diffuseColor.rgb,.20)*vec3(1.20,1.24,1.20);
-            // Let the projected size fade out individual hairs before aliasing.
-            vec3 cell=floor(q*vec3(755.,520.,750.));
+            float x=vSurface.x, a=abs(x), z=vSurface.y+1546.;
+            float w=-vFibre;
+            float aa=clamp(span*280.,.35,2.3);
+            float dx=a-30.;
+            float s=sign(x);
+            vec3 skin=mix(outgoingLight,diffuseColor.rgb,.24)*vec3(1.21,1.22,1.19);
+            vec3 old=mix(outgoingLight,diffuseColor.rgb,.20)*vec3(1.20,1.24,1.20);
+            // Soft occlusion and colour around the eye socket and nose.
+            float lid=z-1623.6+.024*dx*dx+.86*s;
+            float eye=1.-smoothstep(12.,19.,abs(dx));
+            skin*=1.-eye*(.87*exp2(-lid*lid/(5.+aa))+.45*exp2(-pow(abs(lid-6.),2.)/2.8)
+                        +.37*exp2(-pow(abs(lid+9.-.039*dx*dx),2.)/8.));
+            skin*=1.-.29*eye*exp2(-.005*(lid-4.)*(lid-4.));
+            float cheek=exp2(-.0028*(a-42.)*(a-42.)-.006*(z-1599.)*(z-1599.));
+            float noseTip=exp2(-.019*x*x-.045*(z-1589.)*(z-1589.));
+            skin+=vec3(.052,.019,.012)*cheek+vec3(.119,.078,.058)*noseTip;
+            float bridge=exp2(-.016*x*x-.0027*(z-1605.)*(z-1605.));
+            skin+=vec3(.052,.030,.022)*bridge;
+            float nose=z-1582.-.26*(a-11.);
+            float nostril=exp2(-.066*(a-11.)*(a-11.)-nose*nose/(1.9+aa));
+            skin*=1.-.86*nostril-.19*exp2(-.049*(a-18.)*(a-18.)-.023*nose*nose);
+            // Shaped brows with an arched tail and feathered inner edge.
+            vec3 cell=floor(vec3(q.x+.21*q.y*sign(x),q.y,q.z)*vec3(1290.,476.,710.));
             vec3 h=fract(cell*vec3(.1031,.11369,.13787));
             h+=dot(h,h.yzx+19.19);
-            float grain=fract((h.x+h.y)*h.z)-.5;
-            outgoingLight*=1.-grain*vFibre*.57*(1.-smoothstep(.0015,.0055,span));
+            float grain=(fract((h.x+h.y)*h.z)-.5)*(1.-smoothstep(.0014,.005,span));
+            float bow=z-1644.4+.014*(a-26.)*(a-26.)+.45*s;
+            float width=mix(5.0,2.1,smoothstep(24.,54.,a));
+            float brow=smoothstep(7.,17.,a)*(1.-smoothstep(44.,56.,a));
+            brow*=1.-smoothstep(.15*width,width*1.46+aa,abs(bow+grain*1.6));
+            skin=mix(skin,vec3(.019,.010,.007),brow*(.91+.19*grain));
+            // Connected short beard with cheek taper, lighter skin below the lip.
+            float jaw=(1.-smoothstep(-17.,17.,z-1526.-.013*a*a))*smoothstep(1484.,1502.,z);
+            float chin=exp2(-.001*x*x-.003*(z-1515.)*(z-1515.));
+            float upper=exp2(-.000015*pow(a,3.)-.022*pow(abs(z-1566.+.012*a*a),2.));
+            float corner=exp2(-.031*(a-30.)*(a-30.)-.006*(z-1550.)*(z-1550.));
+            float soul=exp2(-.011*x*x-.035*(z-1539.)*(z-1539.));
+            float beard=min(.77,.57*jaw+.18*chin+.61*upper+.46*soul+.14*corner);
+            skin=mix(skin,vec3(.020,.014,.013),beard*(1.+grain*.41));
+            float lip=z-1553.1-.001*a*a+.32*s+.41*exp2(-.05*x*x);
+            float mouth=1.-smoothstep(21.,32.,a);
+            float rose=exp2(-.016*lip*lip)*mouth;
+            skin=mix(skin,skin*vec3(1.1,.53,.65),rose);
+            skin+=vec3(.048,.017,.017)*exp2(-.13*(lip+4.)*(lip+4.)-.004*x*x);
+            skin*=1.-.22*exp2(-.004*x*x-.073*(lip+11.)*(lip+11.));
+            skin*=1.-.74*exp2(-lip*lip/(1.35+aa))*mouth;
+            float mole=exp2(-.68*(x+24.)*(x+24.)-.59*(z-1579.)*(z-1579.));
+            float cap=exp2(-.00082*pow(abs(z-1715.+.0038*x*x),2.));
+            float side=smoothstep(44.,85.,a)*smoothstep(1545.,1640.,z);
+            skin*=1.-.51*mole+.045*grain-.31*cap-.24*side;
+            skin*=.92+.31*smoothstep(-.45,.70,incidence);
+            skin+=vec3(.017,.008,.004)*sun;
+            vec3 diffuse077=albedo;
+            float flank=smoothstep(36.,68.,abs(X));
+            float jawline=1.-smoothstep(-41.,-5.,Z);
+            float wrap=max(flank,jawline)*(1.-smoothstep(24.,53.,Z));
+            float strength=mix(smoothstep(31.,65.,D),smoothstep(51.,87.,D)*smoothstep(.1,.61,vComb),wrap);
+            float faceWeight=detail.a*strength;
+            float earLight=.70+.32*sign(X)+.1*sun;
+            float outer=smoothstep(73.,84.,abs(X))*(1.-smoothstep(13.,36.,D));
+            float redSun=smoothstep(-12.,38.,X);
+            float relight=.93+.22*sun+.10*(worldN.y-.10);
+            relight=mix(relight,1.0,.75*band077);
+            relight*=.95+.21*redSun;
+            vec3 tonal=diffuse077*relight*vec3(1.04,.987,.98);
+            vec3 border=mix(old,skin,w)*vec3(1.34,1.22,1.17);
+            float baseBeard=1.-smoothstep(-40.,-6.,Z-.42*abs(X));
+            float neck077=1.-smoothstep(-57.,-23.,Z);
+            float whiskers077=baseBeard*smoothstep(45.,74.,D)*(1.-neck077);
+            float collarAO=.86+.16*smoothstep(-99.,-64.,Z);
+            float chinShadow=smoothstep(-92.,-44.,Z+.004*X*X)*(1.-smoothstep(10.,56.,abs(X)));
+            float tendon=exp2(-.006*pow(abs(abs(X)-27.+.20*(Z+73.)),2.));
+            vec3 neckTone=mix(vec3(.302,.087,.050),vec3(1.03,.290,.143),smoothstep(-29.,38.,X));
+            vec3 neck077Color=neckTone*(1.015+.31*sun+.057*grain)*collarAO*(1.-.45*chinShadow+.11*tendon);
+            border=mix(border,neck077Color,.84*neck077*(1.-smoothstep(46.,75.,D)));
+            border*=1.+.54*whiskers077*grain-.18*whiskers077;
+            float sideBeard=smoothstep(29.,55.,abs(X))*(1.-smoothstep(-16.,16.,Z-.3*abs(X)))*smoothstep(14.,58.,D)*smoothstep(-50.,-25.,Z);
+            border*=1.+sideBeard*(.42*grain-.1);
+            vec3 smallBeard=vec3(.410,.276,.218);
+            float micro=smoothstep(38.,61.,abs(X))*smoothstep(-51.,-15.,Z)*(1.-smoothstep(18.,48.,Z));
+            border=mix(border,smallBeard*smallBeard*(.78+.73*grain),micro*.53);
+            float taper=smoothstep(761.,862.,photo.y+.003*(photo.x-435.)*(photo.x-435.));
+            border*=1.-.34*taper*smoothstep(47.,71.,D);
+            float root=smoothstep(116.,163.,Z+.009*X*X);
+            tonal*=1.-.52*root;
+            float shadowHair=smoothstep(141.,158.,Z+.009*X*X);
+            border*=1.-.54*shadowHair;
+            float underJaw=1.-smoothstep(-46.,-25.,Z-.010*X*X);
+            tonal*=1.-.35*underJaw;
+            tonal=mix(tonal,border,.25*smoothstep(56.,78.,abs(X)));
+            border=mix(border,earLight*vec3(.64,.159,.088)*(.87+.15*sun+.056*grain),outer);
+            border=mix(border,earLight*diffuse077,ear077*detail.a);
+            outgoingLight=mix(border,tonal,faceWeight);
+            // In the garden-wide shot, return the large-scale colour to the
+            // player's outdoor light so the skin sits with the arms and neck.
+            vec3 distanceLight=vec3(.57,.68,.77)+vec3(.14,.12,.11)*sun;
+            outgoingLight*=mix(vec3(1.),distanceLight,far077);
+            outgoingLight=mix(outgoingLight,skin,.12*far077*faceWeight);
           }
         }else if(kind>6.5){
           // Diffuse transmission at the tips, and a narrow line of sunlight
@@ -348,6 +482,22 @@ function deform(material,uniforms) {
           // Warm transmitted light on finer hairs over the light shirt.
           float overCollar=1.-smoothstep(1.411,1.462,q.y-.22*q.x*q.x);
           outgoingLight+=vec3(.108,.091,.082)*overCollar*comb;
+          // The same ring corner carries the same coordinate along a guide.
+          // Fade the fine tonal streaks as the actor recedes from the lens.
+          // Deep shadow between curls near both sides of the head.
+          float sideLocks=smoothstep(-.008,.11,q.z)*(1.-smoothstep(1.578,1.702,q.y));
+          float warmEdge=smoothstep(.78,1.,halo)*canopy;
+          outgoingLight*=mix(vec3(.54,.52,.54),vec3(.93,.88,.86),max(warmEdge,1.-smoothstep(-.027,.06,q.z)));
+          outgoingLight*=mix(vec3(1.),vec3(.88,.84,.85),sideLocks);
+          float strandLight=1.-smoothstep(.06,.42,fwidth(vComb));
+          float fibres=sin(17.*vComb+q.y*48.)+.47*sin(28.*vComb-q.z*54.);
+          float faceLight=smoothstep(.04,.175,q.z);
+          outgoingLight*=1.+.17*fibres*strandLight;
+          outgoingLight*=mix(vec3(1.),vec3(.91,.96,.99),faceLight);
+          outgoingLight+=vec3(.027,.024,.024)*faceLight*band*(.27+.73*sun);
+          // Light passing between the fine ends softens their shadow on white.
+          float tips=1.-smoothstep(1.412,1.473,q.y-.14*q.x*q.x);
+          outgoingLight+=vec3(.10,.084,.075)*tips*tips*(1.-faceLight);
           vec3 excess=max(outgoingLight-.12,vec3(0.));
           outgoingLight+=excess/(1.+excess*(1.-crown)*2.4)-excess;
         }
@@ -358,6 +508,10 @@ function deform(material,uniforms) {
       .replace('#include <begin_vertex>','vec3 transformed = actorPoint(position);')
       .replace('#include <beginnormal_vertex>',`
         #include <beginnormal_vertex>
+        if(actorPart>5.5){
+          float raise=.163*smoothstep(1.46,1.533,position.y);
+          objectNormal.yz+=raise*vec2(objectNormal.z,-objectNormal.y);
+        }
         if(actorPart<2.5){
           objectNormal.xy-=clothFold(position).yz*objectNormal.z;
         }
@@ -376,6 +530,279 @@ function deform(material,uniforms) {
 
 // Derive the direction of each lock from the centres of its neighbouring
 // triangular rings. Read actual connections so a tip cannot use the next root.
+function shapeLocks(positions,part,index,normals){
+  const start=part.indexOf(7);
+  if(start<0)return;
+  // Each ring has three points. Only the last ring of each guide lacks
+  // a connection to the following one.
+  const links=new Uint8Array(part.lastIndexOf(7)-start+1);
+  for(let k=0;k<index.length;k+=3){
+    const i=index[k];
+    if(part[i]===7)links[Math.min(i,index[k+1],index[k+2])-start]=1;
+  }
+  const q=new Float32Array(126),{sin,cos}=Math;
+  const centre=new THREE.Vector3(),axis=new THREE.Vector3(),right=new THREE.Vector3(),up=new THREE.Vector3();
+  const m=new Float32Array(q.length),r=new Float32Array(q.length/3);
+  for(let first=start;part[first]===7;){
+    let n=1;
+    while(links[first-start+3*(n-1)])n++;
+    if(n*3>q.length)throw Error('Unexpected hair topology');
+    const seed=first*2.39996;
+    // Work in skull coordinates. +X is Mo's left, +Z is towards the nose.
+    for(let i=0,p=3*first;i<n*3;i+=3,p+=9){
+      const u=(positions[p]+positions[p+3]+positions[p+6])/3;
+      const v=.112-(positions[p+2]+positions[p+5]+positions[p+8])/3;
+      const w=(positions[p+1]+positions[p+4]+positions[p+7])/3-1.546;
+      q[i]=.991913*u-.116281*v+.050867*w;
+      q[i+1]=1.546-.073400*u-.198596*v+.977329*w;
+      q[i+2]=.112-(.103543*u+.973159*v+.205525*w);
+    }
+    const side=q[3*(n-1)]>0?1:-1;
+    const forward=ease((q[3*n-1]-.08)/.10);
+    for(let i=0,p=3*first;i<n*3;i+=3,p+=9){
+      const x=q[i],y=q[i+1],z=q[i+2],t=i/(3*n-3);
+      let dx=0,dy=0,dz=0,width=1;
+      // Soften the polygonal corners of the broad locks, preserving their
+      // original sweep over the scalp and the roots of the parting.
+      if(i>0&&i+3<n*3){
+        const s=n===18?.22:.14;
+        dx=s*(q[i-3]+q[i+3]-2*x);
+        dy=s*(q[i-2]+q[i+4]-2*y);
+        dz=s*(q[i-1]+q[i+5]-2*z);
+      }
+      const hairline=ease((y-1.635)/.065)*ease((z-.115)/.082);
+      const sweep=ease((.081-Math.abs(x))/.066)*hairline;
+      dx+=.025*sweep;
+      dy+=sweep*(.011-.009*ease((x+.008)/.045));
+      dz-=.009*sweep;
+      if(n===10&&side<0&&q[3*n-1]>.16){
+        // Seat the long bridge from the part into the swept forelock.
+        const root=ease(t/.21)*ease((.91-t)/.29);
+        dx+=.011*root;dy-=.011*root;dz-=.018*root;
+      }
+      if(n===28&&side<0){
+        // Narrow the loose forelock, with a softer wave past the brow.
+        const fringe=ease((z-.17)/.043)*ease((1.725-y)/.048);
+        width-=.19*fringe;
+        dx+=fringe*(.004+.005*sin(seed+80*y));
+        dz-=.004*fringe;
+      }
+      if(n===28&&side>0&&z>.08){
+        // A curtain hangs ahead of the left ear. Each guide rolls away
+        // from the temple in a different phase before returning to the jaw.
+        const fall=ease((1.69-y)/.08),phi=seed+95*(1.65-y);
+        const loose=fall*ease((z-.08)/.055);
+        dx+=loose*(.007+.005*cos(phi));
+        dz+=loose*(.010+.009*sin(phi));
+        dy+=loose*(.003*sin(phi)-.013*t*t);
+        width+=loose*.27;
+      }
+      if(n===18){
+        const tail=ease((t-.56)/.42);
+        const tip=ease((t-.79)/.21);
+        const phase=seed+20*t;
+        const free=ease((1.662-y)/.100);
+        const left=side>0?ease((z-.031)/.057):0;
+        // Move a few thick guides forward to support the finer ringlets.
+        const bank=ease((sin(seed)+.6)/1.3);
+        dx+=free*(.006*cos(phase)+.004*sin(seed)+left*.008);
+        dz+=free*(.006*sin(phase)+left*(.052+.033*bank)*ease((.171-z)/.061));
+        // The last bend rolls inwards. Vary the height of the tips
+        // so that the curl mass breaks up above the shoulder.
+        dx+=tail*.004*cos(phase)-tip*x*.025;
+        dy+=tail*(.003*sin(seed)+.013*forward)+tip*(.004+.004*cos(seed));
+        dz+=tail*(.005*sin(phase)-.014*forward)+tip*(.05*(.085-z));
+        if(i+3===n*3){
+          dx+=.79*(q[i-3]-x)+.002*sin(seed);
+          dy+=.55*(q[i-2]-y);
+          dz+=.79*(q[i-1]-z)+.002*cos(seed);
+        }
+        width*=(1-.02*free)*(1-.59*tip);
+        // Turn the lower layers into loose coils that finish above the collar.
+        const layer=ease((t-.43)/.33)*ease((sin(seed*5.02)+.80)/.49);
+        const radius=.012+.004*cos(seed);
+        const endY=1.409+.010*cos(seed*3)+.042*forward;
+        const turns=seed+22*t+2.25*tip;
+        const sx=q[12*3],sz=q[12*3+2];
+        const drop=ease((t-.61)/.39);
+        const ax=sx+side*(.008+.006*bank)-side*.009*drop;
+        const az=sz+forward*(.026+.017*bank)+left*.052;
+        const ay=1.558-(1.558-endY)*(t-.66)/.31;
+        dx+=layer*(ax+radius*sin(turns)-x-dx);
+        dy+=layer*(ay+.005*sin(turns+.72)+.022*tip-y-dy);
+        dz+=layer*(az+radius*cos(turns)-z-dz);
+      }
+      if(n===28&&side>0&&q[2]>.12&&q[3*n-1]>.121){
+        dx+=.004*ease((1.69-y)/.06);
+        width*=1.08;
+      }
+      if(n===18){
+        const roll=ease((t-.86)/.14);
+        const forwardTip=ease((z-.128)/.055);
+        dx-=roll*.10*(x+dx);
+        dy+=roll*(.004+.003*cos(seed));
+        dz+=roll*.16*(.094-z-dz);
+        width*=(1-.46*forwardTip*ease((1.596-y)/.084))*(1.+.14*ease((y-1.511)/.069));
+        const fringe=ease((z-.105)/.054)*ease((1.632-y)/.080);
+        dx+=side*fringe*(.004+.003*sin(seed+20*t+.92));
+        dz-=.017*fringe;
+      }
+      // Blend forward strays back into the wave next to the cheek.
+      if(n===18&&side<0&&q[3*n-1]>.170){
+        const loose=ease((1.64-y)/.085);
+        dx+=loose*(-.092+.009*sin(12*t)-x-dx);
+        dz+=loose*(.144+.009*cos(12*t)-z-dz);
+        width*=1-.32*loose;
+      }
+      // Taper into the collar instead of flaring away from the jaw.
+      const sideTuck=ease((Math.abs(x+dx)-.075)/.062)*ease((1.635-y)/.147);
+      dx-=Math.sign(x+dx)*.014*sideTuck;
+      const wave=.004*ease((1.620-y)/.088)*Math.sin(103*(y+dy)+15*z+side*.83);
+      dx+=wave;dz+=wave*.47;
+      const cheek=ease((1.617-y)/.095)*ease((z+dz-.138)/.043);
+      if(side>0)dz-=.017*cheek;
+      m[i]=(positions[p]+positions[p+3]+positions[p+6])/3;
+      m[i+1]=(positions[p+1]+positions[p+4]+positions[p+7])/3;
+      m[i+2]=(positions[p+2]+positions[p+5]+positions[p+8])/3;
+      r[i/3]=width*Math.hypot(positions[p]-m[i],positions[p+1]-m[i+1],positions[p+2]-m[i+2]);
+      m[i]+=.991913*dx-.073400*dy-.103543*dz;
+      m[i+1]+=.050867*dx+.977329*dy-.205525*dz;
+      m[i+2]+=.116281*dx+.198596*dy+.973159*dz;
+    }
+    // Soften the remaining hard elbows in the sparse side guides.
+    // Keep the fine strands that frame the eyes distinct.
+    for(let i=3;i<3*n-3;i+=3){
+      const w=n===18?.135:n===10?.08:.055;
+      for(let j=i;j<i+3;j++)m[j]+=w*(m[j-3]+m[j+3]-2*m[j]);
+    }
+    if(n===18){
+      for(let j=n*3-3;j<n*3;j++)m[j]+=.39*(m[j-3]-m[j]);
+    }
+    // Restyle the 076 groom. Use the skull frame so a change of posture
+    // cannot drag the front curls away from their roots.
+    const value=sin(seed*1.38),tone=cos(seed*3.02);
+    const longWave=n===18;
+    const wisp=longWave&&value>.56&&(q[38]>.012||value>.89);
+    for(let i=0;i<3*n;i+=3){
+      const t=i/(3*n-3),u=m[i],v=.112-m[i+2],w=m[i+1]-1.546;
+      const x=.991913*u-.116281*v+.050867*w;
+      const y=1.546-.073400*u-.198596*v+.977329*w;
+      const z=.112-.103543*u-.973159*v-.205525*w;
+      const low=ease((1.643-y)/.086),tip=ease((1.539-y)/.099);
+      const nearEar=ease((Math.abs(x)-.040)/.048);
+      const temple=ease((z-.015)/.10)*nearEar;
+      const tuck=ease((1.712-y)/.087)*nearEar;
+      let dx=-x*low*(.042+.066*tip)-tuck*(side>0?.012:-.008);
+      let dy=tip*.011*nearEar,dz=-low*temple*(side>0?.030:.024);
+      // Lower the rolled crown. Open the part above the left brow.
+      const crown=ease((y-1.681)/.062);
+      dy-=.010*crown;
+      dx+=.006*ease((y-1.659)/.047)*ease((z-.117)/.057);
+      let scale=(1-.27*tuck-.10*tip)*(1+.22*ease((.048-z)/.068));
+      if(n===10){dy-=.007*crown*t*t;scale*=.77;}
+      if(n===18){
+        // Let the nearer waves breathe apart in front of the compact lining.
+        const temple=ease((1.681-y)/.085)*ease((Math.abs(x)-.065)/.043);
+        dx-=side*temple*(side>0?.003:.006);
+        dz-=temple*.011;
+        scale*=1-.095*temple;
+        const loose=low*ease((z-.080)/.055)*ease((1.561-y)/.062);
+        dx+=side*.011*loose;dz-=.012*loose;
+        scale*=1-.38*loose;
+      }
+      if(n===28){
+        const loose=ease((1.711-y)/.052);
+        scale*=.66+.19*value;
+        if(side>0){
+          // The curl in front of the left ear stays clear of the cheek.
+          dx+=loose*(.002+.003*sin(13*t+seed));
+          dz+=loose*(.007+.005*cos(14*t+seed));
+          dy+=loose*(.012*t+.005*sin(15*t+seed));
+        }else{
+          const bend=ease((z-.165)/.03)*loose;
+          dx+=bend*(.001+.003*sin(12*t+seed));
+          dz+=bend*.004*cos(17*t+seed);
+        }
+      }
+      if(n===10&&tone>.26){
+        // Soft flyaways break the otherwise solid arc of the crest.
+        const cap=.5+.5*sin(6.5*t+seed);
+        dx=.031-.086*t+.006*sin(seed)-x;
+        dy=1.704+.020*sin(3.5*t)+.009*tone+.009*cap-.012*t*t-y;
+        dz=.166+.024*sin(2.95*t)+.009*cos(seed)-z;
+        r[i/3]=(.00042+.00024*value)*(1-.83*t*t);
+      }else if(wisp){
+        // Reuse selected dense guide rings for fine spirals around the neck.
+        const c=sin(seed*.77),s=cos(seed*.77);
+        const phi=seed+(10.6+tone*2.4)*t,amplitude=.009+.003*tone;
+        const high=sin(seed*7)>-.21;
+        const sgn=sin(seed*55)>.21?1:-1;
+        const drop=high?1.646+.034*c-.104*t:1.566+.013*c-(.095+.004*value)*t;
+        const radius=.093+.006*cos(seed*5)-.021*ease((t-.56)/.44);
+        const az=sgn*((high?1.04:1.41)+.33*s);
+        const grow=ease(t/.22);
+        dx=sgn*((high?(sgn>0?.087:.096):radius)+amplitude*sin(phi))*(.88+.12*grow)-x;
+        dy=drop+.005*sin(phi+1.2)+.015*ease((t-.78)/.22)-y;
+        dz=.088+radius*cos(az)+amplitude*cos(phi)-z;
+        r[i/3]=(.0011+.00078*cos(seed*11))*(1-.88*t*t*t);
+      }else if(n===28&&value>.28&&side<0){
+        // Fold a fine, irregular wave down from the swept part at the
+        // forehead, then skim the temple rather than projecting outwards.
+        const bridge=ease(t/.43);
+        const phi=seed+16*t;
+        dx=.022-.053*bridge-.026*t+.008*sin(12*t+.9+.6*tone)-x;
+        dy=1.706+.016*sin(4*t)-.055*t*t+.004*cos(13*t+tone)-y;
+        dz=.171+.028*sin(t*2.6)+.006*cos(phi)-z;
+        r[i/3]=(.00124+.00046*tone)*(1-.88*t*t*t);
+      }else{
+        r[i/3]*=scale;
+      }
+      const gap=ease((1.609-y-dy)/.044)*ease((y+dy-1.452)/.078)*ease((z+dz+.017)/.131);
+      // Taper the outer wall of the loose curls towards each shoulder.
+      const back=ease((.087-z-dz)/.075)*ease((1.580-y-dy)/.076);
+      if(longWave&&!wisp){
+        dx-=.040*(x+dx)*back;
+        dz-=.008*back;
+        r[i/3]*=1-.15*back;
+      }
+      const ear=gap*ease((y+dy-1.526)/.038);
+      if(x+dx>0){
+        dz-=ear*(n===28?.015:.031);
+        dx+=.008*gap-.012*ear;
+        r[i/3]*=1.-ear*(n===28?.50:.23);
+      }else{
+        dx-=gap*.005;
+      }
+      m[i]+=.991913*dx-.073400*dy-.103543*dz;
+      m[i+1]+=.050867*dx+.977329*dy-.205525*dz;
+      m[i+2]+=.116281*dx+.198596*dy+.973159*dz;
+    }
+    for(let i=3;i<3*n-3;i+=3){
+      const w=n===28?.26:wisp?.19:.18;
+      for(let j=i;j<i+3;j++)m[j]+=w*(m[j-3]+m[j+3]-2*m[j]);
+    }
+    // Parallel transport each ring around its new axis so the lock stays
+    // round across tight curves. The tangent also controls the shine.
+    right.fromArray(normals,3*first).normalize();
+    for(let i=0,p=3*first;i<n*3;i+=3,p+=9){
+      const a=Math.max(0,i-3),b=Math.min(n*3-3,i+3);
+      axis.set(m[b]-m[a],m[b+1]-m[a+1],m[b+2]-m[a+2]).normalize();
+      right.addScaledVector(axis,-axis.dot(right)).normalize();
+      up.crossVectors(axis,right);
+      for(let k=0;k<3;k++){
+        const angle=2.0943951*k;
+        centre.copy(right).multiplyScalar(cos(angle)).addScaledVector(up,sin(angle));
+        for(let d=0;d<3;d++){
+          const j=p+3*k+d,v=centre.getComponent(d);
+          normals[j]=Math.round(v*127);
+          positions[j]=m[i+d]+r[i/3]*v;
+        }
+      }
+    }
+    first+=3*n;
+  }
+}
+
 function groomAxis(positions,part,index) {
   const first=part.indexOf(7),axis=new Int8Array(positions.length);
   if(first<0)return axis;
@@ -428,12 +855,17 @@ function fitFace(positions,colors,part,index){
     const a=Math.abs(x),s=Math.tanh(x/5);
     const front=ease((-y-141)/45),jaw=ease((-y-112)/58)*ease((z-1463)/37);
     const orbit=front*G(((a-32)/22)**2),lip=front*G((z-1552)/11);
-    const dx=s*(jaw*(-3.65*G((a-60)/20)*G((z-1566)/47)+1.45*G((a-22)/13)*G((z-1504)/18))
+    const tip=front*G((z-1585)/14)*G(x/19);
+    const smile=front*G((z-1551)/13)*G((a-24)/12);
+    const dx=s*(jaw*(3.0*G((a-58)/24)*G((z-1566)/47)-4.5*G((a-35)/17)*G((z-1515)/21))
+      +2.5*smile+1.12*tip*Math.tanh(a/9)+.78*orbit*Math.tanh((a-31)/11)*G((z-1619)/10))
+      +s*(jaw*(-3.65*G((a-60)/20)*G((z-1566)/47)+1.45*G((a-22)/13)*G((z-1504)/18))
       +front*(1.18*G((a-15)/7)*G((z-1583)/7)-.83*G((a-8)/6)*G((z-1604)/15))-.94*lip*G((a-27)/10));
-    const dy=front*(2.55*G((a-45)/18)*G((z-1569)/28)-1.42*G((a-19)/16)*G((z-1518)/19)
+    const dy=tip*(1.65*G(x/8)-1.1*G((a-14)/6))-1.3*smile+front*(2.55*G((a-45)/18)*G((z-1569)/28)-1.42*G((a-19)/16)*G((z-1518)/19)
       -1.45*G(x/9)*G((z-1607)/15)-.80*G((a-13)/6)*G((z-1583)/7))
       -orbit*(.79*G((z-1629)/4.8)+.52*G((z-1611)/6)) -lip*1.16*G((z-1549)/6)*G(x/20);
-    const dz=jaw*ease((1610-z)/55)*(3.0*G(a/58)+.8*G((z-1496)/14))+.83*front*G(x/18)*G((z-1587)/13)
+    const dz=tip*1.7+(2.4-.26*s)*smile+orbit*(-.76*Math.tanh((z-1619)/3)*G((z-1619)/8)-.94*G((a-47)/8)*G((z-1619)/7))
+      +jaw*ease((1540-z)/36)*G(a/42)*3.2+jaw*ease((1610-z)/55)*(3.0*G(a/58)+.8*G((z-1496)/14))+.83*front*G(x/18)*G((z-1587)/13)
       +orbit*(1.74*G((a-31)/10)*G((z-1623)/5)-1.28*G((a-46)/7)*G((z-1619)/7)+(2.05*G((a-23)/14)-2.1*G((a-49)/12))*G((z-1640)/9))
       +lip*(1.22*Math.tanh((z-1552)/4)*G(x/20)-(1.6+.34*s)*G((a-27)/10));
     positions[j]+=(.991913*dx+.103543*dy-.073400*dz)*.001;
@@ -446,21 +878,117 @@ function fitFace(positions,colors,part,index){
       colors[j+1]=z-1619.22+1.06*s;
       colors[j+2]=1;
     }else if(i<=last){
-      // Preserve the original albedo. Carry short stubble along the jaw
-      // through minification, without drawing a hard line on the upper lip.
-      const beard=jaw*ease((1547+29*ease((a-13)/49)-z)/24)*ease((z-1476)/33);
-      const warm=front*G((z-1565)/9)*G(x/22);
-      const lid=.35*orbit*G((z-1622.1+.011*(a-29)**2)/2.15);
-      const bridge=front*.12*G(x/8)*G((z-1605)/18);
-      const ala=front*.32*G((a-12)/5)*G((z-1579)/3.7);
-      const cheek=front*G((z-1590)/20)*G((a-42)/17);
-      colors[j]*=1+bridge-ala-lid-.25*beard+.09*warm-.075*cheek;
-      colors[j+1]*=1+bridge-ala-lid-.18*beard+.10*warm+.055*cheek;
-      colors[j+2]*=1+bridge-ala-lid-.10*beard+.11*warm+.05*cheek;
+      // Replace the original baked brow, beard and lip patches, keeping
+      // the broad bone shading. Fade down the neck and behind the ears.
+      const skin=ease((-y-103)/52)*ease((z-1472)/30);
+      const face=skin*(.46+.33*G((z-1641)/13)+.26*G((z-1556)/24));
+      const shade=1-.19*orbit*G((z-1620)/11)+.07*G((a-41)/22)*G((z-1598)/16);
+      colors[j]+=(.398*shade-colors[j])*face;
+      colors[j+1]+=(.146*shade-colors[j+1])*face;
+      colors[j+2]+=(.086*shade-colors[j+2])*face;
     }
   }
 }
 
+function refine077(positions,part){
+ const G=(x,y,w,h)=>Math.exp(-x*x/(w*w)-y*y/(h*h));
+ for(let i=part.indexOf(6);i>=0&&part[i]===6;i++){
+   const j=3*i;
+   const u=positions[j]*1000,v=112-positions[j+2]*1000,w=positions[j+1]*1000-1546;
+   const x=.991913*u-.116281*v+.050867*w,d=-.103543*u-.973159*v-.205525*w,z=-.0734*u-.198596*v+.977329*w;
+   const scale=1840/(872-d),a=x*scale, b=(73-z)*scale;
+   const f=ease((d-26)/48),s=Math.sign(a),side=Math.abs(a);
+   const eye=G(side-76,b,49,29);
+   const dx=(7.6*G(a+7,b-84,38,40)+(-2.5+3.4*s)*eye+1.2*G(a,b-158,68,27))*f
+     +ease((d+6)/64)*(s*10.2+2.4)*G(side-121,b-219,52,51)
+     +(s*5.0-1.8)*G(side-80,b-259,43,38)*f;
+   const dy=((-3.3-1.75*s)*eye+2.4*G(side-111,b-12,13,12)
+        -2.2*G(side-74,b+55,40,18)+1.6*G(a,b-92,40,35)-2*G(a,b-164,46,13))*f +4.5*G(a,b-290,65,25)*ease((d-23)/43);
+   const ear=ease((Math.abs(x)-77)/10)*ease((31-d)/17)*ease((b-2)/21)*ease((163-b)/23);
+   const X=(dx+8.3*ear)/scale,Y=(-dy-17.5*ear)/scale;
+   positions[j]+=(.991913*X-.0734*Y)*.001;
+   positions[j+1]+=(.050867*X+.977329*Y)*.001;
+   positions[j+2]+=(.116281*X+.198596*Y)*.001;
+ }
+}
+
+function wisps077(g){
+ const p=[],n=[],axis=[],colour=[],ids=[];
+ const start=g.attributes.position.count;
+ let rnd=773;const random=()=>((rnd=rnd*16807%2147483647)/2147483647);
+ const {sin,cos,PI}=Math;
+ const local=(x,z,d)=>new THREE.Vector3(.991913*x-.0734*z-.103543*d,1546+.050867*x+.977329*z-.205525*d,112+.116281*x+.198596*z+.973159*d).multiplyScalar(.001);
+ const ring=(line,R,steps)=>{
+   let pts=Array.from({length:steps+1},(_,k)=>line(k/steps));
+   let right=new THREE.Vector3(0,0,1),tangent=new THREE.Vector3(),up=new THREE.Vector3(),normal=new THREE.Vector3();
+   const brown=.014+random()**2*.038;
+   for(let k=0;k<=steps;k++){
+     tangent.subVectors(pts[Math.min(k+1,steps)],pts[Math.max(0,k-1)]).normalize();
+     up.crossVectors(tangent,right).normalize();right.crossVectors(up,tangent).normalize();
+     const i=start+p.length/3;
+     const r=R*.001*(1-.91*(k/steps)**3);
+     for(let j=0;j<3;j++){
+       let a=j*PI*2/3;
+       normal.copy(right).multiplyScalar(cos(a)).addScaledVector(up,sin(a));
+       for(let m of ['x','y','z']){
+         p.push(pts[k][m]+normal[m]*r);
+         n.push(Math.round(normal[m]*127));
+         axis.push(Math.round(tangent[m]*127));
+       }
+       colour.push(brown,brown*.48,brown*.32);
+       if(!k)continue;
+       const A=i+j,B=i+(j+1)%3;
+       ids.push(A-3,B-3,A, B-3,B,A);
+     }
+   }
+ };
+ // Fine curls follow the temples and turn back below the lobe.
+ for(let side of [-1,1]){
+   for(let b=0;b<11;b++){
+     const phase=random()*6,cycles=9+8*random(),lens=54+35*random();
+     const width=9+random()*8,base=(side<0?95:85)+random()*14;
+     const depth=-28+random()*51;
+     const top=105-11*b+16*random();
+     for(let f=0;f<4;f++){
+       const a=phase+random()*.73,delta=random()*7,l=lens*(.82+.3*random());
+       const R=f===0?.89:.24+random()*.38;
+       ring(t=>{
+          const m=sin(t*cycles+a),r=cos(t*cycles+a);
+          const x=base+delta+width*m+2*sin(a+29*t)-21*(1-ease(5*t))-21*ease((t-.72)/.28);
+          const z=top-l*t+7*r+delta+3*sin(6*t+a);
+          const d=depth+15*r+3*cos(25*t+phase);
+          return local(x*side,z,d);
+       },R,36);
+     }
+   }
+ }
+ // Forelock over the higher temple, continuing past the corner of the brow.
+ for(let i=0;i<14;i++){
+   const phase=.27+random()*1.2,off=random()*10;
+   const l=65+random()*12;
+   ring(t=>local(-30-38*ease(t*2.5)+6.3*sin(13*t+phase)+off*.47,163-l*t+4*sin(5*t+phase)+off*.68,50+40*ease(t*3)+6*cos(12*t+phase)+off*.39),i%4===0?1.02:.17+.34*random(),34);
+ }
+ // Rounded highlights near the crest and short flyaways at the part.
+ for(let i=0;i<22;i++){
+   const phase=random()*6,sx=random()*32-4,off=random()*14;
+   ring(t=>local(sx-67*t+7*sin(9*t+phase),151+24*sin(t*3.7)+off+3*sin(14*t+phase)-9*t,48+20*sin(t*4)+9*cos(9*t+phase)),i%4===0?.77:.17+random()*.37,28);
+ }
+ // Looser baby hairs and the deeper wave above the brow.
+ for(let i=0;i<21;i++){
+   const a=random()*6,span=67+random()*50,z0=147+random()*20;
+   ring(t=>local(-60-30*ease(t*1.85)+9*cos(13*t+a)-12*t, z0-span*t+6*sin(13*t+a), 34+26*sin(t*3.4)+12*sin(12*t+a)),.23+random()*.46,32);
+ }
+ // Hold the original actor buffers exactly. Widen the index for the new tips.
+ const extend=(key,values)=>{
+   const a=g.attributes[key];const next=new a.array.constructor(a.array.length+values.length);
+   next.set(a.array);next.set(values,a.array.length);
+   g.setAttribute(key,new THREE.BufferAttribute(next,a.itemSize,a.normalized));
+ };
+ extend('position',p);extend('color',colour);extend('strand',axis);extend('normal',n);
+ extend('actorPart',new Uint8Array(p.length/3).fill(7));
+ const ix=new Uint32Array(g.index.count+ids.length);ix.set(g.index.array);ix.set(ids,g.index.count);
+ g.setIndex(new THREE.BufferAttribute(ix,1));
+}
 async function geometry() {
   const response=await fetch(new URL('./actor064.bin',import.meta.url));
   if(!response.ok) throw new Error('Character load failed '+response.status);
@@ -513,9 +1041,12 @@ async function geometry() {
     }
   }
   const index=new Index(bytes.slice(end));
+  shapeLocks(positions,part,index,normals);
   fitFace(positions,colors,part,index);
+  refine077(positions,part);
   g.setIndex(new THREE.BufferAttribute(index,1));
   g.setAttribute('strand',new THREE.BufferAttribute(groomAxis(positions,part,index),3,true));
+  wisps077(g);
   g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.885,.085),1.10);
   return g;
 }
@@ -526,11 +1057,23 @@ export async function loadActor(){
   group.name='Mo | v043';
   const u={};
   for(const k of ['actorMotion','actorBody','actorRight','actorLeft','actorPivot','actorFabric'])u[k]={value:new THREE.Vector4()};
-  for(const k of ['actorSteps','actorLook'])u[k]={value:new THREE.Vector2()};
+  for(const k of ['actorSteps','actorLook','actorEyes'])u[k]={value:new THREE.Vector2()};
   const mat=deform(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,side:THREE.DoubleSide}),u);
   // Thin patches and cuffs need front-face shadow casting as well.
   mat.shadowSide=THREE.DoubleSide;
-  const mesh=new THREE.Mesh(await geometry(),mat);
+  // Game-scale colours are bundled so no further request blocks play.
+  const packed=Uint8Array.from(atob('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'),c=>c.charCodeAt(0));
+  const stream=new Response(packed).body.pipeThrough(new DecompressionStream('gzip'));
+  const [body,raw]=await Promise.all([geometry(),new Response(stream).arrayBuffer()]);
+  const colours=new Uint8Array(raw);
+  if(colours.length!==108*136*4)throw Error('Invalid surface data');
+  for(let i=0;i<colours.length;i++)if(i%432>=4)colours[i]+=colours[i-4];
+  const map=new THREE.DataTexture(colours,108,136);
+  map.magFilter=THREE.LinearFilter;
+  map.minFilter=THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps=true;map.needsUpdate=true;
+  u.actorPigment={value:map};
+  const mesh=new THREE.Mesh(body,mat);
   mesh.customDepthMaterial=deform(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}),u);
   mesh.castShadow=mesh.receiveShadow=true;
   group.add(mesh);
@@ -592,6 +1135,12 @@ export async function loadActor(){
     fabric.y=Math.max(-1,Math.min(1,twist));
     u.actorBody.value.set(moving*Math.sin(2*a-.8),.014*sway,.010*rise-.003*moving+.002*(1-moving)*Math.sin(time*2.55),.018*moving);
     u.actorLook.value.set(.275*steer+.016*Math.sin(time*1.89),.065*moving+.020*Math.sin(time*2.91));
+    // Glance into a turn and settle, with a short asymmetric lid cycle.
+    const clock=time%14.6;
+    const beat=clock<4.6?clock-2.34:clock<9?clock-6.93:clock<11?clock-9.86:clock-13.51;
+    const blink=ease((beat+.084)/.084)*(1-ease((beat-.024)/.134));
+    const glance=.38*Math.tanh(4*Math.sin(time*1.55))+.17*Math.sin(2.14*time);
+    u.actorEyes.value.set(1.47*steer+glance,blink);
     const {x,z}=group.position, heading=group.rotation.y;
     const c=Math.cos(heading), s=Math.sin(heading);
     // Preserve the last pivot's lift envelope as the shoe lands.
