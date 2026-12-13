@@ -64,6 +64,15 @@ body[data-game="3d"] #stick{width:80px;height:80px;border-radius:50%;border:1px 
   #meter strong{font-size:24px}
   #meter span{font-size:12px}
 }
+@media(max-width:410px){
+  #top{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
+  #modes,#work{white-space:nowrap;padding-inline:10px}
+}
+@media(max-width:350px){
+  #top{gap:5px}
+  #modes,#work{font-size:12px}
+  #name small{font-size:7px}
+}
 @media(max-width:370px){:root{--gutter:12px}#work svg{display:none}#work,#modes{padding:0 9px}#name{font-size:16px}}
 @media(max-height:510px){#welcome h1{font-size:38px}#welcome p{margin-top:4px}#welcome{position:static}#top{top:10px}#hud{bottom:14px}}
 
