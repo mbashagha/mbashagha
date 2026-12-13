@@ -31,7 +31,7 @@ function mount() {
   const css = doc.createElement('link')
   css.rel = 'stylesheet'
   css.dataset.titles = ''
-  css.href = new URL('titles.css',import.meta.url).href
+  css.href = new URL('titles.css?v=2',import.meta.url).href
   css.onload = () => {
     const root = doc.createElement('main')
     root.id = 'folio'
