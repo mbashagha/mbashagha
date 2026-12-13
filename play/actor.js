@@ -154,7 +154,7 @@ vec3 actorPoint(vec3 p) {
 `;
 
 function deform(material,uniforms) {
-  material.customProgramCacheKey=()=> 'garden-cotton-082';
+  material.customProgramCacheKey=()=> 'garden-skin-084';
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms);
     if(material.isMeshStandardMaterial){
@@ -352,7 +352,15 @@ function deform(material,uniforms) {
             vec2 lidUV=vec2(uv077.x,(198.+.007*eyeLocal.x*eyeLocal.x)/544.);
             detail=mix(detail,textureLod(actorPigment,lidUV,.25),band077*actorEyes.y);
           }
+          // Recover local contrast lost to filtering in the small pigment field.
+          // Work in premultiplied space near the edge of the face.
+          float footprint083=clamp(log2(max(.001,span*240.)),0.,2.65);
+          vec4 soft083=textureLod(actorPigment,uv077,1.43+footprint083);
           vec3 albedo=detail.rgb/max(.005,detail.a);
+          float clarity083=smoothstep(.66,.98,detail.a)*smoothstep(.6,.98,soft083.a);
+          vec3 high083=albedo-soft083.rgb/max(.005,soft083.a);
+          albedo+=clamp(high083,vec3(-.070),vec3(.056))*
+                   (.395-.16*far077)*clarity083*(1.-band077*actorEyes.y);
           albedo=pow(max(vec3(0.),(albedo+.055)/1.055),vec3(2.4));
           if(vFibre>.5){
             // Soft limbal ring, brown iris and a restrained sky reflection.
@@ -367,7 +375,18 @@ function deform(material,uniforms) {
             float shade=1.-.52*smoothstep(.2,5.,vSurface.y)-.26*smoothstep(7.,16.,abs(vSurface.x));
             vec3 white=outgoingLight*.6+vec3(.054,.049,.045);
             outgoingLight=mix(white,brown,iris)*shade+vec3(.18,.20,.225)*glint;
-            outgoingLight=mix(outgoingLight,albedo*(.99+.11*sun),detail.a*(.96-.43*far077));
+            outgoingLight=mix(outgoingLight,albedo*(.99+.11*sun),detail.a*(.88-.31*far077));
+            // Dark, distinct pupil under a soft reflection of the sky.
+            vec2 eye083=vec2(photo.x-(X<0.?360.:511.),photo.y-(X<0.?569.:568.))/2.36;
+            eye083.x-=actorEyes.x;
+            float d083=length(eye083);
+            float smooth083=clamp(span*230.,.36,1.7);
+            float pupil083=1.-smoothstep(2.15-smooth083,2.15+smooth083,d083);
+            float ring083=1.-smoothstep(.24,1.2+smooth083,abs(d083-5.82));
+            outgoingLight*=1.-.45*pupil083-.23*ring083;
+            vec2 shine083=(eye083+vec2(1.82,1.26))*vec2(.84,1.16);
+            float reflex083=exp2(-dot(shine083,shine083)/(.61+smooth083*.6));
+            outgoingLight+=vec3(.085,.104,.120)*reflex083*(1.-.63*far077);
             outgoingLight=mix(outgoingLight,vec3(.056,.021,.014),smoothstep(.64,.97,actorEyes.y));
           }else{
             float x=vSurface.x, a=abs(x), z=vSurface.y+1546.;
@@ -426,14 +445,17 @@ function deform(material,uniforms) {
             float flank=smoothstep(36.,68.,abs(X));
             float jawline=1.-smoothstep(-41.,-5.,Z);
             float wrap=max(flank,jawline)*(1.-smoothstep(24.,53.,Z));
-            float strength=mix(smoothstep(31.,65.,D),smoothstep(51.,87.,D)*smoothstep(.1,.61,vComb),wrap);
+            float strength=mix(smoothstep(31.,65.,D),smoothstep(36.,88.,D)*smoothstep(-.02,.54,vComb),wrap);
             float faceWeight=detail.a*strength;
-            float earLight=.70+.32*sign(X)+.1*sun;
+            float light084=smoothstep(-.64,.87,incidence);
+            float earLight=.55+.45*light084;
             float outer=smoothstep(73.,84.,abs(X))*(1.-smoothstep(13.,36.,D));
             float redSun=smoothstep(-12.,38.,X);
-            float relight=.93+.22*sun+.10*(worldN.y-.10);
+            float relight=.85+.35*light084+.13*worldN.y;
             relight=mix(relight,1.0,.75*band077);
-            relight*=.95+.21*redSun;
+            // Reduce the baked gradient on the sunward half. Diffuse sky fills
+            // the other side even as the head turns away from direct light.
+            relight*=1.13-.205*redSun;
             vec3 tonal=diffuse077*relight*vec3(1.04,.987,.98);
             vec3 border=mix(old,skin,w)*vec3(1.34,1.22,1.17);
             float baseBeard=1.-smoothstep(-40.,-6.,Z-.42*abs(X));
@@ -442,15 +464,15 @@ function deform(material,uniforms) {
             float collarAO=.86+.16*smoothstep(-99.,-64.,Z);
             float chinShadow=smoothstep(-92.,-44.,Z+.004*X*X)*(1.-smoothstep(10.,56.,abs(X)));
             float tendon=exp2(-.006*pow(abs(abs(X)-27.+.20*(Z+73.)),2.));
-            vec3 neckTone=mix(vec3(.271,.093,.059),vec3(.760,.244,.142),smoothstep(-44.,52.,X));
+            vec3 neckTone=mix(vec3(.245,.090,.060),vec3(.565,.203,.123),mix(smoothstep(-46.,51.,X),light084,.72));
             vec3 neck077Color=neckTone*(.955+.24*sun+.085*grain+.115*worldN.y)*collarAO*(1.-.44*chinShadow+.085*tendon);
             border=mix(border,neck077Color,.77*neck077*(1.-smoothstep(37.,78.,D)));
             border*=1.+.54*whiskers077*grain-.18*whiskers077;
-            float sideBeard=smoothstep(29.,55.,abs(X))*(1.-smoothstep(-16.,16.,Z-.3*abs(X)))*smoothstep(14.,58.,D)*smoothstep(-50.,-25.,Z);
+            float sideBeard=smoothstep(35.,61.,abs(X))*(1.-smoothstep(-16.,16.,Z-.3*abs(X)))*smoothstep(14.,58.,D)*smoothstep(-50.,-25.,Z);
             border*=1.+sideBeard*(.42*grain-.1);
             vec3 smallBeard=vec3(.410,.276,.218);
             float micro=smoothstep(38.,61.,abs(X))*smoothstep(-51.,-15.,Z)*(1.-smoothstep(18.,48.,Z));
-            border=mix(border,smallBeard*smallBeard*(.85+.47*grain),micro*.34);
+            border=mix(border,smallBeard*smallBeard*(.85+.47*grain),micro*.18);
             float taper=smoothstep(761.,862.,photo.y+.003*(photo.x-435.)*(photo.x-435.));
             border*=1.-.34*taper*smoothstep(47.,71.,D);
             float root=smoothstep(116.,163.,Z+.009*X*X);
@@ -492,7 +514,66 @@ function deform(material,uniforms) {
             // Preserve a lighter strip below the lip and blend the short
             // upper-lip hairs with the rest of the stubble.
             tone082+=vec3(.014,.009,.006)*upper*faceWeight;
-            outgoingLight=mix(tone082,outgoingLight,socket082);
+            // Tilt the short growth with the cheeks. Average it out when a pixel
+            // spans more than two hairs, keeping the underlying beard colour.
+            float hairs083=1.-smoothstep(.0013,.0037,span);
+            float lip083=1.-smoothstep(25.,32.,a);
+            float mouth083=lip083*(1.-smoothstep(6.,11.,abs(lip)))*smoothstep(50.,79.,D);
+            float grain083=grain*(.55+.45*smoothstep(-.45,.4,grain));
+            float mask083=max(max(growth082,sideBeard*.77),max(soul*.60,upper*.62));
+            float cover083=mask083*(1.-mouth083)*hairs083;
+            // Offset each follicle in a skew grid and fade its tapered tip.
+            // Cell width is in millimetres, so the pattern turns with the jaw.
+            vec2 root083=vec2((X-.135*s*Z-.53*s*D)*1.02,Z*.57+.11*D);
+            root083+=.38*sin(root083.yx*vec2(1.73,1.1)+root083*vec2(.64,1.1));
+            vec2 tile083=floor(root083);
+            vec3 seed083=fract(tile083.xyx*vec3(.1631,.1793,.1547));
+            seed083+=dot(seed083,seed083.yxz+32.5);
+            vec2 jitter083=fract((seed083.xx+seed083.yz)*seed083.zy)-.5;
+            vec2 st083=fract(root083)-.5-jitter083*vec2(.72,.54);
+            st083.x+=st083.y*(.27*s+jitter083.x*.62);
+            float whisker083=exp2(-63.*st083.x*st083.x-11.*st083.y*st083.y);
+            tone082*=1.-cover083*((.28+.23*jitter083.x)*whisker083+.10*grain+.046);
+            tone082*=1.+grain083*.067;
+            // The short beard should read as one zone at playing distance.
+            float beardLine083=smoothstep(15.,40.,abs(X))*(1.-smoothstep(53.,70.,abs(X)));
+            float faceSide083=smoothstep(18.,66.,D)*(1.-smoothstep(42.,60.,Z));
+            float beardShade083=faceSide083*(.68*growth082+.36*sideBeard+.19*beardLine083);
+            tone082*=1.-(.095+.16*far077)*beardShade083;
+            tone082+=vec3(.010,.006,.003)*upper*(1.-mouth083)*faceWeight;
+            float cheek083=exp2(-.00085*(abs(X)-41.)*(abs(X)-41.)-.0013*(Z-44.)*(Z-44.));
+            tone082*=vec3(1.,1.013,1.028)*(.965+.054*cheek083);
+            // Reduce the orange specular edge on the mouth. Preserve
+            // the reference lip colour across the separate lip surfaces.
+            float meeting083=Z-5.1-.001*X*X+.36*s;
+            vec3 lipTone083=albedo*vec3(.846,.892,.941)*mix(.94,.72,far077);
+            tone082=mix(tone082,lipTone083,mouth083*.67*clarity083);
+            tone082*=1.-.21*mouth083*exp2(-meeting083*meeting083/(.92+aa));
+            // A wider cheek transition and a gradual return to neck colour.
+            float bounce083=smoothstep(39.,69.,a)*(1.-smoothstep(3.,52.,Z))*smoothstep(-60.,-22.,Z);
+            tone082+=vec3(.016,.008,.005)*bounce083*(1.-outer);
+            // Soft colour from the nearby cheek rolls around the masseter.
+            float cheekBlend084=smoothstep(39.,65.,a)*smoothstep(-38.,5.,Z)
+                        *(1.-smoothstep(53.,85.,Z))*smoothstep(7.,56.,D);
+            vec3 faceScatter084=vec3(.416,.164,.096)*(.62+.51*light084+.16*worldN.y);
+            faceScatter084*=1.-.53*mask083;
+            tone082=mix(tone082,faceScatter084*(1.+.14*grain),.32*cheekBlend084*(1.-outer));
+            // Broad reflected skylight over the cheekbones, broken up by
+            // microtexture. Keep the eyelids and the mouth free of gloss.
+            vec3 eyeDir084=normalize(vViewPosition);
+            vec3 sun084=mat3(viewMatrix)*vec3(.891,.3896,-.2332);
+            float cosine084=clamp(dot(normal,normalize(eyeDir084+sun084)),0.,1.);
+            float skin084=(1.-.83*mask083)*(1.-mouth083)*(1.-.85*band077)
+                         *smoothstep(9.,70.,D)*(1.-shadowHair)*(1.-.90*socket082);
+            float low084=pow(cosine084,12.);
+            float shine084=low084*(.026+.026*low084*low084)*(1.+.25*grain);
+            vec3 sheen084=vec3(.98,.84,.72)*shine084+vec3(.009,.014,.021)*rim*max(0.,worldN.y+.26);
+            vec3 lit084=mix(tone082,outgoingLight,.86*socket082);
+            float warm084=smoothstep(.17,.58,lit084.r)*smoothstep(.029,.135,lit084.g);
+            lit084*=mix(vec3(1.),vec3(.90,1.,1.038),warm084);
+            float flush084=smoothstep(.30,.64,lit084.r-lit084.g);
+            lit084=mix(lit084,vec3(dot(lit084,vec3(.31,.58,.11))),flush084*.086);
+            outgoingLight=lit084+sheen084*skin084*(1.-.37*far077);
           }
         }else if(kind>6.5){
           // Diffuse transmission at the tips, and a narrow line of sunlight
@@ -1039,6 +1120,63 @@ function fitFace(positions,colors,part,index){
   }
 }
 
+function form083(positions,part,normals,colors){
+  // Work in the same skull frame and millimetres as the pigment camera.
+  function sculpt(x,d,z){
+    const a=Math.abs(x);
+    if(z>=58||z<=-97||a>=73||d<=17)return 0;
+    const G=t=>Math.exp(-t*t);
+    const lower=ease((-9-z)/11),outside=ease((a-35)/12);
+    const mouthFree=1-(1-lower)*(1-outside)*(1-ease((z-23)/10));
+    if(!mouthFree)return 0;
+    // Bring forward the cheekbone slightly. The hollow below is broader
+    // than the highlight and continues into the angle of the jaw.
+    const cheek=G((a-48)/17)*(1.30*G((z-41)/16)-1.30*G((z-8)/23));
+    const jaw=.95*G((a-51)/15)*G((z+22)/15);
+    // Shallow fold under the lower lip. Roll the chin into the underside
+    // of the jaw and ease the throat back beneath it.
+    const chin=G(x/25)*(1.32*G((z+31)/10)-.92*G((z+17)/7.5));
+    const throat=-2.18*G(x/39)*G((z+62)/18)*G((d-55)/24);
+    // Round the front of the tip and separate it from the wings of the
+    // nose. Leave the bridge and the eye sockets alone.
+    const nose=G((z-39)/12)*(.93*G((x-2.4)/8.5)-.76*G((a-13)/6));
+    const mask=ease((73-a)/13)*ease((58-z)/12)*ease((z+97)/16)*ease((d-17)/21);
+    return mask*mouthFree*(throat+ease((d-47)/32)*(cheek+jaw+chin+nose));
+  }
+  for(let i=part.indexOf(6);i>=0&&i<part.length;i++){
+    if(part[i]!==6||colors[3*i+2]===1)continue;
+    const j=3*i;
+    const u=positions[j]*1000,v=112-positions[j+2]*1000,w=positions[j+1]*1000-1546;
+    const x=.991913*u-.116281*v+.050867*w;
+    const d=-.103543*u-.973159*v-.205525*w;
+    const z=-.073400*u-.198596*v+.977329*w;
+    const delta=sculpt(x,d,z);
+    if(delta===0)continue;
+    // Stay on the ray through the original skin sample. Projecting the
+    // new point back into the atlas yields the same two coordinates.
+    const rx=-x/(872-d),rz=(73-z)/(872-d);
+    positions[j]+=delta*(.991913*rx-.103543-.0734*rz)*.001;
+    positions[j+1]+=delta*(.050867*rx-.205525+.977329*rz)*.001;
+    positions[j+2]+=delta*(.116281*rx+.973159+.198596*rz)*.001;
+    // Transform the existing smooth normals by the inverse transpose of
+    // the local deformation. Half-millimetre samples keep the gradient
+    // continuous through the jaw without welding separate beard triangles.
+    const bx=sculpt(x+.5,d,z)-sculpt(x-.5,d,z);
+    const bz=sculpt(x,d,z+.5)-sculpt(x,d,z-.5);
+    const bd=sculpt(x,d+.5,z)-sculpt(x,d-.5,z);
+    const U=normals[j],V=-normals[j+2],W=normals[j+1];
+    const nx=.991913*U-.116281*V+.050867*W;
+    const nd=-.103543*U-.973159*V-.205525*W;
+    const nz=-.073400*U-.198596*V+.977329*W;
+    const f=(nx*rx+nd+nz*rz)/(1+bx*rx+bd+bz*rz);
+    const X=nx-f*bx,D=nd-f*(bd+delta/(872-d)),Z=nz-f*bz;
+    const s=127/Math.max(.001,Math.hypot(X,D,Z));
+    normals[j]=Math.round(s*(.991913*X-.103543*D-.0734*Z));
+    normals[j+1]=Math.round(s*(.050867*X-.205525*D+.977329*Z));
+    normals[j+2]=Math.round(s*(.116281*X+.973159*D+.198596*Z));
+  }
+}
+
 function refine077(positions,part){
  const G=(x,y,w,h)=>Math.exp(-x*x/(w*w)-y*y/(h*h));
  for(let i=part.indexOf(6);i>=0&&part[i]===6;i++){
@@ -1206,6 +1344,7 @@ async function geometry() {
   shapeLocks(positions,part,index,normals);
   fitFace(positions,colors,part,index);
   refine077(positions,part);
+  form083(positions,part,normals,colors);
   g.setIndex(new THREE.BufferAttribute(index,1));
   g.setAttribute('strand',new THREE.BufferAttribute(groomAxis(positions,part,index),3,true));
   wisps077(g);
@@ -1272,7 +1411,11 @@ export async function loadActor(){
     // The body travels around the deck even at zero wheel speed. Use a
     // single clock for walking and side steps so one sole always carries load.
     const forward=Math.abs(speed)/.68;
-    const cadence=Math.max(forward,Math.min(2.69,Math.abs(turnRate)*1.24));
+    // A long arc around the rear axle needs more frequent, lower steps.
+    // Gate the timing by actual yaw, with a slower envelope for the body.
+    const shuffle=ease((Math.abs(steer)-.5)/.25);
+    const sustained=shuffle*ease((Math.abs(turnRate)-1.55)/.65);
+    const cadence=Math.max(forward,Math.min(2.69,Math.abs(turnRate)*1.24)*(1+.24*sustained));
     if(restPhase!==null && cadence>=.14){
       // Resume at the settled pose. Start a stationary pivot with the
       // outside shoe so the other leg can support the first transfer.
@@ -1299,8 +1442,11 @@ export async function loadActor(){
     const resolved=cycles+((restPhase??cycles)-cycles)*(lateral>.01?ease(settling):settling);
     const p=resolved-Math.floor(resolved), a=2*Math.PI*p;
     if(cadence>=.14) lateral+=(1-forward/cadence-lateral)*(1-Math.exp(-dt*14));
-    const sway=-Math.sin(a)*(1-.23*lateral)-.24*steer;
-    const rise=Math.sin(a)**2*(1-.45*lateral), turn=-Math.cos(a)*moving;
+    // The hips absorb a lateral change of direction over several frames.
+    // Use the previous rendered sway so straight walking has no added lag.
+    const targetSway=-Math.sin(a)*(1-.23*lateral-.16*shuffle)-.24*steer;
+    const sway=targetSway+(u.actorMotion.value.x-targetSway)*lateral*Math.exp(-dt*30);
+    const rise=Math.sin(a)**2*(1-.45*lateral-.18*shuffle), turn=-Math.cos(a)*moving;
     u.actorMotion.value.set(sway,rise,moving,turn);
     // The loose edge lags the hips. Store residual sway and torso
     // rotation separately so the cotton relaxes after a steering change.
@@ -1327,10 +1473,9 @@ export async function loadActor(){
     // sideways to recover its nominal stride just before landing.
     const braking=priorSpeed>speed+.001&&Math.abs(turnRate)<.01;
     priorSpeed=speed;
-    const swingSpeed=braking?1.05+1.25*speed:5.2;
+    const swingSpeed=braking ? .78+.98*speed : 5.2;
     const ahead=Math.min(.12,.25/Math.max(.2,cadence));
     const lead=ahead*turnRate;
-    const rs=Math.sin(lead),rc=Math.cos(lead);
     // Place the loaded leg first. A trailing shoe can come underneath the
     // body on a lateral step if the other leg has made room for it.
     let support;
@@ -1340,27 +1485,38 @@ export async function loadActor(){
       const t=Math.min(1,Math.max(0,(2*p-i-.05+.05*pivot)/(.91+.09*pivot)));
       const flex=Math.sin(Math.PI*t)**2;
       const angle=flex*(.275*Math.cos(Math.PI*(t+.07))+.045)*(1-.7*lateral),sn=Math.sin(angle);
-      const lift=(.043-.009*pivot)*flex+.023*pivot*ease(flex/.44)+.208*Math.max(0,sn)+.092*Math.max(0,-sn);
+      const lift=(1-.17*shuffle)*((.043-.009*pivot)*flex+.023*pivot*ease(flex/.44))+.208*Math.max(0,sn)+.092*Math.max(0,-sn);
       const cm=Math.cos(angle)-1;
       // Reproject the loaded ankle from world space. During swing, reach
       // into the turn and shorten the fore/aft stride in proportion to it.
+      // Aim at the next support point around the axle. Before touchdown,
+      // include the remaining swing time in the arc that the deck sweeps.
+      const timeLeft=Math.max(0,.93-t)*.5/Math.max(.2,cadence);
+      const bearing=lead+turnRate*sustained*Math.min(.085,timeLeft);
+      const rs=Math.sin(bearing),rc=Math.cos(bearing);
       const strideZ=baseZ-.68*(p-ease((t-.05)/.89));
       const aimZ=strideZ*(1-pivot)+pivot*(1.05-.88*rc-.14*side*rs+.44*speed*ahead);
       const dx=foot.x-x, dz=foot.z-z;
       const reset=!foot.valid || dx*dx+dz*dz>.55*.55;
       const release=reset?1:ease((flex-.12+.025*pivot)/(.40-.36*pivot));
-      const holdX=reset?baseX:c*dx-s*dz;
-      // During a straight stride, place the ball of the foot on the same
-      // patch of ground through the small pitch change at heel strike.
-      const roll=reset||foot.walk||lateral>.01?0:foot.along-(.06*(1+cm)-.076*sn);
-      const holdZ=reset?aimZ:s*dx+c*dz+roll;
       const holdYaw=reset?0:foot.heading-heading;
+      // During each stride, place the ball of the foot on the same
+      // patch of ground through the small pitch change at heel strike.
+      const roll=reset?0:foot.along-(.06*(1+cm)-.076*sn);
+      const holdX=reset?baseX:c*dx-s*dz+roll*Math.sin(holdYaw);
+      const holdZ=reset?aimZ:s*dx+c*dz+roll*Math.cos(holdYaw);
       // Recover the original forward stride at the next full swing.
       if(reset || cadence<.14 || Math.abs(turnRate)>.02 || lateral>.01)foot.walk=false;
       else if(flex>.5)foot.walk=true;else if(flex<.165)foot.walk=false;
       // Bound the ankle reach, yaw and swing speed on sudden reversals.
       const aimX=baseX+side*Math.max(-.065,Math.min(.211,.047*pivot-side*.96*rs));
-      const swingLimit=swingSpeed*dt/Math.max(.001,Math.hypot(aimX-holdX,aimZ-holdZ));
+      // Ease the free ankle through toe-off and heel strike. Leave sustained
+      // turns their full lateral travel once the steering has settled.
+      const rocker=Math.max(0,lift-.06*sn-.076*cm);
+      const envelope=1-pivot*(1-.88*shuffle)*(1-ease((rocker-.003)/.029));
+      // Carry the lifted foot further on moving turns to reach the next plant in time.
+      const carry=1+(.01+.05*ease(speed/.20))*pivot*ease(flex/.46);
+      const swingLimit=envelope*carry*swingSpeed*dt/Math.max(.001,Math.hypot(aimX-holdX,aimZ-holdZ));
       // A stopped deck should not drag an airborne foot to a new
       // horizontal target as its step winds down.
       const rate=reset?1:cadence<.14?0:Math.min(foot.walk?1:release,swingLimit);
