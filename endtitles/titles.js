@@ -14,6 +14,116 @@ if (source.hash === '#work') source.searchParams.set('view','portfolio')
 
 const modeContents = '<span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>'
 
+// Both triggers use the same dialog. Keep the original select in the game for
+// its internal state, but navigate the outer page so bookmarks keep working.
+function installSwitcher(doc, edition, game, titles) {
+  const win = doc.defaultView
+  const labels = {retro:'8-bit', photoreal:'HD', '3d':'HD Sept ‘26', ultra:'HD June ‘26'}
+  const archived = edition === '3d' || edition === 'ultra'
+  const menu = doc.createElement('dialog')
+  menu.id = 'game-switcher'
+  menu.setAttribute('aria-label','Choose a game')
+  const tick = '<svg class="tick" aria-hidden="true" viewBox="0 0 16 16"><path d="m2.5 8 3.5 3.5 7.5-7.5"/></svg>'
+  const choice = key => '<a data-game-choice="'+key+'"'+(edition===key?' aria-current="true"':'')+'>'+
+    labels[key]+(edition===key?tick:'')+'</a>'
+  menu.innerHTML = choice('retro') + choice('photoreal') +
+    '<button type="button" aria-expanded="false" aria-controls="older-games">Archived Games'+
+    '<svg class="expand" aria-hidden="true" viewBox="0 0 16 16"><path d="m3 6 5 5 5-5"/></svg></button>'+
+    '<div id="older-games" hidden>'+choice('3d')+choice('ultra')+'</div>'
+  doc.body.append(menu)
+  const toggle = menu.querySelector('button')
+  if(archived)toggle.classList.add('has-current')
+  const older = menu.querySelector('#older-games')
+  const choices = menu.querySelectorAll('a')
+  let trigger
+  function expand(show) {
+    toggle.setAttribute('aria-expanded',String(show))
+    older.hidden = !show
+    if(show)older.lastElementChild.scrollIntoView({block:'nearest'})
+  }
+  toggle.onclick = () => expand(older.hidden)
+  function position() {
+    if(!menu.open)return
+    const rect = trigger.getBoundingClientRect()
+    const top = Math.round(rect.bottom) + 8
+    menu.style.top = top+'px'
+    menu.style.right = Math.max(12, Math.min(win.innerWidth-menu.offsetWidth-12, Math.round(win.innerWidth-rect.right)))+'px'
+    menu.style.maxHeight = 'calc(100dvh - '+(top+10)+'px - env(safe-area-inset-bottom))'
+  }
+  function open(button) {
+    trigger = button
+    expand(false)
+    for(const link of choices) {
+      const dest = new URL(location.href)
+      dest.hash = ''
+      dest.search = ''
+      const key = link.dataset.gameChoice
+      if(key!=='photoreal')dest.searchParams.set('gfx',key)
+      dest.searchParams.set('view',trigger===titles?'portfolio':'game')
+      link.href = dest.href
+      link.target = '_parent'
+    }
+    trigger.setAttribute('aria-expanded','true')
+    menu.showModal()
+    position()
+    menu.scrollTop = 0
+    const active = archived ? toggle : menu.querySelector('[aria-current]')
+    active.focus({preventScroll:true})
+  }
+  for(const button of [game,titles]){
+    button.innerHTML = modeContents
+    if(edition==='retro')button.querySelector('svg').replaceWith(doc.querySelector('.mode-picker svg').cloneNode(true))
+    button.firstChild.textContent = edition==='retro'?'8-bit':'HD'
+    button.setAttribute('aria-label','Switch game, current game '+labels[edition])
+    button.setAttribute('aria-haspopup','dialog')
+    button.setAttribute('aria-expanded','false')
+    button.setAttribute('aria-controls',menu.id)
+    button.onclick = event => {
+      menu.toggleAttribute('data-pointer',event.detail>0)
+      open(button)
+    }
+  }
+  menu.addEventListener('close',()=>{
+    trigger.setAttribute('aria-expanded','false')
+    trigger.focus({preventScroll:true})
+  })
+  menu.onclick = event => {
+    if(event.target.closest('a')){
+      if(event.target.closest('[aria-current]'))event.preventDefault()
+      menu.close()
+    } else if(event.target===menu) {
+      const r = menu.getBoundingClientRect()
+      if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)menu.close()
+    }
+  }
+  // The overhead games listen for pointer movement anywhere in the window.
+  for(const type of ['pointermove','pointerdown'])menu.addEventListener(type,e=>e.stopPropagation())
+  win.addEventListener('keydown',e=>{
+    if(!menu.open)return
+    menu.removeAttribute('data-pointer')
+    e.stopPropagation()
+    const items = [...menu.querySelectorAll('a,button')].filter(el=>el.getClientRects().length)
+    const index = items.indexOf(doc.activeElement)
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      e.preventDefault()
+      items[(index+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].focus()
+    } else if(e.key==='ArrowRight' && doc.activeElement===toggle){
+      e.preventDefault()
+      expand(true)
+      older.firstElementChild.focus()
+    } else if(e.key==='ArrowLeft' && !older.hidden){
+      e.preventDefault()
+      expand(false)
+      toggle.focus()
+    } else if(e.key===' ' && doc.activeElement.matches('a')){
+      e.preventDefault()
+      doc.activeElement.click()
+    }
+  },true)
+  win.addEventListener('resize',position)
+  win.addEventListener('pagehide',()=>menu.close())
+}
+
 function mount() {
   const doc = frame.contentDocument
   if (!doc || doc.URL === 'about:blank' || doc.readyState === 'loading') return false
@@ -35,7 +145,7 @@ function mount() {
   const css = doc.createElement('link')
   css.rel = 'stylesheet'
   css.dataset.titles = ''
-  css.href = new URL('titles.css?v=11',import.meta.url).href
+  css.href = new URL('titles.css?v=13',import.meta.url).href
   css.onload = () => {
     const root = doc.createElement('main')
     root.id = 'folio'
@@ -46,33 +156,12 @@ function mount() {
           ${Array.from({length:12},(_,i)=>'<ellipse cy="-12.5" rx="2.65" ry="6.7" transform="rotate('+i*30+')"/>').join('')}
           <circle r="5.5" fill="#ffbf30"/>
         </svg>
-        <label class="picker"></label>
+        <button type="button" class="picker"></button>
         <button class="return" type="button">Mow again</button>
       </div>
       <div class="mast"><p class="role"></p></div>
       <div class="credits" role="navigation" aria-label="Work and contact"></div>`
     const find = s => root.querySelector(s)
-    const picker = mode.cloneNode(true)
-    picker.id = 'edition-choice'
-    picker.selectedIndex = mode.selectedIndex
-    find('.picker').innerHTML = modeContents
-    if (retro) find('.picker svg').replaceWith($('.mode-picker svg').cloneNode(true))
-    find('.picker span').textContent = picker.selectedOptions[0].textContent
-    find('.picker').append(picker)
-    picker.onchange = () => {
-      const value = picker.value
-      picker.selectedIndex = mode.selectedIndex
-      // Use the game's destination map but stay in the titles view.
-      const target = mode.id === 'mode' ? new URL(value || '/',doc.baseURI) :
-        new URL(Array.from(doc.querySelectorAll('[data-mode]')).find(a=>a.dataset.mode===value).href)
-      target.searchParams.set('view','portfolio')
-      // Each edition opens as its own entry, including on browser Back.
-      const next = new URL(location.href)
-      next.search = target.search
-      if (target.pathname.endsWith('/simulator.html')) next.searchParams.set('gfx','3d')
-      next.hash = ''
-      location.assign(next)
-    }
     const back = find('.return')
     back.onclick = () => $('#work') ? $('#work').click() : win.MO_PORTFOLIO.hide()
     const role = $('.portfolio-meta span')?.textContent.trim()
@@ -151,7 +240,8 @@ function mount() {
         ring($('#settings-close'))
       }
     }
-    installControls(doc,edition,mode)
+    const gamePicker = installControls(doc,edition,mode)
+    installSwitcher(doc,edition,gamePicker,find('.picker'))
     doc.body.dataset.end = edition
     scene.after(root)
     function sync() {
@@ -512,13 +602,11 @@ function installControls(doc, edition, mode) {
   const welcome = latest ? $('#welcome') : doc.createElement('div')
   const meter = latest ? $('#meter') : $('.garden-progress')
   const name = latest ? $('#name') : $('.site-name')
-  const picker = doc.createElement('label')
-  picker.innerHTML = modeContents
-  if (pixel) picker.querySelector('svg').replaceWith($('.mode-picker svg').cloneNode(true))
-  picker.firstChild.textContent = mode.selectedOptions[0].textContent
-  picker.append(mode)
-  mode.setAttribute('aria-label','Garden edition')
+  const picker = doc.createElement('button')
+  picker.type = 'button'
   if (latest) {
+    mode.hidden = true
+    doc.body.append(mode)
     // December uses this action for replay and the Escape shortcut.
     const returnAction = $('#work')
     returnAction.hidden = true
@@ -590,6 +678,7 @@ function installControls(doc, edition, mode) {
     [welcome,'welcome'],[meter,'meter'],[bar,'tools'],[skip,'skip'],[gear,'gear']]) element.dataset.play = part
   head.replaceChildren(name,picker)
   hud.replaceChildren(pad,welcome,meter,bar)
+  return picker
 }
 
 // The two overhead lawns follow a screen-space pointer. Integrate the stick

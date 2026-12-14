@@ -15,13 +15,12 @@ body[data-end=ultra] #folio{--still:url(june.webp);background-size:cover,max(145
 body[data-end="3d"] #folio{--still:url(september.webp);background-position:center 90%}
 #folio *,#folio *::before,#folio *::after{box-sizing:border-box}
 #folio :is(button,a,.picker){position:relative;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;min-height:44px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;font:inherit;letter-spacing:inherit;text-shadow:inherit;text-decoration:none;text-transform:none;white-space:nowrap;transition:background-color .16s}
-#folio :is(a,button):focus-visible,#folio .picker:focus-within{outline:2px solid currentColor;outline-offset:4px}
+#folio :is(a,button):focus-visible{outline:2px solid currentColor;outline-offset:4px}
 #folio .rail,#folio .credits{display:flex;align-items:center;gap:clamp(20px,3vw,52px);position:absolute;left:max(env(safe-area-inset-left),var(--gutter));right:max(env(safe-area-inset-right),var(--gutter))}
 #folio .rail{gap:10px;top:calc(env(safe-area-inset-top) + clamp(12px,3vh,40px));z-index:1}
 #folio .daisy{width:clamp(27px,2.5vw,45px);height:auto;fill:var(--paper);margin-right:auto}
 #folio .picker{gap:7px}
 #folio .picker svg{width:12px}
-#folio .picker select{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;font-size:16px;appearance:none}
 #folio .mast{position:absolute;inset:calc(env(safe-area-inset-top) + max(7.1vh,calc(clamp(12px,3vh,40px) + 55px))) 0 auto;display:flex;flex-direction:column;align-items:center;gap:1.2vh;text-align:center;text-shadow:0 2px 12px #04110775;pointer-events:none}
 #folio #portfolio-title{font:400 min(11.2vw,15vh)/.99 Titles,Georgia,serif;margin:0;padding:0;color:inherit;letter-spacing:-.046em;white-space:nowrap;outline:none}
 #folio .role{margin:0;font:460 clamp(17px,1.65vw,38px)/1.25 PortfolioRaveo,Arial,sans-serif;color:inherit;letter-spacing:-.025em}
@@ -382,11 +381,7 @@ body[data-end]:not([data-end=retro]) #folio .picker svg,
 body[data-end]:not([data-end=retro]) [data-play] [data-play=mode] svg{
  display:block;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round
 }
-body[data-end] :is(#modes,[data-play=mode]) :is(#mode-select,#mode){
- position:absolute;inset:0;display:block!important;width:100%;height:100%;min-height:0;padding:0;margin:0;
- opacity:0;font-size:16px;cursor:pointer
-}
-body[data-end] [data-play] :is(button:focus-visible,[data-play=mode]:focus-within){
+body[data-end] [data-play] button:focus-visible{
  outline:2px solid var(--daisy-gold);outline-offset:3px
 }
 body[data-end]:not([data-end=retro]) #folio .rail :is(.return,.picker):hover,
@@ -583,4 +578,54 @@ body[data-end=retro]:has([data-play=welcome]:not([hidden])) #mower .sprite{
  body[data-end=retro] #portfolio-shell [data-play=footer] [data-play=welcome] h1{font-size:17px}
  body[data-end=retro]{--pixel-copy:9px}
  body[data-end=retro] #portfolio-shell [data-play=footer] [data-play=welcome] p{max-width:27em;margin-top:5px}
+}
+
+/* The menu is shared by the game and end card, above either canvas. */
+#game-switcher{
+ --active:#fffbee18;--divider:#fffbee30;--check:#ffd375;
+ box-sizing:border-box;position:fixed;inset:auto;margin:0;padding:6px;
+ width:min(224px,100vw - 24px);max-width:none;overflow:auto;overscroll-behavior:contain;
+ background:#102219;color:var(--cream);border:1px solid #fffbee57;border-radius:21px;
+ box-shadow:0 8px 28px #03100945;font:520 15px/1.25 var(--sans);letter-spacing:-.015em;
+ touch-action:pan-y;-webkit-tap-highlight-color:transparent
+}
+#game-switcher::backdrop{background:#03100924}
+#game-switcher :is(button,a){
+ box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;
+ gap:6px;min-height:46px;width:100%;margin:0;padding:0 14px;
+ border:0;border-radius:15px;box-shadow:none;cursor:pointer;background:transparent;
+ text-align:left;text-transform:none;text-decoration:none;letter-spacing:inherit;
+ color:inherit;font:inherit;white-space:nowrap;touch-action:manipulation
+}
+#game-switcher [hidden]{display:none!important}
+#game-switcher button{position:relative;margin-top:9px}
+#game-switcher button::before{
+ content:"";position:absolute;inset:-5px 12px auto;height:1px;background:var(--divider)
+}
+#game-switcher svg{
+ width:17px;height:17px;flex:none;fill:none;stroke:currentColor;
+ stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8
+}
+#game-switcher .tick{margin-left:auto;color:var(--check)}
+#game-switcher .has-current[aria-expanded=false]{background:var(--active)}
+#game-switcher button[aria-expanded=true] .expand{transform:rotate(180deg)}
+#game-switcher #older-games a{padding-left:29px}
+#game-switcher :is([aria-current],a:active,button:active){background:var(--active)}
+#game-switcher :focus-visible{outline:2px solid var(--check);outline-offset:-3px}
+#game-switcher[data-pointer] :focus{outline:none}
+body[data-end]:not([data-end=retro]) [aria-controls=game-switcher][aria-expanded=true] svg{transform:rotate(180deg)}
+@media (hover:hover){
+ #game-switcher :is(button,a):hover{background:var(--active)}
+}
+body[data-end=retro] #game-switcher{
+ --active:#ffd740;--divider:var(--ui-ink);--check:var(--ui-ink);
+ background:var(--ui-paper);color:var(--ui-ink);border:3px solid;border-radius:0;
+ box-shadow:4px 4px var(--ui-ink);font:400 10px/1.5 var(--ui-font);letter-spacing:0
+}
+body[data-end=retro] #game-switcher :is(button,a){border-radius:0;text-transform:uppercase;padding-inline:10px}
+body[data-end=retro] #game-switcher svg{shape-rendering:crispEdges;stroke-linecap:square;width:14px;height:14px}
+body[data-end=retro] #game-switcher #older-games a{padding-left:24px}
+@media(max-height:360px){
+ #game-switcher :is(button,a){min-height:44px}
+ #game-switcher{padding-block:3px}
 }
