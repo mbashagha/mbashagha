@@ -31,7 +31,7 @@ function mount() {
   const css = doc.createElement('link')
   css.rel = 'stylesheet'
   css.dataset.titles = ''
-  css.href = new URL('titles.css?v=2',import.meta.url).href
+  css.href = new URL('titles.css?v=3',import.meta.url).href
   css.onload = () => {
     const root = doc.createElement('main')
     root.id = 'folio'
@@ -83,6 +83,53 @@ function mount() {
     for (const link of links) if(link.protocol==='https:') {
       link.target='_blank'
       link.rel='noopener noreferrer'
+    }
+    if (!retro) {
+      const x = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg>'
+      const ring = button => {
+        button.innerHTML = x
+        button.classList.add('dismiss')
+        const sheet = button.closest('dialog')
+        if (sheet) {
+          const heading = sheet.querySelector('h2')
+          heading.tabIndex = -1
+          heading.autofocus = true
+          const onOpen = () => {
+            if (sheet.open) heading.focus({preventScroll:true})
+          }
+          new MutationObserver(onOpen).observe(sheet,{attributes:true,attributeFilter:['open']})
+          onOpen()
+        }
+      }
+      ring($('#career-close'))
+      $('#career-dialog .k').prepend(find('.daisy').cloneNode(true))
+      if ($('#settings')) {
+        const settings = $('#settings')
+        const head = doc.createElement('div')
+        head.className = 'modal-head'
+        const close = doc.createElement('button')
+        close.type = 'button'
+        close.setAttribute('aria-label','Close settings and resume')
+        close.onclick = () => settings.close()
+        settings.setAttribute('aria-labelledby','pause-title')
+        const title = settings.querySelector('h2')
+        title.id = 'pause-title'
+        head.append(title,close)
+        const body = doc.createElement('div')
+        body.className = 'modal-body'
+        body.append(...settings.children)
+        settings.append(head,body)
+        ring(close)
+        const group = doc.createElement('div')
+        group.className = 'tool-group'
+        group.setAttribute('role','group')
+        group.setAttribute('aria-label','Camera, sound and pause')
+        group.append($('#view'),$('#audio'),$('#pause'))
+        $('#tools').append(group)
+        for (const id of ['#blade','#autoplay-intro']) $(id).setAttribute('role','switch')
+      } else if ($('#settings-close')) {
+        ring($('#settings-close'))
+      }
     }
     doc.body.dataset.end = edition
     scene.after(root)

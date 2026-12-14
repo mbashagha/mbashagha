@@ -81,47 +81,6 @@ body[data-end=retro] #folio{background:#9adaff;color:#143a2b;font:700 clamp(14px
   #folio .bitmap{width:42vh}
 }
 
-/* Keep the game controls in place, with the same edges as the credits. */
-body[data-end]:not([data-end=retro]) :is(#modes,#tools button,#portfolio-shell .mode-picker,#portfolio-shell .garden-progress,#shared-settings,#skip-intro,#intro-audio){background:#102814ed!important;color:#fff7dd!important;border:0!important;border-radius:5px!important;box-shadow:none!important}
-body[data-end]:not([data-end=retro]) :is(#work,#shared-mow){background:#fff7dd!important;color:#102814!important;border-radius:5px!important;border:0!important;box-shadow:none!important}
-body[data-end]:not([data-end=retro]) #career-dialog{--text:#fff7dd;--surface:#102814;--corner:5px;--accent:#ffc642;--type:PortfolioRaveo,Arial,sans-serif;--profile:var(--type);--display:Titles,Georgia,serif}
-body[data-end]:not([data-end=retro]) #career-dialog{
- --ui-ink:var(--text);--ui-paper:var(--surface);--ui-font:var(--profile);--ui-line:color-mix(in srgb,var(--text) 28%,transparent);
- background:var(--surface)!important;color:var(--text)!important;border:1px solid var(--ui-line)!important;border-radius:var(--corner)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 22px 60px #07190e52!important;font:450 16px/1.48 var(--profile)
-}
-body[data-end]:not([data-end=retro]) #career-dialog:before{display:none}
-body[data-end]:not([data-end=retro]) #career-dialog::backdrop{background:#04150db5!important}
-body[data-end]:not([data-end=retro]) #career-dialog{width:min(790px,calc(100% - 24px));max-height:92dvh;overflow:hidden;max-width:none}
-body[data-end]:not([data-end=retro]) #career-dialog .career-scroll{overflow-y:auto;overscroll-behavior:contain;max-height:calc(92dvh - 2px);touch-action:pan-y}
-body[data-end]:not([data-end=retro]) #career-dialog :is(.doc,.now,.yr,ul,p,li,.y,.k,.v2,.v,.hint){background:none!important;color:var(--text)!important;font-family:var(--type)!important;text-shadow:none}
-body[data-end]:not([data-end=retro]) #career-dialog :is(.doc,li){font-size:1rem!important;line-height:1.5!important;letter-spacing:-.012em}
-body[data-end]:not([data-end=retro]) #career-dialog .yr{border-bottom:1px solid var(--ui-line);gap:14px;grid-template-columns:52px 1fr}
-body[data-end]:not([data-end=retro]) #career-dialog :is(.y,.k,.v2,.hint){font-size:14px!important}
-body[data-end]:not([data-end=retro]) #career-dialog .v{font-size:clamp(21px,3vw,30px)!important;line-height:1.15!important;letter-spacing:-.035em}
-body[data-end]:not([data-end=retro]) #career-dialog li.ms{color:var(--accent)!important;font-weight:560}
-body[data-end]:not([data-end=retro]) #career-dialog .key:not(.work){background:var(--accent)}
-body[data-end]:not([data-end=retro]) #career-dialog .career-top{background:var(--surface)!important;border-bottom:1px solid var(--ui-line)!important;padding-block:15px}
-body[data-end]:not([data-end=retro]) #career-dialog h2{font:550 clamp(25px,4vw,42px)/1 var(--profile)!important;text-transform:none;letter-spacing:-.045em;color:var(--text);margin:0}
-body[data-end]:not([data-end=retro]) #career-dialog h2{font:400 clamp(36px,5vw,54px)/1 var(--display)!important}
-body[data-end]:not([data-end=retro]) #career-dialog button{font:540 15px var(--profile)!important;letter-spacing:-.016em;min-height:44px;color:var(--surface)!important;background:var(--text)!important;border-radius:var(--corner)!important;border:none!important;box-shadow:none!important;text-transform:none!important}
-body[data-end]:not([data-end=retro]) #career-dialog #career-close span{margin-left:4px}
-@media(max-width:680px){
- body[data-end]:not([data-end=retro]) #career-dialog .doc{padding:20px}
- body[data-end]:not([data-end=retro]) #career-dialog .yr{grid-template-columns:40px 1fr;gap:8px}
- body[data-end]:not([data-end=retro]) #career-dialog .yr ul{padding-left:12px}
-}
-
-
-body[data-end=photoreal] :is(#settings,#settings button,#start-over){border-radius:5px}
-body:is([data-end=ultra],[data-end="3d"]) :is(#intro,#toast,#garden-settings,#garden-settings .settings-heading){
-  background:#102814f5!important;color:#fff7dd!important;border:0!important;
-  border-radius:5px!important;box-shadow:none!important;backdrop-filter:none!important
-}
-body:is([data-end=ultra],[data-end="3d"]) :is(#intro h1,#toast h2,#settings-title){
-  font:400 clamp(32px,3.2vw,44px)/1.1 Titles,Georgia,serif!important;
-  letter-spacing:-.035em!important;color:#fff7dd!important
-}
-body:is([data-end=ultra],[data-end="3d"]) #garden-settings button{border-radius:5px!important;background:#fff7dd!important;color:#102814!important}
 @media (max-width:920px) and (orientation:landscape){
   #folio .rail{font-size:13px;gap:16px}
   #folio .mast{top:max(46px,9vh)}
@@ -145,4 +104,287 @@ body:is([data-end=ultra],[data-end="3d"]) #garden-settings button{border-radius:
     --shade:linear-gradient(#031107ce,#06150573 31%,#0413040a 54%,#0312052e 66%,#031205 calc(100% - 28px));
     background-color:#031205;background-position:center,center calc(100% - 26px)
   }
+}
+
+/* Ultra only. Shared button and dialog system. */
+body[data-end]:not([data-end=retro]){
+ --pine:#102019;--cream:#fffbee;--faint:#c4cec2;--line:#fffced36;--rim:#fffbef9e;
+ --gutter2:clamp(21px,5.6vw,38px);--daisy-gold:#ffd375;
+ --sans:PortfolioRaveo,Arial,sans-serif;--title:Titles,Georgia,serif
+}
+body[data-end]:not([data-end=retro]) #folio .credits :is(button,a){
+ border-radius:100px;font-size:clamp(16px,1.3vw,19px);font-weight:485;letter-spacing:-.014em;
+ border:1px solid var(--rim);background:#08170d47;color:var(--cream)
+}
+body[data-end]:not([data-end=retro]) #folio .credits #workbtn{
+ font-weight:560;background:var(--cream);border-color:var(--cream);color:var(--pine)
+}
+body[data-end]:not([data-end=retro]) #folio .credits a:hover{background:#ffffff25}
+body[data-end]:not([data-end=retro]) #folio .credits a:focus-visible{outline-color:var(--cream)}
+body[data-end]:not([data-end=retro]) :is(#career-dialog,#settings,#garden-settings){
+ --ui-paper:var(--pine);--ui-ink:var(--cream);--ui-line:var(--line);
+ --ui-muted:var(--faint);--ui-font:var(--sans);--pad:var(--gutter2);
+ box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:0;overflow:hidden;
+ width:min(680px,calc(100% - 30px));max-width:none;
+ max-height:calc(100dvh - 48px);border:1px solid #fffbee26!important;border-radius:26px!important;
+ background:var(--pine)!important;color:var(--cream)!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ font:445 16px/1.45 var(--sans);letter-spacing:-.012em;
+ box-shadow:0 24px 80px #010c0752!important;overscroll-behavior:contain
+}
+body[data-end]:not([data-end=retro]) :is(#career-dialog,#settings,#garden-settings)::backdrop{
+ background:rgba(4,14,8,.64)!important;-webkit-backdrop-filter:blur(9px)!important;backdrop-filter:blur(9px)!important
+}
+body[data-end]:not([data-end=retro]) :is(#career-dialog,#settings,#garden-settings)::before{display:none}
+body[data-end]:not([data-end=retro]) :is(#career-dialog,#settings,#garden-settings) :is(.career-top,.modal-head,.settings-heading){
+ background:var(--pine)!important;color:var(--cream);display:flex;align-items:center;
+ justify-content:space-between;gap:10px;position:sticky;inset:0 0 auto;z-index:3;
+ padding:clamp(18px,3.2vh,30px) var(--pad) clamp(17px,2.5vh,24px);
+ border-bottom:1px solid var(--line)!important;
+ box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+}
+body[data-end]:not([data-end=retro]) :is(#career-dialog,#settings,#garden-settings) h2{
+ font:400 clamp(34px,10.9vw,50px)/1 var(--title)!important;letter-spacing:-.04em!important;
+ margin:0;color:var(--cream)!important;text-transform:none;white-space:nowrap
+}
+body[data-end]:not([data-end=retro]) :is(#career-dialog,#settings,#garden-settings) button.dismiss{
+ display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;
+ padding:0;margin:0;border-radius:50%!important;background:var(--cream)!important;
+ color:var(--pine)!important;border:0!important;box-shadow:none!important;cursor:pointer
+}
+body[data-end] button.dismiss svg{
+ width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round
+}
+body[data-end] button.dismiss:focus:not(:focus-visible){outline:none}
+body[data-end]:not([data-end=retro]) :is(#career-dialog,#settings,#garden-settings) :focus-visible{outline:2px solid var(--daisy-gold);outline-offset:2px}
+body[data-end]:not([data-end=retro]) #career-dialog .career-scroll{
+ max-height:min(85dvh,940px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+ scrollbar-width:thin;scrollbar-color:#a8b1a5 transparent
+}
+body[data-end]:not([data-end=retro]) #career-dialog .doc{
+ padding:0 var(--pad) 29px;max-height:none;overflow:visible;color:var(--cream);
+ font:435 16px/1.44 var(--sans);letter-spacing:-.012em;outline:none
+}
+body[data-end]:not([data-end=retro]) #career-dialog .now{margin:0;padding:24px 0;border:0;border-bottom:1px solid var(--line)}
+body[data-end]:not([data-end=retro]) #career-dialog .k{
+ display:flex;align-items:center;gap:8px;margin:0 0 12px;color:var(--cream)!important;
+ font:465 14px/1.2 var(--sans);text-transform:none;letter-spacing:-.008em
+}
+body[data-end]:not([data-end=retro]) #career-dialog .k svg{width:18px;height:18px;fill:var(--cream);stroke:none}
+body[data-end]:not([data-end=retro]) #career-dialog .v{
+ margin:0 0 9px;font:470 clamp(21px,5.8vw,29px)/1.16 var(--sans);color:var(--cream);
+ letter-spacing:-.035em;text-wrap:pretty
+}
+body[data-end]:not([data-end=retro]) #career-dialog .v2{
+ font:435 15px/1.4 var(--sans);color:var(--faint);letter-spacing:-.013em
+}
+body[data-end]:not([data-end=retro]) #career-dialog .yr{
+ display:grid;grid-template-columns:clamp(44px,12vw,84px) minmax(0,1fr);
+ gap:clamp(10px,3.4vw,26px);align-items:baseline;padding:22px 0;border-bottom:1px solid var(--line)
+}
+body[data-end]:not([data-end=retro]) #career-dialog .y{
+ color:var(--faint);font:470 15px/1.4 var(--sans);font-variant-numeric:tabular-nums
+}
+body[data-end]:not([data-end=retro]) #career-dialog .yr ul{display:grid;gap:10px;list-style:none;padding:0;margin:0}
+body[data-end]:not([data-end=retro]) #career-dialog .yr li{
+ color:var(--cream);font:435 16px/1.42 var(--sans);letter-spacing:-.014em;
+ padding:0;margin:0;list-style:none;text-wrap:pretty
+}
+body[data-end]:not([data-end=retro]) #career-dialog .yr li:before{display:none}
+body[data-end]:not([data-end=retro]) #career-dialog .yr li.ms{color:var(--daisy-gold)!important}
+body[data-end]:not([data-end=retro]) #career-dialog .hint{color:var(--faint);font-size:13px}
+body[data-end]:not([data-end=retro]) #career-dialog .key{background:var(--daisy-gold)}
+body[data-end]:not([data-end=retro]) #career-dialog .key.work{background:var(--cream)}
+body[data-end]:not([data-end=retro]) :is(#settings,#garden-settings){
+ --pad:clamp(20px,5.6vw,30px);width:min(458px,calc(100% - 30px));overflow-y:auto;touch-action:pan-y
+}
+body[data-end]:not([data-end=retro]) :is(#settings,#garden-settings) h2{
+ font-size:clamp(32px,10.3vw,45px)!important
+}
+body[data-end=photoreal] #settings .modal-body{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:9px;
+ padding:0 var(--pad) var(--pad)
+}
+body[data-end=photoreal] #settings .modal-body :where(p,label,#resume){grid-column:1/-1}
+body[data-end=photoreal] #settings p{
+ margin:20px 0;letter-spacing:-.011em;color:var(--faint);font:430 15px/1.45 var(--sans);text-wrap:pretty
+}
+body[data-end=photoreal] #settings label,
+body[data-end]:not([data-end=retro]) #garden-settings .setting-row{
+ display:flex;min-height:55px;justify-content:space-between;align-items:center;gap:6px;
+ padding:9px 0;border-top:1px solid var(--line);border-bottom:0;
+ color:var(--cream);font:465 16px/1.25 var(--sans);letter-spacing:-.015em
+}
+body[data-end=photoreal] #settings select{
+ appearance:none;font-size:15px;min-height:44px;color:var(--cream);
+ padding:0 24px 0 8px;text-align:right;text-align-last:right;
+ background:transparent url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' fill='none' stroke='%23fffbee' stroke-width='1.6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E") right center/14px no-repeat
+}
+body[data-end=photoreal] #settings option{color:var(--pine);background:var(--cream)}
+body[data-end=photoreal] #settings input,
+body[data-end]:not([data-end=retro]) #garden-settings input{
+ appearance:none;width:44px;height:26px;border-radius:18px;background:#667368;
+ margin:0;padding:3px;cursor:pointer
+}
+body[data-end=photoreal] #settings input:checked,
+body[data-end]:not([data-end=retro]) #garden-settings input:checked{background:var(--cream)}
+body[data-end=photoreal] #settings input:before,
+body[data-end]:not([data-end=retro]) #garden-settings input:before{
+ content:"";display:block;background:var(--pine);width:20px;height:20px;border-radius:50%
+}
+body[data-end=photoreal] #settings input:checked:before,
+body[data-end]:not([data-end=retro]) #garden-settings input:checked:before{transform:translateX(18px)}
+body[data-end=photoreal] #settings .modal-body button,
+body[data-end]:not([data-end=retro]) #garden-settings .setting-row button{
+ color:var(--cream)!important;background:transparent!important;border:1px solid var(--rim)!important;
+ border-radius:100px!important;padding:0 6px;min-height:49px;margin:10px 0 0;
+ font:490 16px/1.1 var(--sans)!important;letter-spacing:-.012em;box-shadow:none!important
+}
+body[data-end=photoreal] #settings .modal-body #resume{
+ font-weight:560!important;color:var(--pine)!important;background:var(--cream)!important;
+ border-color:var(--cream)!important;min-height:52px;margin-top:14px
+}
+body[data-end=photoreal] #settings #restart:has(+[hidden]){grid-column:1/-1}
+body[data-end]:not([data-end=retro]) #garden-settings .setting-row{margin-inline:var(--pad);padding-block:8px}
+body[data-end]:not([data-end=retro]) #garden-settings .setting-row button{
+ font-size:15px!important;min-height:44px;padding-inline:17px;margin:0
+}
+body[data-end]:not([data-end=retro]) #garden-settings .instructions{color:var(--faint);padding:20px var(--pad);margin:0}
+body[data-end]:not([data-end=retro]) #garden-settings .instructions p{color:var(--faint);line-height:1.4}
+body[data-end=photoreal] .scrim{background:linear-gradient(#06120bc4,transparent 21%,transparent 60%,#061208db)}
+body[data-end]:not([data-end=retro]) :is(#top #work,#tools #mow-all,#portfolio-shell #shared-mow,#skip-intro){
+ background:var(--cream)!important;color:var(--pine)!important;border:1px solid var(--cream)!important;
+ font-weight:550;box-shadow:none!important;border-radius:50px!important;
+ letter-spacing:-.015em;backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+}
+body[data-end]:not([data-end=retro]) :is(#top #modes,#meter #start-over,#portfolio-shell .mode-picker,#portfolio-shell #shared-settings,#intro-audio){
+ background:#0b1c13cf!important;color:var(--cream)!important;border:1px solid var(--rim)!important;
+ border-radius:50px!important;box-shadow:none!important;letter-spacing:-.012em
+}
+body[data-end=photoreal] #tools .tool-group{
+ display:flex;border-radius:100px;overflow:hidden;align-items:center;
+ background:#0b1c13e0;box-shadow:inset 0 0 0 1px var(--rim)
+}
+body[data-end=photoreal] #tools .tool-group button{
+ border:none!important;background:none!important;color:var(--cream)!important;
+ border-radius:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+}
+body[data-end=photoreal] #tools .tool-group button:focus-visible{outline:2px solid var(--daisy-gold);outline-offset:-5px}
+body[data-end=photoreal] #tools .tool-group button+button:before{
+ content:"";width:1px;height:19px;background:var(--line);position:absolute;left:0
+}
+body[data-end=photoreal] #tools .tool-group button[aria-pressed=true]{color:#ffd375!important;background:#ffdc951e!important}
+body[data-end=photoreal] #tools .tool-group button:first-child{padding-left:3px}
+body[data-end=photoreal] #tools .tool-group button:last-child{padding-right:3px}
+body[data-end=photoreal] #tools .tool-group button:hover{background:#ffffff18!important}
+body[data-end=photoreal] #top #work svg{display:none}
+body[data-end=photoreal] #top #work{padding-inline:19px}
+body[data-end=photoreal] #top #modes{gap:8px}
+body[data-end=photoreal] #hud #stick{
+ border-radius:30%;background:#0c2117c9;border-color:#fffdee9e;box-shadow:none
+}
+body[data-end=photoreal] #hud #stick i{background:var(--cream)}
+body[data-end=photoreal] #hud #stick.held{border-color:var(--cream);background:#0c2117f2}
+body[data-end=photoreal] #hud #stick.held i{background:var(--daisy-gold)}
+body[data-end=photoreal] #intro-audio{width:60px}
+body[data-end]:not([data-end=retro]) #portfolio-shell .garden-progress{border-radius:14px;background:var(--pine);color:var(--cream)}
+body[data-end]:not([data-end=retro]) :is(#toast,#intro){
+ background:var(--pine)!important;color:var(--cream)!important;border:1px solid #fffbee26!important;
+ border-radius:22px!important;box-shadow:none!important
+}
+body[data-end]:not([data-end=retro]) :is(#toast h2,#intro h1){font:400 38px/1.1 var(--title)!important;letter-spacing:-.03em!important;color:var(--cream)!important}
+@media(max-width:700px){
+ body[data-end=photoreal] #top #work{padding-inline:14px}
+ body[data-end=photoreal] #top #modes{padding-inline:12px;gap:5px}
+ body[data-end=photoreal] #top #name{white-space:nowrap;font-size:clamp(15px,4.5vw,18px)}
+ body[data-end=photoreal] #top{left:var(--gutter);right:var(--gutter)}
+ body[data-end=photoreal] #tools{gap:8px}
+ body[data-end=photoreal] #hud{--diam:clamp(80px,23vw,106px)}
+ body[data-end=photoreal] #hud #welcome{left:calc(var(--diam) + 16px)}
+}
+@media(max-width:365px){
+ body[data-end=photoreal] #top #modes,body[data-end=photoreal] #top #work{font-size:12px;padding-inline:9px}
+ body[data-end=photoreal] #top #name small{letter-spacing:.07em;font-size:7px}
+ body[data-end=photoreal] #tools{gap:5px}
+ body[data-end=photoreal] #tools #mow-all{padding-inline:9px}
+ body[data-end=photoreal] #hud{--diam:74px;gap:6px}
+ body[data-end]:not([data-end=retro]) :is(#settings,#garden-settings,#career-dialog){--pad:16px}
+ body[data-end=photoreal] #settings .modal-body button{font-size:14px!important}
+}
+@media(max-height:650px){
+ body[data-end]:not([data-end=retro]) :is(#settings,#garden-settings,#career-dialog){max-height:calc(100dvh - 20px)}
+ body[data-end]:not([data-end=retro]) #career-dialog .career-scroll{max-height:calc(100dvh - 24px)}
+ body[data-end]:not([data-end=retro]) :is(#settings,#garden-settings,#career-dialog) :is(.modal-head,.settings-heading,.career-top){padding-block:12px}
+ body[data-end=photoreal] #settings p{margin-block:14px;font-size:14px}
+ body[data-end=photoreal] #settings label{min-height:44px;padding-block:4px}
+ body[data-end=photoreal] #settings .modal-body button{min-height:44px}
+}
+@media(max-height:510px) and (min-width:541px){
+ body[data-end=photoreal] #hud{--diam:76px}
+}
+/* Keep only the garden visible behind dialogs. */
+body[data-end]:not([data-end=retro]):has(#career-dialog[open]) #folio :is(.rail,.credits,.mast),
+body[data-end]:not([data-end=retro]):has(#settings[open],#garden-settings[open]) :is(#top,#hud,.site-header,.garden-progress,.garden-toolbar,#intro,#toast){
+ opacity:0!important;pointer-events:none!important
+}
+body[data-end]:not([data-end=retro]):has(#career-dialog[open]) #folio{filter:blur(6px);transform:scale(1.04)}
+body[data-end]:not([data-end=retro]):has(#settings[open],#garden-settings[open]) #garden{filter:blur(5px)}
+body[data-end]:not([data-end=retro]) :is(#career-dialog,#settings,#garden-settings) h2:focus{outline:none}
+body[data-end]:not([data-end=retro]) #career-dialog .career-top{padding-bottom:20px}
+body[data-end]:not([data-end=retro]) #career-dialog .career-scroll{
+ mask-image:linear-gradient(black calc(100% - 22px),transparent);
+}
+body[data-end]:not([data-end=retro]) #career-dialog .doc{padding-bottom:40px}
+@media (max-width:470px){
+ body[data-end]:not([data-end=retro]) #career-dialog .v{font-size:clamp(20px,5.4vw,23px)}
+}
+
+/* Give the two earlier Ultra editions the same control sizes and contrast. */
+body:is([data-end=ultra],[data-end="3d"]) #portfolio-shell .site-header:before{
+ content:"";position:fixed;inset:0 0 auto;height:145px;pointer-events:none;
+ z-index:-1;background:linear-gradient(#07170f99,transparent)
+}
+body:is([data-end=ultra],[data-end="3d"]) #portfolio-shell .garden-toolbar button{font-size:14px;min-height:46px}
+body:is([data-end=ultra],[data-end="3d"]) #garden-settings .settings-heading+.setting-row{border-top:none}
+body:is([data-end=ultra],[data-end="3d"]) #garden-settings .setting-row select{
+ appearance:none!important;background:transparent url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' fill='none' stroke='%23fffbee' stroke-width='1.6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E") right 12px center/14px no-repeat!important;
+ padding:0 32px 0 14px!important;color:var(--cream)!important;min-height:44px;
+ border:1px solid var(--rim)!important;border-radius:50px!important;font:465 15px var(--sans)!important
+}
+body:is([data-end=ultra],[data-end="3d"]) #garden-settings .instructions p{font-size:14px;line-height:1.42}
+body:is([data-end=ultra],[data-end="3d"]) #garden-settings .instructions h3{color:var(--cream)}
+body[data-end=photoreal] #settings .modal-body button:hover,
+body[data-end]:not([data-end=retro]) #garden-settings .setting-row button:hover{background:#fffbee20!important}
+body[data-end]:not([data-end=retro]) :is(#work,#tools #mow-all,#settings #resume,#folio .credits #workbtn,button.dismiss):hover{filter:brightness(.93)}
+body[data-end]:not([data-end=retro]) :is(#work,#tools button,#settings button,button.dismiss):active{transform:translateY(1px);filter:brightness(.87)}
+@media(max-width:480px){
+ body[data-end=photoreal] #hud #tools{width:calc(100% - var(--diam) - 16px)}
+ body[data-end=photoreal] #hud #tools #mow-all{flex:1}
+ body[data-end=photoreal] #hud #tools .tool-group button{width:clamp(44px,12.3vw,57px);height:46px}
+ body[data-end=photoreal] #hud #meter{left:calc(var(--diam) + 16px);right:0;width:auto;gap:7px}
+ body[data-end=photoreal] #hud #meter #start-over{margin-left:auto}
+}
+@media(max-width:380px){
+ body[data-end=photoreal] #hud #tools .tool-group button{width:44px}
+ body[data-end=photoreal] #hud #meter{left:auto;bottom:calc(var(--diam) + 10px)}
+}
+@media(max-width:350px){
+ body[data-end=photoreal] #hud #tools{width:calc(100% - var(--diam) - 9px)}
+ body[data-end=photoreal] #hud #welcome{left:calc(var(--diam) + 9px)}
+}
+@media(min-width:560px) and (max-height:520px){
+ body[data-end=photoreal]:not([data-end=retro]) #settings{width:min(704px,96vw);--pad:22px}
+ body[data-end=photoreal] #settings h2{font-size:38px!important}
+ body[data-end=photoreal] #settings .modal-body{
+  grid-template-columns:repeat(6,minmax(0,1fr));column-gap:10px;
+  padding:12px 22px 20px
+ }
+ body[data-end=photoreal] #settings .modal-body p{grid-column:1/4;grid-row:1/4;margin:6px 12px 0 0;}
+ body[data-end=photoreal] #settings .modal-body label{grid-column:4/7;margin-left:10px;font-size:15px}
+ body[data-end=photoreal] #settings .modal-body label:first-of-type{border:0}
+ body[data-end=photoreal] #settings .modal-body #resume,body[data-end=photoreal] #settings .modal-body button{
+  grid-row:4;grid-column:span 2;min-height:46px;margin-top:10px
+ }
+ body[data-end=photoreal] #settings .modal-body:has(#replay-intro[hidden]) #resume,
+ body[data-end=photoreal] #settings .modal-body #restart:has(+[hidden]){grid-column:span 3}
 }
