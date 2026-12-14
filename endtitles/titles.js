@@ -11,6 +11,8 @@ source.search = route.search
 source.hash = route.hash
 if (source.hash === '#work') source.searchParams.set('view','portfolio')
 
+const modeContents = '<span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>'
+
 function mount() {
   const doc = frame.contentDocument
   if (!doc || doc.URL === 'about:blank' || doc.readyState === 'loading') return false
@@ -31,7 +33,7 @@ function mount() {
   const css = doc.createElement('link')
   css.rel = 'stylesheet'
   css.dataset.titles = ''
-  css.href = new URL('titles.css?v=5',import.meta.url).href
+  css.href = new URL('titles.css?v=6',import.meta.url).href
   css.onload = () => {
     const root = doc.createElement('main')
     root.id = 'folio'
@@ -42,8 +44,8 @@ function mount() {
           ${Array.from({length:12},(_,i)=>'<ellipse cy="-12.5" rx="2.65" ry="6.7" transform="rotate('+i*30+')"/>').join('')}
           <circle r="5.5" fill="#ffbf30"/>
         </svg>
-        <label class="picker"><span></span><svg viewBox="0 0 14 9" aria-hidden="true"><path d="m1 1 6 6 6-6" stroke="currentColor" stroke-width="1.5" fill="none"/></svg></label>
-        <button class="return" type="button"></button>
+        <label class="picker"></label>
+        <button class="return" type="button">Mow again</button>
       </div>
       <div class="mast"><p class="role"></p></div>
       <div class="credits" role="navigation" aria-label="Work and contact"></div>`
@@ -51,6 +53,8 @@ function mount() {
     const picker = mode.cloneNode(true)
     picker.id = 'edition-choice'
     picker.selectedIndex = mode.selectedIndex
+    find('.picker').innerHTML = modeContents
+    if (retro) find('.picker svg').replaceWith($('.mode-picker svg').cloneNode(true))
     find('.picker span').textContent = picker.selectedOptions[0].textContent
     find('.picker').append(picker)
     picker.onchange = () => {
@@ -146,8 +150,6 @@ function mount() {
     scene.after(root)
     function sync() {
       const open = doc.body.classList.contains('portfolio-open')
-      back.textContent = $('#work')?.textContent.trim() ||
-        ($('#shared-mow')?.textContent==='Mo again' ? 'Mow again' : 'Back to lawn')
       const addr = new URL(location.href)
       if (edition === 'photoreal') addr.searchParams.delete('gfx')
       else addr.searchParams.set('gfx',edition)
@@ -335,12 +337,12 @@ function installControls(doc, edition, mode) {
   const meter = latest ? $('#meter') : $('.garden-progress')
   const name = latest ? $('#name') : $('.site-name')
   const picker = doc.createElement('label')
-  picker.innerHTML = '<span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>'
+  picker.innerHTML = modeContents
   picker.firstChild.textContent = mode.selectedOptions[0].textContent
   picker.append(mode)
   mode.setAttribute('aria-label','Garden edition')
   if (latest) {
-    // December still uses this action for Back to lawn, Mow again and Escape.
+    // December uses this action for replay and the Escape shortcut.
     const returnAction = $('#work')
     returnAction.hidden = true
     doc.body.append(returnAction)
