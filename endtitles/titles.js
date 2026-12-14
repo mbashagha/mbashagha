@@ -31,7 +31,7 @@ function mount() {
   const css = doc.createElement('link')
   css.rel = 'stylesheet'
   css.dataset.titles = ''
-  css.href = new URL('titles.css?v=3',import.meta.url).href
+  css.href = new URL('titles.css?v=4',import.meta.url).href
   css.onload = () => {
     const root = doc.createElement('main')
     root.id = 'folio'
@@ -120,17 +120,28 @@ function mount() {
         body.append(...settings.children)
         settings.append(head,body)
         ring(close)
-        const group = doc.createElement('div')
-        group.className = 'tool-group'
-        group.setAttribute('role','group')
-        group.setAttribute('aria-label','Camera, sound and pause')
-        group.append($('#view'),$('#audio'),$('#pause'))
-        $('#tools').append(group)
+        // Keep original camera and sound actions and reflect shortcut changes.
+        for (const [id,text] of [['view','Wide camera'],['audio','Mower sound']]) {
+          const action = $('#'+id)
+          const label = doc.createElement('label')
+          const toggle = doc.createElement('input')
+          toggle.type = 'checkbox'
+          toggle.setAttribute('role','switch')
+          const syncToggle = () => toggle.checked = action.getAttribute('aria-pressed') === 'true'
+          new MutationObserver(syncToggle).observe(action,{attributes:true,attributeFilter:['aria-pressed']})
+          syncToggle()
+          toggle.onchange = () => action.click()
+          label.append(text,toggle)
+          action.hidden = true
+          body.querySelector('p').after(label)
+          body.append(action)
+        }
         for (const id of ['#blade','#autoplay-intro']) $(id).setAttribute('role','switch')
       } else if ($('#settings-close')) {
         ring($('#settings-close'))
       }
     }
+    installControls(doc,edition,mode)
     doc.body.dataset.end = edition
     scene.after(root)
     function sync() {
@@ -277,4 +288,168 @@ function drawPixels(find,win,displayName) {
   }
   resizeLawn()
   win.addEventListener('resize',resizeLawn)
+}
+
+// Share the layout while keeping the game's own buttons, shortcuts and state.
+function installControls(doc, edition, mode) {
+  const win = doc.defaultView, $ = s => doc.querySelector(s)
+  const latest = edition === 'photoreal', pixel = edition === 'retro'
+  const gear = $(latest ? '#pause' : '#shared-settings')
+  gear.setAttribute('aria-label','Settings')
+  gear.title = 'Settings'
+  gear.setAttribute('aria-haspopup','dialog')
+  gear.setAttribute('aria-controls', latest ? 'settings' : 'garden-settings')
+  gear.innerHTML = pixel
+    ? '<svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true" fill="currentColor" fill-rule="evenodd" shape-rendering="crispEdges"><path d="M6 1h4v2h2V2h2v2h-1v2h2v4h-2v2h1v2h-2v-1h-2v2H6v-2H4v1H2v-2h1v-2H1V6h2V4H2V2h2v1h2zM6 6v4h4V6z"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M9.6 3.8 10 2h4l.4 1.8 1.9 1.1 1.8-.55 2 3.46-1.32 1.31v2.2l1.32 1.31-2 3.46-1.8-.55-1.9 1.1L14 18.5h-4l-.4-1.86-1.9-1.1-1.8.55-2-3.46 1.32-1.31v-2.2L3.9 7.81l2-3.46 1.8.55z" transform="translate(-2.4 -.25) scale(1.2)"/><circle cx="12" cy="12" r="3.25"/></svg>'
+  const pad = $(latest ? '#stick' : '#joystick') || doc.createElement('div')
+  const thumb = pad.querySelector('i,#stick') || doc.createElement('i')
+  pad.classList.add('drive-pad')
+  thumb.classList.add('drive-thumb')
+  pad.setAttribute('aria-hidden','true')
+  pad.innerHTML = '<svg aria-hidden="true" viewBox="0 0 100 100"><path d="M46 13l4-4 4 4M87 46l4 4-4 4M46 87l4 4 4-4M13 46l-4 4 4 4"/></svg>'
+  pad.append(thumb)
+  const shell = $('#portfolio-shell')
+  if (edition === '3d') {
+    // September binds steering to the existing joystick after the scene loads.
+    pad.addEventListener('pointerdown', () => {
+      const canvas = $('#garden')
+      if (!$('#intro').hidden) canvas.dispatchEvent(new win.KeyboardEvent('keydown',{code:'Enter',key:'Enter',bubbles:true}))
+      canvas.focus({preventScroll:true})
+    })
+    $('#garden-settings').addEventListener('close',()=>$('#garden').focus({preventScroll:true}))
+  } else if (!latest) {
+    cursorSteering(win, pad, thumb)
+    $('.instructions p').textContent = 'Drag the joystick, move your cursor or swipe across the lawn to mow.'
+  }
+  if (pixel) {
+    $('#toast .intro-help').textContent = 'Drag the joystick or swipe to mow.'
+    shell.append(pad)
+    return
+  }
+  const head = latest ? $('#top') : doc.createElement('div')
+  const hud = latest ? $('#hud') : doc.createElement('div')
+  const bar = latest ? $('#tools') : $('.garden-toolbar')
+  const skip = latest ? $('#mow-all') : $('#shared-mow')
+  const welcome = latest ? $('#welcome') : doc.createElement('div')
+  const meter = latest ? $('#meter') : $('.garden-progress')
+  const name = latest ? $('#name') : $('.site-name')
+  const work = latest ? $('#work') : doc.createElement('button')
+  const picker = doc.createElement('label')
+  picker.innerHTML = '<span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>'
+  picker.firstChild.textContent = mode.selectedOptions[0].textContent
+  picker.append(mode)
+  mode.setAttribute('aria-label','Garden edition')
+  if (latest) {
+    $('#modes').remove()
+    $('#settings p').textContent = 'Steer with the joystick, WASD or arrow keys. Mow 90% or choose Skip mo’ing to see my work.'
+  } else {
+    {
+      const poster = doc.createElement('div')
+      poster.className = 'lawn-poster'
+      poster.setAttribute('aria-hidden','true')
+      shell.before(poster)
+      if (edition === '3d') {
+        // A changed camera or time of day should be visible immediately.
+        const reveal = () => poster.remove()
+        $('#camera').addEventListener('click',reveal)
+        $('#light').addEventListener('click',reveal)
+        if ($('#light').textContent.includes('Blue')) reveal()
+      }
+    }
+    name.onclick = e => { e.preventDefault(); win.MO_PORTFOLIO.show() }
+    work.textContent = 'View work'
+    work.onclick = () => win.MO_PORTFOLIO.show()
+    welcome.innerHTML = '<h1>Mo the lawn!</h1><p></p>'
+    const touch = win.matchMedia('(pointer:coarse)').matches
+    welcome.lastChild.textContent = edition === '3d'
+      ? (touch ? 'Drag to steer or tap the grass' : 'Click the grass or use the arrow keys')
+      : (touch ? 'Drag to steer or swipe the grass' : 'Drag to steer or move your cursor')
+    const amount = $('#shared-progress')
+    meter.replaceChildren(amount, 'Lawn mown')
+    let started = false
+    const update = () => {
+      const moved = started || parseFloat(amount.textContent) > 0 || (edition === '3d' && $('#intro').hidden)
+      welcome.hidden = moved
+      meter.hidden = !moved
+    }
+    if (edition === 'ultra') {
+      const begin = e => {
+        if (win.MO_PORTFOLIO.isOpen() || e.target.closest?.('#portfolio-shell')) return
+        started = true
+        update()
+        win.removeEventListener('pointermove',begin)
+        win.removeEventListener('pointerdown',begin)
+      }
+      win.addEventListener('pointermove',begin)
+      win.addEventListener('pointerdown',begin)
+    }
+    const monitor = new MutationObserver(update)
+    monitor.observe(amount,{childList:true})
+    if (edition === '3d') monitor.observe($('#intro'),{attributes:true,attributeFilter:['hidden']})
+    update()
+    bar.classList.remove('garden-toolbar')
+    meter.classList.remove('garden-progress')
+    name.classList.remove('site-name')
+    shell.append(head,hud)
+  }
+  skip.textContent = 'Skip mo’ing'
+  for (const [element,part] of [[head,'header'],[name,'name'],[picker,'mode'],[work,'work'],[hud,'footer'],
+    [welcome,'welcome'],[meter,'meter'],[bar,'tools'],[skip,'skip'],[gear,'gear']]) element.dataset.play = part
+  head.replaceChildren(name,picker,work)
+  hud.replaceChildren(pad,welcome,meter,bar)
+}
+
+// The two overhead lawns follow a screen-space pointer. Integrate the stick
+// velocity and feed their normal input path, including collision and mowing.
+function cursorSteering(win,pad,thumb) {
+  const lawn = win.document.querySelector('#grass')
+  let x = .5, y = .55, dx = 0, dy = 0, active = null, last, frame
+  const clamp = n => Math.min(1,Math.max(0,n))
+  function tick(now) {
+    if (win.MO_PORTFOLIO.isOpen()) return release()
+    const speed = Math.min(now-last,40) * .00059 * Math.min(win.innerHeight,900)
+    last = now
+    if (dx || dy) {
+      x = clamp(x + dx*speed/win.innerWidth)
+      y = clamp(y + dy*speed/win.innerHeight)
+      lawn.dispatchEvent(new win.PointerEvent('pointermove',{bubbles:true,clientX:x*win.innerWidth,clientY:y*win.innerHeight}))
+    }
+    frame = win.requestAnimationFrame(tick)
+  }
+  function move(e) {
+    if (e.pointerId !== active) return
+    const box = pad.getBoundingClientRect(), radius = box.width/2
+    const a = e.clientX-box.left-radius, b = e.clientY-box.top-radius
+    const len = Math.hypot(a,b), scale = len<5 ? 0 : 1/Math.max(.8*radius,len)
+    dx = a*scale
+    dy = b*scale
+    thumb.style.transform = 'translate('+dx*radius*.58+'px,'+dy*radius*.58+'px)'
+  }
+  function release(e) {
+    if (e?.pointerId != null && e.pointerId !== active) return
+    active = null
+    win.cancelAnimationFrame(frame)
+    thumb.style.transform = ''
+    pad.classList.remove('held')
+  }
+  function track(e) {
+    if (active !== null || !e.isTrusted || e.target.closest?.('#portfolio-shell') || win.MO_PORTFOLIO.isOpen()) return
+    x = e.clientX/win.innerWidth
+    y = e.clientY/win.innerHeight
+  }
+  win.addEventListener('pointermove',track)
+  win.addEventListener('pointerdown',track)
+  pad.onpointerdown = e => {
+    if (active !== null || e.button !== 0) return
+    active = e.pointerId
+    pad.setPointerCapture(active)
+    pad.classList.add('held')
+    move(e)
+    last = win.performance.now()
+    frame = win.requestAnimationFrame(tick)
+  }
+  pad.onpointermove = move
+  pad.onpointerup = pad.onpointercancel = pad.onlostpointercapture = release
+  win.addEventListener('blur',release)
 }

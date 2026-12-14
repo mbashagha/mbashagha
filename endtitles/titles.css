@@ -261,53 +261,9 @@ body[data-end]:not([data-end=retro]) :is(#top #modes,#meter #start-over,#portfol
  background:#0b1c13cf!important;color:var(--cream)!important;border:1px solid var(--rim)!important;
  border-radius:50px!important;box-shadow:none!important;letter-spacing:-.012em
 }
-body[data-end=photoreal] #tools .tool-group{
- display:flex;border-radius:100px;overflow:hidden;align-items:center;
- background:#0b1c13e0;box-shadow:inset 0 0 0 1px var(--rim)
-}
-body[data-end=photoreal] #tools .tool-group button{
- border:none!important;background:none!important;color:var(--cream)!important;
- border-radius:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important
-}
-body[data-end=photoreal] #tools .tool-group button:focus-visible{outline:2px solid var(--daisy-gold);outline-offset:-5px}
-body[data-end=photoreal] #tools .tool-group button+button:before{
- content:"";width:1px;height:19px;background:var(--line);position:absolute;left:0
-}
-body[data-end=photoreal] #tools .tool-group button[aria-pressed=true]{color:#ffd375!important;background:#ffdc951e!important}
-body[data-end=photoreal] #tools .tool-group button:first-child{padding-left:3px}
-body[data-end=photoreal] #tools .tool-group button:last-child{padding-right:3px}
-body[data-end=photoreal] #tools .tool-group button:hover{background:#ffffff18!important}
 body[data-end=photoreal] #top #work svg{display:none}
-body[data-end=photoreal] #top #work{padding-inline:19px}
-body[data-end=photoreal] #top #modes{gap:8px}
-body[data-end=photoreal] #hud #stick{
- border-radius:30%;background:#0c2117c9;border-color:#fffdee9e;box-shadow:none
-}
-body[data-end=photoreal] #hud #stick i{background:var(--cream)}
-body[data-end=photoreal] #hud #stick.held{border-color:var(--cream);background:#0c2117f2}
-body[data-end=photoreal] #hud #stick.held i{background:var(--daisy-gold)}
 body[data-end=photoreal] #intro-audio{width:60px}
-body[data-end]:not([data-end=retro]) #portfolio-shell .garden-progress{border-radius:14px;background:var(--pine);color:var(--cream)}
-body[data-end]:not([data-end=retro]) :is(#toast,#intro){
- background:var(--pine)!important;color:var(--cream)!important;border:1px solid #fffbee26!important;
- border-radius:22px!important;box-shadow:none!important
-}
-body[data-end]:not([data-end=retro]) :is(#toast h2,#intro h1){font:400 38px/1.1 var(--title)!important;letter-spacing:-.03em!important;color:var(--cream)!important}
-@media(max-width:700px){
- body[data-end=photoreal] #top #work{padding-inline:14px}
- body[data-end=photoreal] #top #modes{padding-inline:12px;gap:5px}
- body[data-end=photoreal] #top #name{white-space:nowrap;font-size:clamp(15px,4.5vw,18px)}
- body[data-end=photoreal] #top{left:var(--gutter);right:var(--gutter)}
- body[data-end=photoreal] #tools{gap:8px}
- body[data-end=photoreal] #hud{--diam:clamp(80px,23vw,106px)}
- body[data-end=photoreal] #hud #welcome{left:calc(var(--diam) + 16px)}
-}
 @media(max-width:365px){
- body[data-end=photoreal] #top #modes,body[data-end=photoreal] #top #work{font-size:12px;padding-inline:9px}
- body[data-end=photoreal] #top #name small{letter-spacing:.07em;font-size:7px}
- body[data-end=photoreal] #tools{gap:5px}
- body[data-end=photoreal] #tools #mow-all{padding-inline:9px}
- body[data-end=photoreal] #hud{--diam:74px;gap:6px}
  body[data-end]:not([data-end=retro]) :is(#settings,#garden-settings,#career-dialog){--pad:16px}
  body[data-end=photoreal] #settings .modal-body button{font-size:14px!important}
 }
@@ -318,9 +274,6 @@ body[data-end]:not([data-end=retro]) :is(#toast h2,#intro h1){font:400 38px/1.1 
  body[data-end=photoreal] #settings p{margin-block:14px;font-size:14px}
  body[data-end=photoreal] #settings label{min-height:44px;padding-block:4px}
  body[data-end=photoreal] #settings .modal-body button{min-height:44px}
-}
-@media(max-height:510px) and (min-width:541px){
- body[data-end=photoreal] #hud{--diam:76px}
 }
 /* Keep only the garden visible behind dialogs. */
 body[data-end]:not([data-end=retro]):has(#career-dialog[open]) #folio :is(.rail,.credits,.mast),
@@ -339,12 +292,6 @@ body[data-end]:not([data-end=retro]) #career-dialog .doc{padding-bottom:40px}
  body[data-end]:not([data-end=retro]) #career-dialog .v{font-size:clamp(20px,5.4vw,23px)}
 }
 
-/* Give the two earlier Ultra editions the same control sizes and contrast. */
-body:is([data-end=ultra],[data-end="3d"]) #portfolio-shell .site-header:before{
- content:"";position:fixed;inset:0 0 auto;height:145px;pointer-events:none;
- z-index:-1;background:linear-gradient(#07170f99,transparent)
-}
-body:is([data-end=ultra],[data-end="3d"]) #portfolio-shell .garden-toolbar button{font-size:14px;min-height:46px}
 body:is([data-end=ultra],[data-end="3d"]) #garden-settings .settings-heading+.setting-row{border-top:none}
 body:is([data-end=ultra],[data-end="3d"]) #garden-settings .setting-row select{
  appearance:none!important;background:transparent url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' fill='none' stroke='%23fffbee' stroke-width='1.6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E") right 12px center/14px no-repeat!important;
@@ -358,19 +305,11 @@ body[data-end]:not([data-end=retro]) #garden-settings .setting-row button:hover{
 body[data-end]:not([data-end=retro]) :is(#work,#tools #mow-all,#settings #resume,#folio .credits #workbtn,button.dismiss):hover{filter:brightness(.93)}
 body[data-end]:not([data-end=retro]) :is(#work,#tools button,#settings button,button.dismiss):active{transform:translateY(1px);filter:brightness(.87)}
 @media(max-width:480px){
- body[data-end=photoreal] #hud #tools{width:calc(100% - var(--diam) - 16px)}
- body[data-end=photoreal] #hud #tools #mow-all{flex:1}
- body[data-end=photoreal] #hud #tools .tool-group button{width:clamp(44px,12.3vw,57px);height:46px}
  body[data-end=photoreal] #hud #meter{left:calc(var(--diam) + 16px);right:0;width:auto;gap:7px}
  body[data-end=photoreal] #hud #meter #start-over{margin-left:auto}
 }
 @media(max-width:380px){
- body[data-end=photoreal] #hud #tools .tool-group button{width:44px}
  body[data-end=photoreal] #hud #meter{left:auto;bottom:calc(var(--diam) + 10px)}
-}
-@media(max-width:350px){
- body[data-end=photoreal] #hud #tools{width:calc(100% - var(--diam) - 9px)}
- body[data-end=photoreal] #hud #welcome{left:calc(var(--diam) + 9px)}
 }
 @media(min-width:560px) and (max-height:520px){
  body[data-end=photoreal]:not([data-end=retro]) #settings{width:min(704px,96vw);--pad:22px}
@@ -379,12 +318,186 @@ body[data-end]:not([data-end=retro]) :is(#work,#tools button,#settings button,bu
   grid-template-columns:repeat(6,minmax(0,1fr));column-gap:10px;
   padding:12px 22px 20px
  }
- body[data-end=photoreal] #settings .modal-body p{grid-column:1/4;grid-row:1/4;margin:6px 12px 0 0;}
+ body[data-end=photoreal] #settings .modal-body p{grid-column:1/4;grid-row:1/6;margin:6px 12px 0 0;}
  body[data-end=photoreal] #settings .modal-body label{grid-column:4/7;margin-left:10px;font-size:15px}
  body[data-end=photoreal] #settings .modal-body label:first-of-type{border:0}
  body[data-end=photoreal] #settings .modal-body #resume,body[data-end=photoreal] #settings .modal-body button{
-  grid-row:4;grid-column:span 2;min-height:46px;margin-top:10px
+  grid-row:6;grid-column:span 2;min-height:46px;margin-top:10px
  }
  body[data-end=photoreal] #settings .modal-body:has(#replay-intro[hidden]) #resume,
  body[data-end=photoreal] #settings .modal-body #restart:has(+[hidden]){grid-column:span 3}
+}
+
+/* One game overlay for June, September and December. */
+body[data-end]:not([data-end=retro]) :is(.site-header,#toast,#intro){display:none!important}
+body[data-end]:not([data-end=retro]) #portfolio-shell:before{
+ content:"";position:fixed;inset:0;pointer-events:none;
+ background:linear-gradient(#06120bc4,transparent 21%,transparent 60%,#061208db)
+}
+body[data-end]:has(#garden-settings[open],#settings[open],#pause-panel:not([hidden])) [data-play]{visibility:hidden}
+body[data-end] :is(#top[data-play],#hud[data-play],[data-play=header],[data-play=footer]){
+ --edge:clamp(20px,3.35vw,64px);--size:48px;--diam:clamp(92px,12vmin,112px);
+ --space:clamp(16px,2vw,32px);--label:15px;
+ box-sizing:border-box;position:fixed;z-index:46;left:max(var(--edge),env(safe-area-inset-left));
+ right:max(var(--edge),env(safe-area-inset-right));display:flex;align-items:center;
+ gap:12px;pointer-events:none;color:var(--cream);font:460 15px/1.35 var(--sans);text-align:left;
+ -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none
+}
+body[data-end] :is(#top[data-play],[data-play=header]){top:calc(env(safe-area-inset-top) + clamp(20px,3vw,42px))}
+body[data-end] :is(#hud[data-play],[data-play=footer]){
+ bottom:calc(env(safe-area-inset-bottom) + clamp(24px,3.5vw,58px));gap:var(--space);
+ justify-content:flex-start;align-items:center
+}
+body[data-end] :is(#name,[data-play=name]),body[data-end] :is(#welcome,[data-play=welcome]),body[data-end] :is(#meter,[data-play=meter]){
+ text-shadow:0 1px 4px #0f220ee6,0 2px 14px #051705a1
+}
+body[data-end] :is(#top[data-play],[data-play=header]) [data-play=name]{
+ color:var(--cream);margin-right:auto;font:600 23px/1.05 var(--sans);letter-spacing:-.033em;
+ white-space:nowrap;text-decoration:none;pointer-events:auto
+}
+body[data-end] :is(#name,[data-play=name]) :is(small,span){
+ display:block;text-transform:uppercase;font:460 10px/1.05 var(--sans);letter-spacing:.15em;margin-top:6px
+}
+body[data-end] [data-play] :is([data-play=mode],[data-play=work],[data-play=gear],[data-play=skip]){
+ position:relative;box-sizing:border-box;display:inline-flex;justify-content:center;align-items:center;
+ font:550 var(--label)/1.1 var(--sans)!important;letter-spacing:-.015em!important;
+ width:auto;min-width:0;height:var(--size);min-height:var(--size);gap:7px;padding:0 20px;
+ border-radius:100px;background:var(--cream);color:var(--pine);border:1px solid var(--cream);
+ cursor:pointer;pointer-events:auto;white-space:nowrap;box-shadow:none;touch-action:manipulation
+}
+body[data-end] [data-play] :is([data-play=mode],[data-play=gear]){
+ background:#0b1c13e0!important;color:var(--cream)!important;border-color:var(--rim)!important;
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
+}
+body[data-end] [data-play] [data-play=mode] svg{
+ display:block;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round
+}
+body[data-end] :is(#modes,[data-play=mode]) :is(#mode-select,#mode){
+ position:absolute;inset:0;display:block!important;width:100%;height:100%;min-height:0;padding:0;margin:0;
+ opacity:0;font-size:16px;cursor:pointer
+}
+body[data-end] [data-play] :is(button:focus-visible,[data-play=mode]:focus-within){
+ outline:2px solid var(--daisy-gold);outline-offset:3px
+}
+body[data-end] [data-play] :is(button,[data-play=mode]):hover{filter:brightness(.92)}
+body[data-end] [data-play] button:active{transform:scale(.97)}
+body[data-end] :is(#tools,[data-play=tools]){
+ pointer-events:auto;display:flex;align-items:center;gap:9px;margin:0 0 0 auto
+}
+body[data-end] :is(#tools,[data-play=tools]) [data-play=gear]{width:var(--size);padding:0;flex:none}
+body[data-end] [data-play=gear] svg{display:block;width:22px;height:22px}
+body[data-end] :is(#hud[data-play],[data-play=footer]) [data-play=welcome] h1{
+ margin:0;padding:0;background:none;text-shadow:inherit;font:400 clamp(54px,6vw,104px)/1 var(--title);letter-spacing:-.045em;color:inherit
+}
+body[data-end] :is(#hud[data-play],[data-play=footer]) [data-play=welcome] p{
+ margin:9px 0 0;font:460 clamp(14px,1.2vw,18px)/1.35 var(--sans);color:inherit;letter-spacing:0
+}
+body[data-end] :is(#hud[data-play],[data-play=footer]) [hidden],body[data-end] #settings [hidden]{display:none!important}
+body[data-end] :is(#meter,[data-play=meter]){margin:0;font-size:13px;pointer-events:auto}
+body[data-end] :is(#meter,[data-play=meter]) strong{display:block;font:470 31px/1.1 var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+body[data-end] :is(#portfolio-shell,#hud) .drive-pad{
+ position:relative;inset:auto!important;display:grid;place-items:center;flex:none;
+ width:var(--diam);height:var(--diam);box-sizing:border-box;cursor:grab;touch-action:none;
+ border:1px solid var(--rim);border-radius:30%;background:#0c2117d9;box-shadow:none;pointer-events:auto;
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
+}
+body[data-end] .drive-pad svg{
+ position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#fffcf0cf;stroke-width:2.1;
+ stroke-linecap:round;stroke-linejoin:round;pointer-events:none
+}
+body[data-end] :is(#portfolio-shell,#hud) .drive-pad .drive-thumb{
+ position:static;display:block;width:36%;height:auto;aspect-ratio:1;border:none;
+ border-radius:50%;background:var(--cream);box-shadow:0 2px 6px #04150750;pointer-events:none
+}
+body[data-end] :is(#portfolio-shell,#hud) .drive-pad:is(.held,:active) .drive-thumb{background:var(--daisy-gold)}
+body[data-end] #portfolio-shell #joystick .drive-thumb{width:36%}
+body[data-end=retro] #portfolio-shell .drive-pad{
+ --diam:clamp(68px,18vmin,94px);position:fixed;left:max(24px,env(safe-area-inset-left))!important;
+ bottom:calc(max(24px,env(safe-area-inset-bottom)) + 78px)!important;
+ border:3px solid #16301a;border-radius:0;background:#0b2115ef;box-shadow:4px 4px #16301a
+}
+body[data-end=retro] #portfolio-shell .drive-pad .drive-thumb{border-radius:0;background:#fffbe8}
+body[data-end=retro] #portfolio-shell .drive-pad.held .drive-thumb{background:#ffd740}
+body[data-end=retro] #portfolio-shell .garden-toolbar #shared-settings{
+ padding:0;width:54px;min-width:0;display:grid;place-items:center
+}
+@media(max-width:700px){
+ body[data-end] :is(#top[data-play],#hud[data-play],[data-play=header],[data-play=footer]){--size:46px;--diam:clamp(80px,23vw,106px);--space:16px;--label:14px}
+ body[data-end] :is(#top[data-play],[data-play=header]){--label:13px;--size:44px;gap:7px}
+ body[data-end] :is(#top[data-play],[data-play=header]) [data-play=name]{font-size:clamp(15px,4.5vw,18px)}
+ body[data-end] :is(#name,[data-play=name]) :is(small,span){font-size:8px;letter-spacing:.12em}
+ body[data-end] :is(#top[data-play],[data-play=header]) :is([data-play=work],[data-play=mode]){padding-inline:12px;gap:5px}
+ body[data-end=retro] #portfolio-shell .drive-pad{left:max(12px,env(safe-area-inset-left))!important;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 65px)!important}
+ body[data-end=retro] #portfolio-shell .garden-toolbar #shared-settings{width:48px}
+}
+@media(max-width:700px) and (min-height:511px),(max-width:580px){
+ body[data-end] :is(#hud[data-play],[data-play=footer]){align-items:flex-end}
+ body[data-end] :is(#hud[data-play],[data-play=footer]) :is([data-play=welcome],[data-play=meter]){
+  position:absolute;bottom:calc(var(--size) + 12px);left:calc(var(--diam) + var(--space));right:0
+ }
+ body[data-end] :is(#hud[data-play],[data-play=footer]) [data-play=welcome] h1{font-size:clamp(36px,10.8vw,58px)}
+ body[data-end] :is(#hud[data-play],[data-play=footer]) [data-play=welcome] p{margin-top:4px;font-size:clamp(12px,3.6vw,15px)}
+ body[data-end] :is(#meter,[data-play=meter]) strong{font-size:22px}
+ body[data-end] :is(#hud[data-play],[data-play=footer]) [data-play=tools]{width:calc(100% - var(--diam) - var(--space));gap:8px}
+ body[data-end] :is(#tools,[data-play=tools]) [data-play=skip]{flex:1;padding-inline:6px}
+}
+@media(max-width:384px){
+ body[data-end] :is(#top[data-play],[data-play=header]){--edge:12px;gap:5px;--label:12px}
+ body[data-end] :is(#top[data-play],[data-play=header]) :is([data-play=work],[data-play=mode]){padding-inline:8px;gap:3px}
+ body[data-end] :is(#name,[data-play=name]) :is(small,span){letter-spacing:.07em;font-size:7px}
+ body[data-end] :is(#hud[data-play],[data-play=footer]){--diam:74px;--space:11px;--edge:15px}
+}
+@media(max-height:510px){
+ body[data-end] :is(#top[data-play],[data-play=header]){top:calc(env(safe-area-inset-top) + 10px)}
+ body[data-end] :is(#hud[data-play],[data-play=footer]){--diam:76px;bottom:calc(env(safe-area-inset-bottom) + 14px)}
+ body[data-end] :is(#hud[data-play],[data-play=footer]) [data-play=welcome] h1{font-size:34px}
+ body[data-end] :is(#hud[data-play],[data-play=footer]) [data-play=welcome] p{margin-top:4px;font-size:13px}
+}
+body[data-end=photoreal] #hud #stick{pointer-events:none}
+body[data-end=photoreal] #hud #tools,body[data-end=photoreal] #hud #meter{margin-bottom:0;align-self:center}
+body[data-end=photoreal] #hud #tools #mow-all{padding-inline:20px;height:var(--size);min-height:var(--size);width:auto}
+body[data-end=photoreal] #top #work{padding-inline:20px}
+body[data-end] .lawn-poster{
+ position:fixed;inset:0;z-index:12;pointer-events:none;background:url(june.webp) center/cover;
+ transition:opacity .25s
+}
+body[data-end]:is(.portfolio-open,.night,:has([data-play=welcome][hidden])) .lawn-poster{opacity:0}
+@media(orientation:portrait){body[data-end] .lawn-poster{background-image:url(june-tall.webp);background-position:50% 70%}}
+@media(prefers-reduced-motion:reduce){body[data-end] .lawn-poster{transition:none}}
+@media(max-width:700px){
+ body[data-end=photoreal] #top #work{padding-inline:12px}
+}
+@media(max-width:384px){body[data-end=photoreal] #top #work{padding-inline:8px}}
+@media(max-width:700px) and (min-height:511px),(max-width:580px){
+ body[data-end=photoreal] #hud #tools{align-self:flex-end}
+ body[data-end=photoreal] #hud #tools #mow-all{padding-inline:6px}
+}
+body[data-end="3d"] .lawn-poster{background-image:url(september.webp);background-position:50% 75%}
+@media(orientation:portrait){
+ body[data-end="3d"] .lawn-poster{background-image:url(september-tall.webp);background-position:50% 95%}
+}
+@media(min-width:560px) and (max-height:520px){
+ body[data-end=photoreal] #settings .modal-body p{grid-row:1/2;line-height:1.28;font-size:14px;margin:0 8px 4px 0}
+ body[data-end=photoreal] #settings .modal-body label:nth-of-type(-n+2){grid-column:1/4;margin:0 8px 0 0}
+ body[data-end=photoreal] #settings .modal-body label:nth-of-type(3){grid-row:1;border:0}
+ body[data-end=photoreal] #settings .modal-body label:nth-of-type(4){grid-row:2}
+ body[data-end=photoreal] #settings .modal-body label:nth-of-type(5){grid-row:3}
+ body[data-end=photoreal] #settings .modal-body #resume,body[data-end=photoreal] #settings .modal-body button{grid-row:4}
+}
+@media(max-width:700px){
+ body[data-end="3d"] #portfolio-shell #joystick .drive-thumb{scale:.74;width:48%}
+}
+@media(min-width:701px){
+ body[data-end] [data-play=tools] [data-play=skip],body[data-end=photoreal] #hud #tools #mow-all{min-width:124px}
+}
+@media(orientation:portrait){
+ body[data-end="3d"] .lawn-poster{
+  --lift:clamp(0px,calc(185px - 18dvh),96px);
+  background-color:#102019;background-repeat:no-repeat;
+  background-position:50% calc(100% - var(--lift))
+ }
+ body[data-end="3d"] .lawn-poster::after{
+  content:"";position:absolute;inset:auto 0 0;height:calc(90px + var(--lift));
+  background:linear-gradient(transparent,#102019 90px)
+ }
 }
