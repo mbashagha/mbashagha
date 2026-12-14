@@ -33,7 +33,7 @@ function mount() {
   const css = doc.createElement('link')
   css.rel = 'stylesheet'
   css.dataset.titles = ''
-  css.href = new URL('titles.css?v=6',import.meta.url).href
+  css.href = new URL('titles.css?v=7',import.meta.url).href
   css.onload = () => {
     const root = doc.createElement('main')
     root.id = 'folio'
@@ -324,11 +324,6 @@ function installControls(doc, edition, mode) {
     cursorSteering(win, pad, thumb)
     $('.instructions p').textContent = 'Drag the joystick, move your cursor or swipe across the lawn to mow.'
   }
-  if (pixel) {
-    $('#toast .intro-help').textContent = 'Drag the joystick or swipe to mow.'
-    shell.append(pad)
-    return
-  }
   const head = latest ? $('#top') : doc.createElement('div')
   const hud = latest ? $('#hud') : doc.createElement('div')
   const bar = latest ? $('#tools') : $('.garden-toolbar')
@@ -338,6 +333,7 @@ function installControls(doc, edition, mode) {
   const name = latest ? $('#name') : $('.site-name')
   const picker = doc.createElement('label')
   picker.innerHTML = modeContents
+  if (pixel) picker.querySelector('svg').replaceWith($('.mode-picker svg').cloneNode(true))
   picker.firstChild.textContent = mode.selectedOptions[0].textContent
   picker.append(mode)
   mode.setAttribute('aria-label','Garden edition')
@@ -349,7 +345,7 @@ function installControls(doc, edition, mode) {
     $('#modes').remove()
     $('#settings p').textContent = 'Steer with the joystick, WASD or arrow keys. Mow 90% or choose Skip mo’ing to see my work.'
   } else {
-    {
+    if (!pixel) {
       const poster = doc.createElement('div')
       poster.className = 'lawn-poster'
       poster.setAttribute('aria-hidden','true')
@@ -368,15 +364,28 @@ function installControls(doc, edition, mode) {
     welcome.lastChild.textContent = edition === '3d'
       ? (touch ? 'Drag to steer or tap the grass' : 'Click the grass or use the arrow keys')
       : (touch ? 'Drag to steer or swipe the grass' : 'Drag to steer or move your cursor')
+    if (pixel && touch) welcome.lastChild.textContent = 'Drag or swipe to mow'
+    if (pixel) {
+      // A resize can add rows behind the automatic sweep. Complete an active
+      // skip when the game rebuilds its grid, leaving manual runs untouched.
+      new MutationObserver(() => {
+        if (skip.disabled) win.LAWN.finish()
+      }).observe($('#grass'),{attributes:true,attributeFilter:['width','height']})
+    }
     const amount = $('#shared-progress')
     meter.replaceChildren(amount, 'Lawn mown')
     let started = false
     const update = () => {
+      // The old HUD counts tiles remaining near the end. Keep showing a percentage.
+      if (pixel && win.LAWN) {
+        const percent = Math.floor(win.LAWN.progress()*100)+'%'
+        if (amount.textContent !== percent) amount.textContent = percent
+      }
       const moved = started || parseFloat(amount.textContent) > 0 || (edition === '3d' && $('#intro').hidden)
       welcome.hidden = moved
       meter.hidden = !moved
     }
-    if (edition === 'ultra') {
+    if (edition === 'ultra' || pixel) {
       const begin = e => {
         if (win.MO_PORTFOLIO.isOpen() || e.target.closest?.('#portfolio-shell')) return
         started = true

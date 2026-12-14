@@ -332,8 +332,8 @@ body[data-end]:not([data-end=retro]) :is(#tools button,#settings button,button.d
  body[data-end=photoreal] #settings .modal-body #restart:has(+[hidden]){grid-column:span 3}
 }
 
-/* One game overlay for June, September and December. */
-body[data-end]:not([data-end=retro]) :is(.site-header,#toast,#intro){display:none!important}
+/* Shared layout for all editions. */
+body[data-end] :is(.site-header,#toast,#intro){display:none!important}
 body[data-end]:not([data-end=retro]) #portfolio-shell:before{
  content:"";position:fixed;inset:0;pointer-events:none;
  background:linear-gradient(#06120bc4,transparent 21%,transparent 60%,#061208db)
@@ -375,12 +375,12 @@ body[data-end] [data-play] :is([data-play=mode],[data-play=gear],[data-play=skip
 }
 body[data-end]:not([data-end=retro]) #folio .credits :is(button,a){width:100%;padding-inline:8px}
 body[data-end]:not([data-end=retro]) #folio :is(.rail .picker,.credits a),
-body[data-end] [data-play] :is([data-play=mode],[data-play=gear]){
+body[data-end]:not([data-end=retro]) [data-play] :is([data-play=mode],[data-play=gear]){
  background:#0b1c13e0!important;color:var(--cream)!important;border-color:var(--rim)!important;
  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
 }
 body[data-end]:not([data-end=retro]) #folio .picker svg,
-body[data-end] [data-play] [data-play=mode] svg{
+body[data-end]:not([data-end=retro]) [data-play] [data-play=mode] svg{
  display:block;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round
 }
 body[data-end] :is(#modes,[data-play=mode]) :is(#mode-select,#mode){
@@ -424,16 +424,6 @@ body[data-end] :is(#portfolio-shell,#hud) .drive-pad .drive-thumb{
 }
 body[data-end] :is(#portfolio-shell,#hud) .drive-pad:is(.held,:active) .drive-thumb{background:var(--daisy-gold)}
 body[data-end] #portfolio-shell #joystick .drive-thumb{width:36%}
-body[data-end=retro] #portfolio-shell .drive-pad{
- --diam:clamp(68px,18vmin,94px);position:fixed;left:max(24px,env(safe-area-inset-left))!important;
- bottom:calc(max(24px,env(safe-area-inset-bottom)) + 78px)!important;
- border:3px solid #16301a;border-radius:0;background:#0b2115ef;box-shadow:4px 4px #16301a
-}
-body[data-end=retro] #portfolio-shell .drive-pad .drive-thumb{border-radius:0;background:#fffbe8}
-body[data-end=retro] #portfolio-shell .drive-pad.held .drive-thumb{background:#ffd740}
-body[data-end=retro] #portfolio-shell .garden-toolbar #shared-settings{
- padding:0;width:54px;min-width:0;display:grid;place-items:center
-}
 @media(max-width:700px){
  body[data-end] :is(#top[data-play],#hud[data-play],[data-play=header],[data-play=footer]){--size:46px;--diam:clamp(80px,23vw,106px);--space:16px;--label:14px}
  body[data-end]:not([data-end=retro]) #folio .credits{--size:46px;--label:14px}
@@ -443,8 +433,6 @@ body[data-end=retro] #portfolio-shell .garden-toolbar #shared-settings{
  body[data-end] :is(#name,[data-play=name]) :is(small,span){font-size:8px;letter-spacing:.12em}
  body[data-end]:not([data-end=retro]) #folio .rail :is(.picker,.return),
  body[data-end] :is(#top[data-play],[data-play=header]) [data-play=mode]{padding-inline:12px;gap:5px}
- body[data-end=retro] #portfolio-shell .drive-pad{left:max(12px,env(safe-area-inset-left))!important;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 65px)!important}
- body[data-end=retro] #portfolio-shell .garden-toolbar #shared-settings{width:48px}
 }
 @media(max-width:700px) and (min-height:511px),(max-width:580px){
  body[data-end] :is(#hud[data-play],[data-play=footer]){align-items:flex-end}
@@ -513,4 +501,66 @@ body[data-end="3d"] .lawn-poster{background-image:url(september.webp);background
   content:"";position:absolute;inset:auto 0 0;height:calc(90px + var(--lift));
   background:linear-gradient(transparent,#102019 90px)
  }
+}
+
+/* Pixel materials on the same header, steering pad and progress slot as Ultra. */
+body[data-end=retro] #portfolio-shell{
+ --cream:var(--ui-paper);--pine:var(--ui-ink);--daisy-gold:#ffd740;
+ --sans:var(--ui-font);--title:var(--ui-font);--rim:var(--ui-ink);
+ --pixel-shadow:2px 2px #102516,0 2px #102516,2px 0 #102516;
+}
+body[data-end=retro] #portfolio-shell::before{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(#061a0db3,transparent 19%,transparent 58%,#041f10eb)
+}
+body[data-end=retro] #portfolio-shell [data-play]{
+ text-transform:uppercase;letter-spacing:0;line-height:1.45
+}
+body[data-end=retro] #portfolio-shell [data-play] :is([data-play=name],[data-play=welcome],[data-play=meter]){
+ text-shadow:var(--pixel-shadow);color:var(--cream)
+}
+body[data-end=retro] #portfolio-shell [data-play=header] [data-play=name]{font:400 clamp(10px,2.8vw,15px)/1.4 var(--ui-font)}
+body[data-end=retro] #portfolio-shell [data-play=header] [data-play=name] span{font:400 clamp(7px,2vw,9px)/1.35 var(--ui-font);letter-spacing:0}
+body[data-end=retro] #portfolio-shell :is([data-play=mode],[data-play=skip],[data-play=gear]){
+ background:var(--cream);color:var(--pine);border:3px solid var(--pine);border-radius:0;
+ box-shadow:4px 4px var(--pine);letter-spacing:0!important;font:400 10px/1.5 var(--ui-font)!important
+}
+body[data-end=retro] #portfolio-shell [data-play=mode]{padding-inline:12px;gap:8px}
+body[data-end=retro] #portfolio-shell :is([data-play=mode],[data-play=skip],[data-play=gear]):active{
+ transform:translate(3px,3px);box-shadow:none;background:var(--daisy-gold)
+}
+body[data-end=retro] #portfolio-shell [data-play=footer] [data-play=welcome] h1{
+ font:400 clamp(20px,2.5vw,40px)/1.28 var(--ui-font);letter-spacing:0;text-shadow:var(--pixel-shadow)
+}
+body[data-end=retro] #portfolio-shell [data-play=footer] [data-play=welcome] p{
+ font:400 clamp(10px,1vw,14px)/1.65 var(--ui-font);letter-spacing:0;margin:10px 0 0;text-wrap:balance
+}
+body[data-end=retro] #portfolio-shell [data-play=meter]{font:400 10px/1.5 var(--ui-font);pointer-events:none}
+body[data-end=retro] #shared-progress{font:400 23px/1.25 var(--ui-font);letter-spacing:0;color:var(--daisy-gold);margin-bottom:6px}
+body[data-end=retro] #portfolio-shell .drive-pad{
+ border:3px solid var(--pine);border-radius:0;background:#0b2115ef;box-shadow:4px 4px var(--pine);
+ backdrop-filter:none;-webkit-backdrop-filter:none
+}
+body[data-end=retro] #portfolio-shell .drive-pad .drive-thumb{border-radius:0;background:var(--cream)}
+body[data-end=retro] #portfolio-shell .drive-pad.held .drive-thumb{background:var(--daisy-gold)}
+/* The existing game sprite marks the starting point until the first input. */
+body[data-end=retro]:has([data-play=welcome]:not([hidden])) #mower{
+ opacity:1;transform:translate3d(50vw,55dvh,0)
+}
+body[data-end=retro]:has([data-play=welcome]:not([hidden])) #mower .sprite{
+ width:clamp(112px,36vmin,208px);height:auto;filter:drop-shadow(0 5px #10251588)
+}
+@media(max-width:700px){
+ body[data-end=retro] #portfolio-shell [data-play=mode]{padding-inline:10px;font-size:9px!important}
+ body[data-end=retro] #portfolio-shell [data-play=skip]{font-size:clamp(9px,2.55vw,11px)!important}
+ body[data-end=retro] #shared-progress{font-size:18px;margin-bottom:4px}
+ body[data-end=retro] #portfolio-shell [data-play=meter]{font-size:9px}
+}
+@media(max-width:700px) and (min-height:511px),(max-width:580px){
+ body[data-end=retro] #portfolio-shell [data-play=footer] [data-play=welcome] h1{font-size:clamp(15px,4.6vw,24px)}
+ body[data-end=retro] #portfolio-shell [data-play=footer] [data-play=welcome] p{font-size:clamp(9px,2.4vw,11px);margin-top:7px}
+}
+@media(max-height:510px) and (min-width:581px){
+ body[data-end=retro] #portfolio-shell [data-play=footer] [data-play=welcome] h1{font-size:17px}
+ body[data-end=retro] #portfolio-shell [data-play=footer] [data-play=welcome] p{font-size:9px;max-width:27em;margin-top:5px}
 }
