@@ -394,8 +394,9 @@ body[data-end] [data-play] :is(button,[data-play=mode]):hover{filter:brightness(
 body[data-end]:not([data-end=retro]) #folio .rail .return:active,
 body[data-end] [data-play] button:active{transform:scale(.97)}
 body[data-end] :is(#tools,[data-play=tools]){
- pointer-events:auto;display:flex;align-items:center;gap:9px;margin:0 0 0 auto
+ pointer-events:none;display:flex;align-items:center;gap:9px;margin:0 0 0 auto
 }
+body[data-end] :is(#tools,[data-play=tools]) [data-play=skip]{flex:none}
 body[data-end] :is(#tools,[data-play=tools]) [data-play=gear]{width:var(--size);padding:0;flex:none}
 body[data-end] [data-play=gear] svg{display:block;width:22px;height:22px}
 body[data-end] [data-play=welcome]{
@@ -444,7 +445,10 @@ body[data-end] #portfolio-shell #joystick .drive-thumb{width:36%}
  body[data-end] [data-play=welcome]{--heading-size:clamp(36px,10.8vw,58px);--hint-size:clamp(12px,3.6vw,15px);--hint-gap:4px}
  body[data-end] :is(#meter,[data-play=meter]) strong{font-size:22px}
  body[data-end] :is(#hud[data-play],[data-play=footer]) [data-play=tools]{width:calc(100% - var(--diam) - var(--space));gap:8px}
- body[data-end] :is(#tools,[data-play=tools]) [data-play=skip]{flex:1;padding-inline:6px}
+ /* Keep settings on the outside, with the skip action under the hint. */
+ body[data-end] :is(#tools,[data-play=tools]) [data-play=gear]{margin-left:auto}
+ /* Align the paper edge with the copy, allowing for the dark pixel outline. */
+ body[data-end=retro] #portfolio-shell [data-play=skip]{margin-left:-3px}
 }
 @media(max-width:384px){
  body[data-end]:not([data-end=retro]) #folio .rail,
@@ -471,7 +475,6 @@ body[data-end]:is(.portfolio-open,.night,:has([data-play=welcome][hidden])) .law
 @media(prefers-reduced-motion:reduce){body[data-end] .lawn-poster{transition:none}}
 @media(max-width:700px) and (min-height:511px),(max-width:580px){
  body[data-end=photoreal] #hud #tools{align-self:flex-end}
- body[data-end=photoreal] #hud #tools #mow-all{padding-inline:6px}
 }
 body[data-end="3d"] .lawn-poster{background-image:url(september.webp);background-position:50% 75%}
 @media(orientation:portrait){
@@ -487,9 +490,6 @@ body[data-end="3d"] .lawn-poster{background-image:url(september.webp);background
 }
 @media(max-width:700px){
  body[data-end="3d"] #portfolio-shell #joystick .drive-thumb{scale:.74;width:48%}
-}
-@media(min-width:701px){
- body[data-end] [data-play=tools] [data-play=skip],body[data-end=photoreal] #hud #tools #mow-all{min-width:124px}
 }
 @media(orientation:portrait){
  body[data-end="3d"] .lawn-poster{
@@ -526,6 +526,7 @@ body[data-end=retro] #portfolio-shell :is([data-play=mode],[data-play=skip],[dat
  box-shadow:4px 4px var(--pine);letter-spacing:0!important;font:400 10px/1.5 var(--ui-font)!important
 }
 body[data-end=retro] #portfolio-shell [data-play=mode]{padding-inline:12px;gap:8px}
+body[data-end=retro] #portfolio-shell [data-play=skip]{padding-inline:14px}
 body[data-end=retro] #portfolio-shell :is([data-play=mode],[data-play=skip],[data-play=gear]):active{
  transform:translate(3px,3px);box-shadow:none;background:var(--daisy-gold)
 }
