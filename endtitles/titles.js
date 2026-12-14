@@ -30,10 +30,11 @@ function mount() {
   const edition = current.pathname === '/simulator.html' ? '3d' :
     current.pathname === '/classic.html' ? (doc.body.classList.contains('ultra') ? 'ultra' : 'retro') : 'photoreal'
   const retro = edition === 'retro'
+  if (retro) $('#toast').hidden = true
   const css = doc.createElement('link')
   css.rel = 'stylesheet'
   css.dataset.titles = ''
-  css.href = new URL('titles.css?v=7',import.meta.url).href
+  css.href = new URL('titles.css?v=8',import.meta.url).href
   css.onload = () => {
     const root = doc.createElement('main')
     root.id = 'folio'
@@ -172,7 +173,7 @@ function mount() {
   return true
 }
 frame.addEventListener('load',mount)
-if (source.searchParams.get('view')==='portfolio') frame.style.opacity = '0'
+if (gfx==='retro' || source.searchParams.get('view')==='portfolio') frame.style.opacity = '0'
 frame.src = source.href
 document.body.append(frame)
 // Start applying the style before the film and game assets finish loading.
@@ -364,7 +365,6 @@ function installControls(doc, edition, mode) {
     welcome.lastChild.textContent = edition === '3d'
       ? (touch ? 'Drag to steer or tap the grass' : 'Click the grass or use the arrow keys')
       : (touch ? 'Drag to steer or swipe the grass' : 'Drag to steer or move your cursor')
-    if (pixel && touch) welcome.lastChild.textContent = 'Drag or swipe to mow'
     if (pixel) {
       // A resize can add rows behind the automatic sweep. Complete an active
       // skip when the game rebuilds its grid, leaving manual runs untouched.
