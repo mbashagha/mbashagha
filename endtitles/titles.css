@@ -252,7 +252,7 @@ body[data-end]:not([data-end=retro]) #garden-settings .setting-row button{
 body[data-end]:not([data-end=retro]) #garden-settings .instructions{color:var(--faint);padding:20px var(--pad);margin:0}
 body[data-end]:not([data-end=retro]) #garden-settings .instructions p{color:var(--faint);line-height:1.4}
 body[data-end=photoreal] .scrim{background:linear-gradient(#06120bc4,transparent 21%,transparent 60%,#061208db)}
-body[data-end]:not([data-end=retro]) :is(#top #work,#tools #mow-all,#portfolio-shell #shared-mow,#skip-intro){
+body[data-end]:not([data-end=retro]) :is(#tools #mow-all,#portfolio-shell #shared-mow,#skip-intro){
  background:var(--cream)!important;color:var(--pine)!important;border:1px solid var(--cream)!important;
  font-weight:550;box-shadow:none!important;border-radius:50px!important;
  letter-spacing:-.015em;backdrop-filter:none!important;-webkit-backdrop-filter:none!important
@@ -261,7 +261,6 @@ body[data-end]:not([data-end=retro]) :is(#top #modes,#meter #start-over,#portfol
  background:#0b1c13cf!important;color:var(--cream)!important;border:1px solid var(--rim)!important;
  border-radius:50px!important;box-shadow:none!important;letter-spacing:-.012em
 }
-body[data-end=photoreal] #top #work svg{display:none}
 body[data-end=photoreal] #intro-audio{width:60px}
 @media(max-width:365px){
  body[data-end]:not([data-end=retro]) :is(#settings,#garden-settings,#career-dialog){--pad:16px}
@@ -302,8 +301,8 @@ body:is([data-end=ultra],[data-end="3d"]) #garden-settings .instructions p{font-
 body:is([data-end=ultra],[data-end="3d"]) #garden-settings .instructions h3{color:var(--cream)}
 body[data-end=photoreal] #settings .modal-body button:hover,
 body[data-end]:not([data-end=retro]) #garden-settings .setting-row button:hover{background:#fffbee20!important}
-body[data-end]:not([data-end=retro]) :is(#work,#tools #mow-all,#settings #resume,#folio .credits #workbtn,button.dismiss):hover{filter:brightness(.93)}
-body[data-end]:not([data-end=retro]) :is(#work,#tools button,#settings button,button.dismiss):active{transform:translateY(1px);filter:brightness(.87)}
+body[data-end]:not([data-end=retro]) :is(#tools #mow-all,#settings #resume,#folio .credits #workbtn,button.dismiss):hover{filter:brightness(.93)}
+body[data-end]:not([data-end=retro]) :is(#tools button,#settings button,button.dismiss):active{transform:translateY(1px);filter:brightness(.87)}
 @media(max-width:480px){
  body[data-end=photoreal] #hud #meter{left:calc(var(--diam) + 16px);right:0;width:auto;gap:7px}
  body[data-end=photoreal] #hud #meter #start-over{margin-left:auto}
@@ -358,7 +357,7 @@ body[data-end] :is(#top[data-play],[data-play=header]) [data-play=name]{
 body[data-end] :is(#name,[data-play=name]) :is(small,span){
  display:block;text-transform:uppercase;font:460 10px/1.05 var(--sans);letter-spacing:.15em;margin-top:6px
 }
-body[data-end] [data-play] :is([data-play=mode],[data-play=work],[data-play=gear],[data-play=skip]){
+body[data-end] [data-play] :is([data-play=mode],[data-play=gear],[data-play=skip]){
  position:relative;box-sizing:border-box;display:inline-flex;justify-content:center;align-items:center;
  font:550 var(--label)/1.1 var(--sans)!important;letter-spacing:-.015em!important;
  width:auto;min-width:0;height:var(--size);min-height:var(--size);gap:7px;padding:0 20px;
@@ -426,7 +425,7 @@ body[data-end=retro] #portfolio-shell .garden-toolbar #shared-settings{
  body[data-end] :is(#top[data-play],[data-play=header]){--label:13px;--size:44px;gap:7px}
  body[data-end] :is(#top[data-play],[data-play=header]) [data-play=name]{font-size:clamp(15px,4.5vw,18px)}
  body[data-end] :is(#name,[data-play=name]) :is(small,span){font-size:8px;letter-spacing:.12em}
- body[data-end] :is(#top[data-play],[data-play=header]) :is([data-play=work],[data-play=mode]){padding-inline:12px;gap:5px}
+ body[data-end] :is(#top[data-play],[data-play=header]) [data-play=mode]{padding-inline:12px;gap:5px}
  body[data-end=retro] #portfolio-shell .drive-pad{left:max(12px,env(safe-area-inset-left))!important;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 65px)!important}
  body[data-end=retro] #portfolio-shell .garden-toolbar #shared-settings{width:48px}
 }
@@ -443,7 +442,7 @@ body[data-end=retro] #portfolio-shell .garden-toolbar #shared-settings{
 }
 @media(max-width:384px){
  body[data-end] :is(#top[data-play],[data-play=header]){--edge:12px;gap:5px;--label:12px}
- body[data-end] :is(#top[data-play],[data-play=header]) :is([data-play=work],[data-play=mode]){padding-inline:8px;gap:3px}
+ body[data-end] :is(#top[data-play],[data-play=header]) [data-play=mode]{padding-inline:8px;gap:3px}
  body[data-end] :is(#name,[data-play=name]) :is(small,span){letter-spacing:.07em;font-size:7px}
  body[data-end] :is(#hud[data-play],[data-play=footer]){--diam:74px;--space:11px;--edge:15px}
 }
@@ -456,7 +455,6 @@ body[data-end=retro] #portfolio-shell .garden-toolbar #shared-settings{
 body[data-end=photoreal] #hud #stick{pointer-events:none}
 body[data-end=photoreal] #hud #tools,body[data-end=photoreal] #hud #meter{margin-bottom:0;align-self:center}
 body[data-end=photoreal] #hud #tools #mow-all{padding-inline:20px;height:var(--size);min-height:var(--size);width:auto}
-body[data-end=photoreal] #top #work{padding-inline:20px}
 body[data-end] .lawn-poster{
  position:fixed;inset:0;z-index:12;pointer-events:none;background:url(june.webp) center/cover;
  transition:opacity .25s
@@ -464,10 +462,6 @@ body[data-end] .lawn-poster{
 body[data-end]:is(.portfolio-open,.night,:has([data-play=welcome][hidden])) .lawn-poster{opacity:0}
 @media(orientation:portrait){body[data-end] .lawn-poster{background-image:url(june-tall.webp);background-position:50% 70%}}
 @media(prefers-reduced-motion:reduce){body[data-end] .lawn-poster{transition:none}}
-@media(max-width:700px){
- body[data-end=photoreal] #top #work{padding-inline:12px}
-}
-@media(max-width:384px){body[data-end=photoreal] #top #work{padding-inline:8px}}
 @media(max-width:700px) and (min-height:511px),(max-width:580px){
  body[data-end=photoreal] #hud #tools{align-self:flex-end}
  body[data-end=photoreal] #hud #tools #mow-all{padding-inline:6px}

@@ -31,7 +31,7 @@ function mount() {
   const css = doc.createElement('link')
   css.rel = 'stylesheet'
   css.dataset.titles = ''
-  css.href = new URL('titles.css?v=4',import.meta.url).href
+  css.href = new URL('titles.css?v=5',import.meta.url).href
   css.onload = () => {
     const root = doc.createElement('main')
     root.id = 'folio'
@@ -334,13 +334,16 @@ function installControls(doc, edition, mode) {
   const welcome = latest ? $('#welcome') : doc.createElement('div')
   const meter = latest ? $('#meter') : $('.garden-progress')
   const name = latest ? $('#name') : $('.site-name')
-  const work = latest ? $('#work') : doc.createElement('button')
   const picker = doc.createElement('label')
   picker.innerHTML = '<span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>'
   picker.firstChild.textContent = mode.selectedOptions[0].textContent
   picker.append(mode)
   mode.setAttribute('aria-label','Garden edition')
   if (latest) {
+    // December still uses this action for Back to lawn, Mow again and Escape.
+    const returnAction = $('#work')
+    returnAction.hidden = true
+    doc.body.append(returnAction)
     $('#modes').remove()
     $('#settings p').textContent = 'Steer with the joystick, WASD or arrow keys. Mow 90% or choose Skip mo’ing to see my work.'
   } else {
@@ -358,8 +361,6 @@ function installControls(doc, edition, mode) {
       }
     }
     name.onclick = e => { e.preventDefault(); win.MO_PORTFOLIO.show() }
-    work.textContent = 'View work'
-    work.onclick = () => win.MO_PORTFOLIO.show()
     welcome.innerHTML = '<h1>Mo the lawn!</h1><p></p>'
     const touch = win.matchMedia('(pointer:coarse)').matches
     welcome.lastChild.textContent = edition === '3d'
@@ -394,9 +395,9 @@ function installControls(doc, edition, mode) {
     shell.append(head,hud)
   }
   skip.textContent = 'Skip mo’ing'
-  for (const [element,part] of [[head,'header'],[name,'name'],[picker,'mode'],[work,'work'],[hud,'footer'],
+  for (const [element,part] of [[head,'header'],[name,'name'],[picker,'mode'],[hud,'footer'],
     [welcome,'welcome'],[meter,'meter'],[bar,'tools'],[skip,'skip'],[gear,'gear']]) element.dataset.play = part
-  head.replaceChildren(name,picker,work)
+  head.replaceChildren(name,picker)
   hud.replaceChildren(pad,welcome,meter,bar)
 }
 
