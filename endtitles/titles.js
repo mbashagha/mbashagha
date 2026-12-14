@@ -73,7 +73,7 @@ function installSwitcher(doc, edition, game, titles) {
   for(const button of [game,titles]){
     button.innerHTML = modeContents
     if(edition==='retro')button.querySelector('svg').replaceWith(doc.querySelector('.mode-picker svg').cloneNode(true))
-    button.firstChild.textContent = edition==='retro'?'8-bit':'HD'
+    button.firstChild.textContent = labels[edition]
     button.setAttribute('aria-label','Switch game, current game '+labels[edition])
     button.setAttribute('aria-haspopup','dialog')
     button.setAttribute('aria-expanded','false')
