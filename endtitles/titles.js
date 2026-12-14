@@ -34,7 +34,7 @@ function mount() {
   const css = doc.createElement('link')
   css.rel = 'stylesheet'
   css.dataset.titles = ''
-  css.href = new URL('titles.css?v=10',import.meta.url).href
+  css.href = new URL('titles.css?v=11',import.meta.url).href
   css.onload = () => {
     const root = doc.createElement('main')
     root.id = 'folio'
@@ -90,7 +90,10 @@ function mount() {
       link.target='_blank'
       link.rel='noopener noreferrer'
     }
-    if (!retro) {
+    if (retro) {
+      // Keep the original button, accessible name and close action.
+      $('#career-close').textContent = 'X'
+    } else {
       const x = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg>'
       const ring = button => {
         button.innerHTML = x

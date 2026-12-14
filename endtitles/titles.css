@@ -503,6 +503,13 @@ body[data-end="3d"] .lawn-poster{background-image:url(september.webp);background
  }
 }
 
+body[data-end=retro] #career-dialog #career-close{
+ display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;
+ font:400 18px/1 var(--ui-font)
+}
+body[data-end=retro] #career-dialog .career-top{gap:12px}
+body[data-end=retro] #career-dialog #worktitle{margin:0;font-size:clamp(14px,4.6vw,18px)}
+
 /* Pixel materials on the same header, steering pad and progress slot as Ultra. */
 body[data-end=retro] #portfolio-shell{
  --cream:var(--ui-paper);--pine:var(--ui-ink);--daisy-gold:#ffd740;
