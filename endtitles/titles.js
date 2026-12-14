@@ -5,8 +5,9 @@ frame.allow = 'autoplay; fullscreen'
 frame.allowFullscreen = true
 const route = new URL(location.href)
 const gfx = route.searchParams.get('gfx')
-const source = new URL(gfx === '3d' ? '/simulator.html' :
-  ['retro','ultra'].includes(gfx) ? '/classic.html' : '/', location.origin)
+// The root now hosts this shell. Load the game directly to avoid nesting it.
+const source = new URL(['3d','simulator','summer','cinema'].includes(gfx) ? '/simulator.html' :
+  ['retro','ultra'].includes(gfx) ? '/classic.html' : '/play/', location.origin)
 source.search = route.search
 source.hash = route.hash
 if (source.hash === '#work') source.searchParams.set('view','portfolio')
