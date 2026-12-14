@@ -1194,7 +1194,7 @@
             #toast { top: 3.6rem; }
         }
     </style>
-<link rel="stylesheet" href="./portfolio-ui.css?v=31"><script defer src="./portfolio-ui.js?v=93"></script>
+<link rel="stylesheet" href="./portfolio-ui.css?v=31"><script defer src="./portfolio-ui.js?v=94"></script>
 </head>
 <body>
     <main class="scene" id="portfolio-scene">
@@ -1342,8 +1342,8 @@
 
     <div id="controls" class="hud">
         <button id="mowall" type="button">Skip mo’ing ⏭</button>
-        <button id="gfxbtn" type="button" aria-label="Toggle graphics mode">Ultra June ‘26</button>
-        <button id="simbtn" type="button" onclick="location.href='./simulator.html'" aria-label="Play Ultra Sept ‘26">Ultra Sept ‘26 ↗</button>
+        <button id="gfxbtn" type="button" aria-label="Toggle graphics mode">HD June ‘26</button>
+        <button id="simbtn" type="button" onclick="location.href='./simulator.html'" aria-label="Play HD Sept ‘26">HD Sept ‘26 ↗</button>
         <button id="modebtn" type="button" aria-label="Toggle day and night">☀️</button>
         <button id="mute" type="button" aria-pressed="false" aria-label="Toggle sound">🔇</button>
     </div>
@@ -1376,7 +1376,7 @@
         </svg>
     </div>
 
-    <div id="ultraload" hidden>Loading Ultra June ‘26<span class="blink">▮</span></div>
+    <div id="ultraload" hidden>Loading HD June ‘26<span class="blink">▮</span></div>
 
     <div id="banner">
         <div class="inner">
@@ -1590,9 +1590,9 @@
         function setGfx(g) {
             gfx = g;
             body.classList.toggle('ultra', g === 'ultra');
-            gfxBtn.textContent = g === 'ultra' ? '8-bit' : 'Ultra June ‘26';
+            gfxBtn.textContent = g === 'ultra' ? '8-bit' : 'HD June ‘26';
             var edition = document.getElementById('edition');
-            if (edition) edition.textContent = g === 'ultra' ? 'Ultra June ‘26 edition' : '8-bit edition';
+            if (edition) edition.textContent = g === 'ultra' ? 'HD June ‘26 edition' : '8-bit edition';
             if (g === 'ultra') {
                 if (ultraCtl) ultraCtl.start();
                 else loadUltra();
