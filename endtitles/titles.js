@@ -34,7 +34,7 @@ function mount() {
   const css = doc.createElement('link')
   css.rel = 'stylesheet'
   css.dataset.titles = ''
-  css.href = new URL('titles.css?v=8',import.meta.url).href
+  css.href = new URL('titles.css?v=9',import.meta.url).href
   css.onload = () => {
     const root = doc.createElement('main')
     root.id = 'folio'
@@ -78,10 +78,11 @@ function mount() {
     const company = $('.portfolio-summary strong')?.textContent.trim()
     find('.role').textContent = role && company ? role[0]+role.slice(1).toLowerCase()+' at '+company :
       $('.portfolio-summary')?.textContent
+    let meadowActive
     if (retro) {
       find('.mast').insertAdjacentHTML('afterbegin','<canvas aria-hidden="true" class="bitmap" width="102" height="39"></canvas>')
       root.insertAdjacentHTML('afterbegin','<canvas aria-hidden="true" class="meadow" width="152" height="266"></canvas>')
-      drawPixels(find,win,name.textContent.trim())
+      meadowActive = drawPixels(find,win,name.textContent.trim())
     }
     find('.mast').prepend(name)
     find('.credits').append(work,...links)
@@ -151,6 +152,7 @@ function mount() {
     scene.after(root)
     function sync() {
       const open = doc.body.classList.contains('portfolio-open')
+      meadowActive?.(open && !dialog.open)
       const addr = new URL(location.href)
       if (edition === 'photoreal') addr.searchParams.delete('gfx')
       else addr.searchParams.set('gfx',edition)
@@ -214,83 +216,257 @@ function drawPixels(find,win,displayName) {
     find('.bitmap').remove()
     find('.mast').classList.add('text-only')
   }
-  function drawLawn(c){
-   let seed=9422
-   function random(n){seed=seed*16807%2147483647;return Math.floor(seed/2147483647*n)}
-   function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
-   function disk(x,y,r,col){for(let j=-r;j<=r;j++){let w=Math.round(Math.sqrt(r*r-j*j));rect(x-w,y+j,2*w+1,1,col)}}
-   rect(0,0,152,175,'#9adaff')
-   for(const [x,y,w] of [[11,25,7],[129,6,5],[140,33,7],[18,92,11],[111,96,8],[57,101,4]]){
-    for(let i=-1;i<=1;i++)disk(x+i*w,y-2,w-Math.abs(i)*3,'#fffef1')
-    rect(x-2*w,y,4*w,5,'#fffef1');rect(x-2*w+3,y+5,4*w-5,2,'#d7f2f9')
-   }
-   for(let x=0;x<152;x++){
-    let y=116+Math.round(7*Math.sin(x/21)+5*Math.sin(x/9))
-    rect(x,y,1,30,'#68b5a3')
-   }
-   for(let x=-6;x<166;x+=5+random(8)){
-    let y=127-random(9)
-    disk(x,y,8,'#237253');disk(x-2,y-3,6,'#55a950');disk(x-3,y-6,3,'#95c958')
-   }
-   rect(0,130,152,136,'#98cf50')
-   for(let i=0;i<2;i++){
-    c.save()
-    if(i){c.translate(152,0);c.scale(-1,1)}
-    rect(8,104,4,36,'#64403a')
-    for(let j=0;j<15;j++){
-     let x=random(24),y=105+random(18)-.55*x
-     disk(x,y,9,'#1a624a');disk(x-2,y-4,9,'#348e4f');disk(x-3,y-7,6,'#69bb4c')
-    }
-    c.restore()
-   }
-   for(let x=0;x<152;x++){
-    let y=134+random(4)
-    rect(x,y,1,4,'#61a844')
-    rect(x,157+random(7),1,56,'#5ba63e')
-    rect(x,182+random(5),1,85,'#28794b')
-    rect(x,234+random(6),1,40,'#135338')
-   }
-   for(let i=0;i<390;i++){
-    let x=random(152),y=142+random(100)
-    rect(x,y,2,1,y<183?'#7ebd46':'#358754')
-   }
-   for(let i=0;i<63;i++){
-    let x=random(152),y=132+random(8)
-    if(x>38&&x<111)continue
-    rect(x,y,1,4,'#275c3e')
-    const p=['#f8eac0','#ff956d','#ffcc49','#f681a6'][i%4]
-    rect(x-1,y,3,1,p);rect(x,y-1,1,3,p)
-   }
-   rect(44,165,64,2,'#368442')
-   const colors={k:'#283030',h:'#492d26',l:'#714532',w:'#fffdf0',g:'#c4d9d0',s:'#c48656',b:'#865132',r:'#ec3f28',a:'#fd9f6e'}
-   function sprite(x,y,rows){rows.forEach((line,j)=>Array.from(line).forEach((v,i)=>{if(colors[v])rect(x+i*2,y+j*2,2,2,colors[v])}))}
-   sprite(44,115,['....hhh....','...hllhh...','..hllhhhh..','..hlhhhss..','..hhhhssks.','..hlhhsss..','..hhhhlhh..','..hhhwsh...','..hwwww....','..gwwwww...','..gwwgwwss.','..gwwgg.sss','..gwwwg...s','..gwwwg....','..wwwww....','..bbbbb....','..blbbl....','..bl.blb...','.bl..bbl...','.bl...bl...','bl....bl...','bl.....bl..','ll.....ll..','wwg....wwg.','wwww...wwww'])
-   sprite(66,139,['kk................','.gk...............','..gk..............','...gk.............','....gk............','.....kk...kkkkk...','......kkkkkkkkkk..','......rrrrrrrrrrr.','......raaaaaaaaara','......kkkrrrrrkkk.','.....kgggkkkkkgggk','.....kgkgk...kgkgk','......kkk.....kkk.'])
+  return animateMeadow(find('.meadow'),win)
+}
+
+// All coordinates are whole pixels in the same 266-row grid as the title art.
+// Only the ground at the mower's depth tracks the full speed of each footstep.
+function animateMeadow(canvas,win) {
+  const doc = win.document
+  const screen = canvas.getContext('2d',{alpha:false})
+  const motion = win.matchMedia('(prefers-reduced-motion: reduce)')
+  const fps = 16
+  const sky = '#9adaff'
+  let width, center, garden, turf, visible = false, timer, lastTime, elapsed = 0
+  function layer(w,h) {
+    const el = doc.createElement('canvas')
+    el.width=w
+    el.height=h
+    return el.getContext('2d')
   }
-  drawLawn(ctx('.meadow'))
-  function resizeLawn(){
-   const scene=find('.meadow'), width=Math.max(152,Math.round(266*win.innerWidth/win.innerHeight))
-   if(scene.width===width)return
-   const ref=document.createElement('canvas');ref.width=152;ref.height=266;drawLawn(ref.getContext('2d'))
-   scene.width=width
-   const c=scene.getContext('2d'), start=Math.floor((width-152)/2)
-   c.imageSmoothingEnabled=false
-   c.drawImage(ref,start,0)
-   // Extend only the scenery, keeping the original, square player pixels in the centre.
-   for(let side=0;side<2;side++){
-    c.save()
-    if(side){c.translate(width,0);c.scale(-1,1)}
-    const margin=side?width-152-start:start
-    for(let x=0;x<margin;x++){
-     const k=(margin-1-x)%84
-     const sample=k<42?k:83-k
-     c.drawImage(ref,side?151-sample:sample,0,1,266,x,0,1,266)
-    }
-    c.restore()
-   }
+  function box(c,x,y,w,h,color) {
+    c.fillStyle=color
+    c.fillRect(Math.round(x),Math.round(y),w,h)
   }
-  resizeLawn()
-  win.addEventListener('resize',resizeLawn)
+  function disk(c,x,y,r,color) {
+    for(let j=-r;j<=r;j++){
+      const n=Math.round(Math.sqrt(r*r-j*j))
+      box(c,x-n,y+j,2*n+1,1,color)
+    }
+  }
+  function rebuild() {
+    width=canvas.width=Math.max(152,Math.round(266*win.innerWidth/win.innerHeight))
+    center=Math.floor(width/2)
+    screen.imageSmoothingEnabled=false
+    garden=layer(width,266)
+    turf=layer(256,28)
+    let seed=9422
+    const random=n=>{seed=seed*16807%2147483647;return Math.floor(seed/2147483647*n)}
+    // Generate a continuous horizon on wide screens. Keep the centre open.
+    for(let x=0;x<width;x++){
+      const a=x-center+76
+      box(garden,x,116+7*Math.sin(a/21)+5*Math.sin(a/9),1,30,'#68b5a3')
+    }
+    for(let x=-6;x<width+8;x+=6+random(7)){
+      const y=126-random(7)
+      disk(garden,x,y,8,'#237253')
+      disk(garden,x-2,y-3,6,'#55a950')
+      disk(garden,x-3,y-7,4,'#95c958')
+    }
+    box(garden,0,130,width,136,'#98cf50')
+    for(const direction of [-1,1]){
+      for(let d=66;d<center+30;d+=54+random(42)){
+        const trunk=center+d*direction
+        box(garden,trunk-2,104,4,36,'#64403a')
+        for(let j=0;j<15;j++){
+          const offset=random(25)
+          const x=trunk+(offset-10)*-direction,y=105+random(18)-.55*offset
+          disk(garden,x,y,9,'#1a624a')
+          disk(garden,x-2,y-4,9,'#348e4f')
+          disk(garden,x-3,y-7,6,'#69bb4c')
+        }
+      }
+    }
+    for(let x=0;x<width;x++){
+      box(garden,x,134+random(4),1,4,'#61a844')
+      box(garden,x,156,1,36,'#5ba63e')
+      box(garden,x,182+random(5),1,85,'#28794b')
+      box(garden,x,234+random(6),1,40,'#135338')
+    }
+    for(let i=0;i<width*2;i++){
+      const x=random(width),y=142+random(100)
+      if(y<156||y>185)box(garden,x,y,2,1,y<156?'#7ebd46':'#358754')
+    }
+    for(let i=0;i<width*.42;i++){
+      const x=random(width),y=132+random(8)
+      if(Math.abs(x-center)<37)continue
+      box(garden,x,y,1,4,'#275c3e')
+      const p=['#f8eac0','#ff956d','#ffcc49','#f681a6'][i%4]
+      box(garden,x-1,y,3,1,p)
+      box(garden,x,y-1,1,3,p)
+    }
+    for(let x=0;x<256;x++){
+      box(turf,x,0,1,2+random(6),'#98cf50')
+      if(random(3)===0)box(turf,x,10+random(15),2,1,'#7ebd46')
+    }
+    paint(motion.matches?0:Math.floor(elapsed*fps))
+  }
+
+  function cloud(x,y,w) {
+    for(let i=-1;i<=1;i++)disk(screen,x+i*w,y-2,w-Math.abs(i)*3,'#fffef1')
+    box(screen,x-2*w,y,4*w,5,'#fffef1')
+    box(screen,x-2*w+3,y+5,4*w-5,2,'#d7f2f9')
+  }
+  function clouds(t) {
+    // Wrap each band entirely offscreen and leave clear sky behind the job title.
+    for(let x=(center-37+Math.floor(t*2.5))%184-184;x<width+25;x+=184){
+      cloud(x,10,7)
+      cloud(x+112,5,5)
+    }
+    for(let x=(center-58+Math.floor(t*1.5))%208-208;x<width+25;x+=208){
+      cloud(x,100,10)
+      cloud(x+39,101,4)
+      cloud(x+94,101,8)
+      cloud(x+161,99,6)
+    }
+  }
+
+  const palette={k:'#283030',h:'#492d26',l:'#714532',w:'#fffdf0',g:'#c4d9d0',s:'#c48656',
+    b:'#865132',r:'#ec3f28',a:'#fd9f6e',m:'#493640',f:'#765052',n:'#ffa49a',d:'#132a30'}
+  function sprite(x,y,rows,unit=2) {
+    rows.forEach((line,j)=>{
+      for(let i=0;i<line.length;i++){
+        const color=palette[line[i]]
+        if(color)box(screen,x+i*unit,y+j*unit,unit,unit,color)
+      }
+    })
+  }
+  const gardener=[
+    '....hhh....','...hllhh...','..hllhhhh..','..hlhhhss..','..hhhhssks.',
+    '..hlhhsss..','..hhhhlhh..','..hhhwsh...','..hwwww....','..gwwwww...',
+    '..gwwgwwss.','..gwwgg.sss','..gwwwg...s','..gwwwg....','..wwwww....','..bbbbb....'
+  ]
+  const mower=[
+    'kk................','.gk...............','..gk..............','...gk.............',
+    '....gk............','.....kk...kkkkk...','......kkkkkkkkkk..','......rrrrrrrrrrr.',
+    '......raaaaaaaaara','......kkkrrrrrkkk.','.....kgggkkkkkgggk','.....kgkgk...kgkgk',
+    '......kkk.....kkk.'
+  ]
+  // Ankle and knee offsets, in two-pixel steps. During the planted half of
+  // each stride the foot travels one screen pixel per tick, exactly like the turf.
+  const stride=[
+    [6,0,3,0],[4,0,3,0],[2,0,2,-1],[0,0,1,-1],[-2,0,0,0],[-4,0,-1,0],
+    [-6,0,-2,0],[-6,-2,0,-1],[-4,-4,3,-2],[0,-4,5,-2],[3,-3,5,-2],[5,-1,4,-1]
+  ]
+  function leg(x,phase,bob,near) {
+    const start=stride[Math.floor(phase/2)]
+    const next=stride[(Math.floor(phase/2)+1)%12]
+    const [ax,ay,kx,ky]=phase%2?start.map((v,i)=>Math.round((v+next[i])/2)):start
+    const ankle=x+ax,knee=x+kx
+    const shade=near?'#74412a':'#603724',lit=near?'#965534':'#79452d'
+    function segment(x0,y0,x1,y1){
+      for(let y=y0;y<=y1;y++){
+        const left=Math.round(x0+(x1-x0)*(y-y0)/(y1-y0))-2
+        box(screen,left,y,4,1,shade)
+        box(screen,left+2,y,2,1,lit)
+      }
+    }
+    segment(x+Math.round(ax/3),145+bob,knee,152+ky)
+    segment(knee,152+ky,ankle,161+ay)
+    const shoe=near?palette.w:palette.g
+    box(screen,ankle-2,161+ay,5,4,shoe)
+    box(screen,ankle+3,163+ay,3,2,shoe)
+  }
+  function mow(frame) {
+    const phase=Math.floor(frame/2)%12
+    const bob=[0,1,0,-1,-1,0][phase%6]
+    const x=center-32
+    box(screen,x-1,165,65,2,'#368442')
+    leg(x+9,(frame+12)%24,bob,false)
+    leg(x+9,frame%24,bob,true)
+    sprite(x,115+bob,gardener)
+    if(frame%83===35)box(screen,x+16,123+bob,2,1,palette.s)
+    // The wheels stay grounded while the shoulders move around the grip.
+    box(screen,x+21,138+bob,3,3,palette.s)
+    sprite(x+22,139,mower)
+    for(const hub of [x+36,x+52]){
+      const angle=frame/5
+      box(screen,hub-1+3*Math.cos(angle),159+3*Math.sin(angle),2,2,'#748982')
+    }
+    for(let i=0;i<4;i++){
+      const a=((frame+i*7)%19)/11
+      if(a<1)box(screen,x+33-10*a,161-(5+i)*4*a*(1-a),2,1,i%2?'#ceeb72':'#438432')
+    }
+  }
+  function swallows(frame){
+    const tick=frame%(fps*24)-fps*2
+    if(tick<0||tick>fps*8)return
+    for(let i=0;i<3;i++){
+      const f=tick-i*9
+      const x=Math.round((width+22)*f/(fps*6))-11
+      const y=Math.round(97+[0,5,-3][i]+4*Math.sin(f*.07+i))
+      const up=[-2,-1,0,1,0,-1,-2,-2][Math.floor((frame+i*4)/2)%8]
+      box(screen,x-1,y,3,1,'#284455')
+      for(const side of [-1,1]){
+        box(screen,x+2*side,y+Math.round(up/2),1,1,'#284455')
+        box(screen,x+3*side-(side<0?1:0),y+up,2,1,'#284455')
+      }
+    }
+  }
+  const mole=[
+    '....mmmm....','..mmffffmm..','.mfmffffmfm.','.mffffffffm.',
+    'mffdwffwdffm','mffddffddffm','mfffwwwwfffm','mmfwwnnwwfmm',
+    '.mmwwwwwwmm.','.mmmmddmmmm.','..mmmmmmmm..'
+  ]
+  function visitor(frame){
+    const age=frame%(fps*20)-fps*9
+    if(age<0||age>=fps*4)return
+    // The mound appears just below the cut strip, clear of the mower and links.
+    const side=width>=266||Math.floor(frame/(fps*20))%2===0?1:-1
+    const x=center+side*Math.min(57,Math.round(width*.30)),y=194
+    const rise=Math.min(1,age/7,(63-age)/7)
+    const height=Math.round(11*Math.max(0,Math.min(1,(age-7)/7,(55-age)/6)))
+    const radius=Math.round(10*rise)
+    box(screen,x-radius,y,radius*2,2,'#155238')
+    box(screen,x-radius+1,y-1,Math.max(0,radius*2-2),2,'#67432b')
+    if(!height)return
+    screen.save()
+    screen.beginPath()
+    screen.rect(x-8,y-15,16,15)
+    screen.clip()
+    const top=y-height+(age>30&&age<34?1:0)
+    sprite(x-6,top,mole,1)
+    if(age===24||age===25||age===42){
+      for(const dx of [-3,1])box(screen,x+dx,top+4,2,1,palette.f)
+    }
+    screen.restore()
+    for(const sign of [-1,1]){
+      box(screen,x+sign*7-2,y-2,4,2,'#956343')
+      if(height>7)box(screen,x+sign*4-1,y-1,3,2,'#eeb298')
+    }
+  }
+  function paint(frame){
+    box(screen,0,0,width,139,sky)
+    clouds(frame/fps)
+    swallows(frame)
+    screen.drawImage(garden.canvas,0,0)
+    for(let x=-(frame%256);x<width;x+=256)screen.drawImage(turf.canvas,x,156)
+    mow(frame)
+    visitor(frame)
+  }
+  function tick(){
+    const now=win.performance.now()
+    elapsed+=Math.min(0.2,(now-lastTime)/1000)
+    lastTime=now
+    paint(Math.floor(elapsed*fps))
+    timer=win.setTimeout(tick,1000/fps)
+  }
+  function refresh(){
+    win.clearTimeout(timer)
+    if(!visible||doc.hidden)return
+    if(motion.matches){paint(0);return}
+    lastTime=win.performance.now()
+    tick()
+  }
+  motion.addEventListener('change',refresh)
+  doc.addEventListener('visibilitychange',refresh)
+  win.addEventListener('resize',rebuild)
+  rebuild()
+  return active=>{
+    if(visible===active)return
+    visible=active
+    refresh()
+  }
 }
 
 // Share the layout while keeping the game's own buttons, shortcuts and state.
