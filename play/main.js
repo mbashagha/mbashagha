@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {loadActor} from './actor.js?v=85';
+import {loadActor} from './actor.js?v=95';
 import {loadMower} from './mower.js';
 import {createTurf} from './turf.js?v=92';
 import {start,step,bounds,deck,confine,clamp} from './drive.js?v=94';
