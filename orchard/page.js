@@ -8,7 +8,8 @@ const strip=create('nav','dates')
 strip.setAttribute('aria-label','Jump to year')
 book.before(strip)
 const job=find('.sk-job'),info=create('button','role-info','i')
-info.setAttribute('aria-label','Current role');info.setAttribute('aria-expanded','false')
+info.setAttribute('aria-label','Current role');info.setAttribute('aria-expanded','true')
+job.setAttribute('data-open','')
 info.onclick=()=>{info.setAttribute('aria-expanded',String(job.toggleAttribute('data-open')))}
 job.before(info)
 book.className='book'
