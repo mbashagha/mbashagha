@@ -1,6 +1,6 @@
 button.edition{touch-action:manipulation;white-space:nowrap}.sh-switch{gap:12px}#cover .sh-switch .edition,.sk-head [data-edition-picker]{--ch:45px;min-height:var(--ch);gap:9px;display:inline-flex;align-items:center;justify-content:center;flex:none;font:570 16px/1 "Shelf Sans",sans-serif;letter-spacing:-.024em;padding:0 16px}#cover button.edition svg,.sk button.edition svg{width:16px;height:16px}button.edition[aria-expanded=true] svg{transform:rotate(180deg)}button.edition .small-game{display:none}#editions{position:fixed;box-sizing:border-box;border:1px solid #ffffff27;padding:6px;margin:0;inset:auto;min-width:min(215px,96vw);max-width:calc(100vw - 20px);width:max-content;background:linear-gradient(175deg,#323233,#222223 65%);color:#f8f8f2;border-radius:23px;box-shadow:0 18px 43px -8px #05050780,0 3px 8px #0004,inset 0 1px 0 #ffffff1c;z-index:9999;overscroll-behavior:contain;overflow:auto;scrollbar-width:thin;isolation:isolate;pointer-events:auto;font:530 16px/1.2 "Shelf Sans",sans-serif;letter-spacing:-.023em;text-align:left;white-space:nowrap}#editions[open]{display:grid;gap:2px;transform-origin:80% 0;animation:dropin .14s cubic-bezier(.2,.8,.24,1)}@keyframes dropin{from{opacity:.3;translate:0 -3px;scale:.972}}#editions::backdrop{background:rgba(6,7,7,.25)}#editions a{font:inherit;letter-spacing:inherit;color:inherit;text-shadow:none;text-decoration:none;box-sizing:border-box;min-height:45px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:10px 14px;border-radius:16px;text-transform:none;cursor:pointer;position:relative;background:transparent;border:0;transition:background .12s;box-shadow:none}#editions a[aria-current]{background-color:#ffffff13}#editions a:hover{background-color:#ffffff20}#editions a:focus-visible{outline:2px solid currentColor;outline-offset:-3px}#editions .chosen{width:16px;height:16px;color:#f1f1de}#editions .pixel-options{border-top:2px solid #817e86;margin:4px 0 0;padding-top:6px}#editions .pixel-options p{font:inherit;font-size:18px;color:#dfd4ad;margin:2px 12px 6px}.sk-head nav{display:flex;align-items:center}.sk .sk-head nav [data-edition-picker]{margin-inline-end:-10px}@media(max-width:820px){#cover .sh-bar{gap:12px}#cover .sh-switch{gap:8px}#cover .sh-switch :is(.edition,.again),.sk .sk-head nav [data-edition-picker]{--ch:44px;font-size:15px;gap:6px;padding-inline:14px}.sk .sk-head nav [data-edition-picker]{margin-inline-end:0}.sk .sk-head nav{gap:9px}}@media(max-width:595px){#cover .sh-switch button.edition>span:first-child,.sk .sk-head button.edition>span:first-child{display:none}#cover .sh-switch button.edition .small-game,.sk .sk-head button.edition .small-game{display:inline}#cover .sh-bar{gap:8px}#cover .sh-logo{font-size:19px;gap:6px}#cover .sh-logo img{width:34px}#cover .sh-switch :is(.edition,.again),.sk .sk-head nav [data-edition-picker]{gap:4px;padding-inline:12px}.sk .sk-head nav a:not([data-garden]){display:none}}@media(max-width:380px){#cover .sh-logo{font-size:16px;gap:4px}#cover .sh-logo img{width:28px}#cover .sh-switch{gap:6px}#cover .sh-switch :is(.edition,.again),.sk .sk-head nav :is([data-garden],[data-edition-picker]){font-size:14px;padding-inline:10px}}@media(max-width:355px){#cover .sh-switch :is(.edition,.again){padding-inline:8px}#cover .sh-logo img{width:24px}}@media(prefers-reduced-motion:reduce){#editions[open]{animation:none}}.sh-logo,.sh-title p,.sh-logo span{word-spacing:.065em}html[data-typography=orchard] body[data-end][data-skin] [data-play=welcome] h1{word-spacing:.096em;letter-spacing:-.054em!important}body[data-end="3d"] #portfolio-shell #joystick .drive-thumb{inset:auto!important;transform-origin:center}body[data-end="3d"] #portfolio-shell #joystick{overflow:visible}@media print{.edition,#editions{display:none!important}}
 
-/* The current games always fit first. Keep the archive open for one-click access. */
+/* The current games always fit first. The archive is a separate disclosure. */
 #editions .game-archive {
  margin:5px 0 0;
  padding:5px 0 0;
@@ -41,3 +41,20 @@ body[data-end=retro][data-june] [data-play=mode] svg{width:13px;height:11px;fill
 body[data-end=retro][data-june] [data-play=mode] span:first-child{display:none}
 body[data-end=retro][data-june] [data-play=mode] .small-game{display:inline}
 @font-face{font-family:Jersey;src:url('/orchard/fonts/jersey-20.woff2') format('woff2');font-display:swap}
+
+#editions details.game-archive{margin-top:4px;padding-top:4px;border-top:1px solid #ffffff30}
+#editions .game-archive summary{
+ display:flex;align-items:center;justify-content:space-between;gap:14px;
+ min-height:44px;padding:0 12px;list-style:none;cursor:pointer;
+ font:inherit;color:inherit;outline-offset:-2px;user-select:none;
+}
+#editions summary::-webkit-details-marker{display:none}
+#editions summary::after{
+ content:"";width:7px;height:7px;margin:0 3px 4px 0;
+ border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)
+}
+#editions details[open] summary::after{transform:rotate(225deg);margin-bottom:-4px}
+#editions details:not([open])>a{display:none}
+#editions summary:active{background:#ffffff16}
+@media(hover:hover){#editions summary:hover{background:#ffffff10}}
+#editions details.game-archive a{padding-left:22px}

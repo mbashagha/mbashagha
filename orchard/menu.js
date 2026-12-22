@@ -14,11 +14,13 @@ export function installMenu(doc,buttons,playing=false){
  const group=(name,markup)=>'<div class="game-archive" role="group" aria-label="'+name+'"><p>'+name+'</p>'+markup+'</div>'
  const rows=entries=>entries.map(([key,label])=>row(key,label,key===choice)).join('')
  const primary=rows(games.slice(0,2))
- const archive=group('Archived games',rows(games.slice(2,5)))
+ const archive='<details class="game-archive"><summary>Archived games</summary>'+rows(games.slice(2,5))+'</details>'
  menu.innerHTML=primary+archive
  doc.body.append(menu)
  let trigger,prevFocus,lock
- const list=[...menu.querySelectorAll('a')]
+ const archiveMenu=menu.querySelector('details')
+ archiveMenu.addEventListener('toggle',place)
+ const links=[...menu.querySelectorAll('a')]
  function place(){
   if(!menu.open)return
   const r=trigger.getBoundingClientRect()
@@ -29,7 +31,8 @@ export function installMenu(doc,buttons,playing=false){
  }
  function open(button){
    trigger=button;prevFocus=doc.activeElement
-   for(const item of list){
+   archiveMenu.open=false
+   for(const item of links){
     item.href=destination(item.dataset.gameChoice,playing,item.dataset.look)
     if(playing)item.target='_parent'
    }
@@ -37,7 +40,7 @@ export function installMenu(doc,buttons,playing=false){
    menu.showModal()
    place()
    menu.scrollTop=0
-   const focus=menu.querySelector('[aria-current]')
+   const focus=menu.querySelector(':scope > a[aria-current]')||archiveMenu.querySelector('summary')
    focus.focus({preventScroll:true})
    if(focus.offsetTop+focus.offsetHeight>menu.clientHeight)focus.scrollIntoView({block:'nearest'})
    lock=doc.documentElement.style.overflow
@@ -76,6 +79,7 @@ export function installMenu(doc,buttons,playing=false){
  win.addEventListener('keydown',e=>{
    if(!menu.open)return
    e.stopImmediatePropagation()
+   const list=[...menu.querySelectorAll('summary,a')].filter(el=>el.getClientRects().length)
    const i=list.indexOf(doc.activeElement)
    const ix={ArrowDown:(i+1)%list.length,ArrowUp:(i+list.length-1)%list.length,Home:0,End:list.length-1}[e.key]
    if(typeof ix==='number'){e.preventDefault();list[ix].focus()}

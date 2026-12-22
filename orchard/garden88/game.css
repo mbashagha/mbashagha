@@ -170,3 +170,20 @@ dialog a:focus-visible,dialog button:not(.key):focus-visible{outline:2px solid #
 }
 @media(max-width:360px){#settings{font-size:19px}.choices button{min-height:40px}#settings p{font-size:18px}.pause-buttons .key{--font:20px;--area:43px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#editions details.game-archive{margin-top:4px;padding-top:4px;border-top:1px solid #ffffff30}
+#editions .game-archive summary{
+ display:flex;align-items:center;justify-content:space-between;gap:14px;
+ min-height:44px;padding:0 12px;list-style:none;cursor:pointer;
+ font:inherit;color:inherit;outline-offset:-2px;user-select:none;
+}
+#editions summary::-webkit-details-marker{display:none}
+#editions summary::after{
+ content:"";width:7px;height:7px;margin:0 3px 4px 0;
+ border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)
+}
+#editions details[open] summary::after{transform:rotate(225deg);margin-bottom:-4px}
+#editions details:not([open])>a{display:none}
+#editions summary:active{background:#ffffff16}
+@media(hover:hover){#editions summary:hover{background:#ffffff10}}
+#editions details.game-archive a{padding-left:22px}
