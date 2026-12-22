@@ -16,9 +16,10 @@ export function navigation(){
 {
  const touch=matchMedia('(pointer:coarse)'),reduce=matchMedia('(prefers-reduced-motion: reduce)')
  let frame=0,lastWheel=-Infinity,intent=0,direction=0,held=false,previous=0,holding=false
+ let free=false,started=0,origin=0
  function cancel(){
    cancelAnimationFrame(frame)
-   frame=0;held=false;intent=0;previous=0
+   frame=0;held=false;intent=0;previous=0;free=false
  }
  function arrive(target,now){
    const from=scrollY,dist=target-from
@@ -38,7 +39,9 @@ export function navigation(){
    for(const row of work.querySelectorAll('.story')){
      const rect=row.getBoundingClientRect()
      const pos=y+rect.top-parseFloat(getComputedStyle(row).scrollMarginTop)
-     stops.push([pos,Math.max(pos,y+rect.bottom-innerHeight)])
+     const bottom=Math.max(pos,y+rect.bottom-innerHeight)
+     if(row.id==='y2026')stops[1][1]=Math.max(start,bottom)
+     else stops.push([pos,bottom])
    }
    const end=document.documentElement.scrollHeight-innerHeight
    stops.push([end,end])
@@ -56,16 +59,32 @@ export function navigation(){
    const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)
    const sign=Math.sign(delta),amount=Math.abs(delta),now=performance.now()
    // Ignore the decaying tail. A reversal or a fresh push can take over.
-   const fresh=(!frame&&now-lastWheel>125)||sign!==direction||
-     (!frame&&amount>=12&&previous<6&&amount>previous*2)
-   if(fresh)cancel()
+   const fresh=sign!==direction||now-lastWheel>105||
+     (!frame&&previous<=4&&amount>=5&&amount>previous*2)
+   if(fresh){
+     if(frame&&sign===direction&&amount<5){e.preventDefault();return}
+     cancel()
+     started=now;origin=scrollY
+   }
    direction=sign;lastWheel=now;previous=amount
-   if(held){e.preventDefault();return}
+   if(free)return
+   // Hand a fast gesture back to the browser, including its momentum tail.
+   // Reimburse only wheel distance already consumed by the partial snap.
+   const limit=Math.max(480,Math.min(760,innerHeight*.75))
+   if(amount>=limit||(now-started<170&&intent+amount>=limit*1.45)){
+     const travelled=sign*(scrollY-origin)
+     const pending=Math.max(0,intent-travelled)
+     cancel()
+     free=true;previous=amount
+     if(pending)scrollBy({top:sign*pending,behavior:'instant'})
+     return
+   }
+   if(held){intent+=amount;e.preventDefault();return}
    const target=destination(sign)
-   if(target===null){intent=0;return}
+   if(target===null){free=true;return}
    e.preventDefault()
    intent+=amount
-   if(intent>=16)arrive(target,now)
+   if(intent>=4)arrive(target,now)
  },{passive:false})
  addEventListener('pointerdown',()=>{cancel();holding=true},{passive:true})
  for(const key of ['pointerup','pointercancel','blur'])addEventListener(key,()=>{holding=false})
@@ -75,10 +94,16 @@ export function navigation(){
 // Let the illustration yield space to longer copy on compact screens.
 if(document.documentElement.dataset.study==='scroll'){
  const measure=new ResizeObserver(entries=>requestAnimationFrame(()=>{
-   for(const {target,contentRect} of entries)
+   const first=document.querySelector('#y2026'),work=document.getElementById('work')
+   if(first&&work){
+     const next=document.querySelector('#y2025')
+     const extra=first.getBoundingClientRect().top-work.getBoundingClientRect().top-parseFloat(getComputedStyle(next).scrollMarginTop)
+     work.style.setProperty('--intro-height',Math.max(0,extra)+'px')
+   }
+   for(const {target,contentRect} of entries)if(target.matches('.facts'))
      target.parentElement.style.setProperty('--copy',Math.ceil(contentRect.height)+'px')
  }))
- const watch=()=>document.querySelectorAll('#work .story .facts').forEach(node=>measure.observe(node))
+ const watch=()=>document.querySelectorAll('#work .story .facts,#work .sk-hero,#work .dates,#work').forEach(node=>measure.observe(node))
  addEventListener('portfolio:open',watch)
  watch()
 }

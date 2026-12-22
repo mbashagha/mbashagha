@@ -70,12 +70,12 @@ function roll(){
  const space=innerHeight-top
  if(!motion.matches){
    // Share one angle change between neighbours, measured from their snap stops.
-   const line=parseFloat(getComputedStyle(rows[0]).scrollMarginTop)
+   const line=parseFloat(getComputedStyle(rows[1]).scrollMarginTop)
    const starts=rows.map(row=>row.getBoundingClientRect().top)
-   const next=starts.findIndex(y=>y>line)
    const intro=work.getBoundingClientRect().top
-   const position=next<0?rows.length-1:next===0?
-     Math.max(-1,(line-starts[0])/Math.max(1,starts[0]-line-intro)):
+   starts[0]=intro+line
+   const next=starts.findIndex(y=>y>line)
+   const position=next<0?rows.length-1:next===0?0:
      next-1+(line-starts[next-1])/(starts[next]-starts[next-1])
    artwork.forEach((button,i)=>{
      const distance=position-i
