@@ -30,12 +30,21 @@ shelf.addEventListener('focusin',e=>{
 {
  const button=document.querySelector('.sh-plinth .turn')
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
- let visible=false,manual=false,last=-1,raf=0
+ let visible=false,manual=false,last=-1,raf=0,due=0
  function update(){
    raf=0
    if(!visible||manual||reduce.matches||document.documentElement.dataset.at==='play')return
-   const frame=Math.min(4,Math.round(Math.max(0,scrollY)*4/(innerHeight*.57)))
+   let frame=Math.min(4,Math.round(Math.max(0,scrollY)*4/(innerHeight*.57)))
    if(frame===last)return
+   // Keep the final few views visible while the garden settles back in.
+   if(frame<last){
+     const now=performance.now()
+     if(!due)due=now+42
+     if(now<due){schedule();return}
+     frame=last-1
+     due=now+74
+     schedule()
+   }else due=0
    last=frame
    turn.preview?.(frame)
  }
@@ -47,7 +56,7 @@ shelf.addEventListener('focusin',e=>{
  })
  new IntersectionObserver(entries=>{
    visible=entries.at(-1).isIntersecting
-   if(!visible){last=-1;manual=false}
+   if(!visible){last=-1;manual=false;due=0}
    else schedule()
  }).observe(button)
  addEventListener('scroll',schedule,{passive:true})

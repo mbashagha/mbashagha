@@ -24,7 +24,7 @@ export function navigation(){
  function arrive(target,now){
    const from=scrollY,dist=target-from
    held=true
-   const duration=Math.min(280,150+Math.abs(dist)*.16)
+   const duration=Math.min(340,180+Math.abs(dist)*.21)
    function move(time){
      const t=reduce.matches?1:Math.min(1,Math.max(0,(time-now)/duration))
      scrollTo({top:from+dist*(t+t*t*(1-t)),behavior:'instant'})

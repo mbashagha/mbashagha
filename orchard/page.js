@@ -64,7 +64,8 @@ strip.onkeydown=e=>{
 }
 // The poster is a three-quarter view. Offset the midpoint to face the reader.
 const front=[-2,-3,-3,-2,-3,-3,-3,-3,-3,-3,-2,-3]
-const frames=new Map(),poses=new Map()
+const frames=new Map(),poses=new Map(),arrivals=new Map()
+let lastPosition=0
 function roll(){
  const top=find('#navbar').getBoundingClientRect().bottom+strip.offsetHeight
  const space=innerHeight-top
@@ -75,18 +76,41 @@ function roll(){
    const intro=work.getBoundingClientRect().top
    starts[0]=intro+line
    const next=starts.findIndex(y=>y>line)
-   const position=next<0?rows.length-1:next===0?0:
+   const position=next<0?rows.length-1:next===0?-Math.min(1,intro/innerHeight):
      next-1+(line-starts[next-1])/(starts[next]-starts[next-1])
+   const now=performance.now(),travel=position-lastPosition
+   lastPosition=position
    artwork.forEach((button,i)=>{
      const distance=position-i
      if(intro>=innerHeight||Math.abs(distance)>1.15){
+       arrivals.delete(i)
        if(manual.delete(i)||frames.has(i)){viewers[i].release();frames.delete(i);poses.delete(i)}
        return
      }
      // Keep both neighbouring views ready. Five of 56 frames per snap.
      const step=Math.round(5*Math.min(1,Math.abs(distance)))
-     const frame=front[i]+Math.sign(distance)*step
-     if(frame===frames.get(i))return
+     let frame=front[i]+Math.sign(distance)*step
+     const previous=frames.get(i)
+     // The departing object tracks the gesture. Give the arriving one time
+     // to finish turning in view, dropping any lag on a new direction.
+     const approaching=Math.abs(distance)<1 && Math.abs(frame-front[i])<Math.abs(previous-front[i])
+     if(frame===previous){
+       if(step===0||step===5)arrivals.delete(i)
+       return
+     }
+     if(!approaching||manual.has(i)||travel*(frame-previous)<0){
+       arrivals.delete(i)
+     }else{
+       const due=arrivals.get(i)??(now+42)
+       if(now<due){
+         arrivals.set(i,due)
+         schedule()
+         return
+       }
+       frame=previous+Math.sign(frame-previous)
+       arrivals.set(i,now+74)
+       schedule()
+     }
      // Scroll from the angle left by a hand turn, without resetting the pose.
      if(manual.has(i)&&!poses.has(i)){
        poses.set(i,viewers[i].position()-(frames.get(i)??frame))
@@ -99,7 +123,7 @@ function roll(){
 }
 motion.addEventListener('change',()=>{
  for(const i of frames.keys())if(!manual.has(i))viewers[i].release()
- frames.clear();schedule()
+ frames.clear();arrivals.clear();schedule()
 })
 new ResizeObserver(()=>requestAnimationFrame(()=>{
  work.style.setProperty('--strip',strip.offsetHeight+'px')
