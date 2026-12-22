@@ -45,11 +45,15 @@ function select(n){
  })
  strip.scrollTo({left:tabs[n].offsetLeft-(strip.clientWidth-tabs[n].offsetWidth)/2,behavior:!motion.matches&&strip.scrollLeft?'smooth':'instant'})
 }
-function go(n){
+function go(n,fromCover=false){
  if(n<0||n>=rows.length)return
  select(n)
  work.style.setProperty('--strip',strip.offsetHeight+'px')
- rows[n].scrollIntoView({block:'start',behavior:'instant'})
+ const dest=rows[n]
+ clearTimeout(landing)
+ landing=0
+ if(fromCover&&!motion.matches)landing=setTimeout(finishLanding,1800)
+ dest.scrollIntoView({block:'start',behavior:landing?'smooth':'instant'})
  dispatchEvent(new CustomEvent('portfolio:year',{detail:rows[n].id}))
 }
 strip.onkeydown=e=>{
@@ -94,9 +98,24 @@ new ResizeObserver(()=>requestAnimationFrame(()=>{
  work.style.setProperty('--strip',strip.offsetHeight+'px')
  schedule()
 })).observe(strip)
+// Keep the selected destination steady while passing intervening years.
+let landing=0
+function finishLanding(){
+ if(!landing)return
+ clearTimeout(landing)
+ landing=0
+ schedule()
+}
+for(const event of ['wheel','pointerdown','touchstart','keydown','portfolio:close'])
+ addEventListener(event,finishLanding,{passive:true})
 function follow(){
  tick=0
  if(root.dataset.at==='play')return
+ if(landing){
+   const row=rows[index]
+   if(Math.abs(row.getBoundingClientRect().top-parseFloat(getComputedStyle(row).scrollMarginTop))>2)return
+   finishLanding()
+ }
  const end=document.documentElement.scrollHeight-innerHeight-scrollY<3
  const marker=roll()
  const line=end?Infinity:marker
@@ -110,7 +129,7 @@ all('#cover [data-curio]').forEach(btn=>{
  btn.removeAttribute('aria-haspopup');btn.removeAttribute('aria-controls')
  const i=+btn.dataset.curio
  btn.setAttribute('aria-label','Go to '+labels[i])
- btn.onclick=()=>{go(i);rows[i].focus({preventScroll:true})}
+ btn.onclick=()=>{rows[i].focus({preventScroll:true});go(i,true)}
 })
 addEventListener('portfolio:channels',e=>go(years.indexOf(e.detail.year||'2023')))
 addEventListener('portfolio:settled',e=>{
