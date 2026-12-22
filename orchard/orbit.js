@@ -33,7 +33,24 @@ export function navigation(){
  const label=()=>game.title=game.textContent.trim()
  new MutationObserver(label).observe(game,{subtree:true,characterData:true,childList:true})
  label()
- const shade=()=>bar.toggleAttribute('data-shaded',scrollY>6||root.dataset.at==='work')
+ const title=document.querySelector('#cover .sh-title h1'),name=bar.querySelector('.bar-name')
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ let opacity
+ function shade(){
+   bar.toggleAttribute('data-shaded',scrollY>6||root.dataset.at==='work')
+   if(root.dataset.at==='play')return
+   const overlap=bar.getBoundingClientRect().bottom-title.getBoundingClientRect().bottom
+   const value=scrollY<=1?0:reduced.matches?Number(overlap>=0):Math.max(0,Math.min(1,(overlap+8)/36))
+   if(value===opacity)return
+   opacity=value
+   name.style.setProperty('--name-opacity',value)
+   name.toggleAttribute('data-visible',value>0)
+ }
+ const sizing=new ResizeObserver(shade)
+ sizing.observe(title)
+ sizing.observe(bar)
+ addEventListener('resize',shade)
+ addEventListener('portfolio:open',shade)
  new MutationObserver(shade).observe(root,{attributes:true,attributeFilter:['data-at']})
  addEventListener('scroll',shade,{passive:true})
  addEventListener('pageshow',shade)
