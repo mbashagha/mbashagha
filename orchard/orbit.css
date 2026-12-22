@@ -349,6 +349,15 @@ html[data-pixel] #contents #cover .sh-plinth .turn .turn-text{
 }
 html[data-pixel] #contents #cover .sh-plinth .turn .turn-text svg{width:19px;height:15px}
 
+/* Balance the portrait title between the controls and the mower handle.
+   The handle sits about half a sprite above the mower's ground anchor. */
+@media screen and (max-aspect-ratio:1/1) and (max-width:790px){
+ html[data-outdoors] #contents #cover .sh-title{
+   top:calc((var(--nav-total) + var(--home-y) - .5 * var(--size)) / 2 - 6px);
+   translate:-50% -50%;
+ }
+}
+
 #sk-panel .turn .mount.has-cast:before{display:none}
 #sk-panel .turn .has-cast :is(img,canvas:not(.cast)){transform:var(--pose);transform-origin:50% 50%}
 #sk-panel .turn .has-cast canvas.cast{z-index:-1;pointer-events:none}
