@@ -90,7 +90,10 @@
    pair(url,next,theme)
    params.set('view',playing?'game':'portfolio')
    if(playing||document.documentElement.dataset.at==='cover')url.hash=''
-   else if(!url.hash)url.hash='work'
+   else{
+     const year=document.querySelector('#work .story[data-current]')
+     url.hash=year&&year.id!=='y2026'?year.id:'work'
+   }
    return url.href
  }
  window.Shelf={choice,games,destination,scene,pair,review,mode,retro,looks,look,vintage,lawn,gameSource,editions,paint,address,current,readMower,studio,finishUrl,gardenSizes:'(max-aspect-ratio:1/1) min(100vw,53vh), min(53vw,80vh)',catalogue:{mower},media:v=>v}

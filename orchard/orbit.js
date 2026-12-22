@@ -179,13 +179,19 @@ export function navigation(){
 
 // Let the illustration yield space to longer copy on compact screens.
 if(document.documentElement.dataset.study==='scroll'){
- const measure=new ResizeObserver(entries=>requestAnimationFrame(()=>{
+ // Resolve the first chapter before deep links scroll to a later year.
+ function measureIntro(){
    const first=document.querySelector('#y2026'),work=document.getElementById('work')
-   if(first&&work){
+   if(first&&work&&first.classList.contains('story')&&work.offsetHeight){
      const next=document.querySelector('#y2025')
      const extra=first.getBoundingClientRect().top-work.getBoundingClientRect().top-parseFloat(getComputedStyle(next).scrollMarginTop)
      work.style.setProperty('--intro-height',Math.max(0,extra)+'px')
    }
+ }
+ addEventListener('portfolio:open',measureIntro)
+ addEventListener('portfolio:settled',measureIntro)
+ const measure=new ResizeObserver(entries=>requestAnimationFrame(()=>{
+   measureIntro()
    for(const {target,contentRect} of entries)if(target.matches('.facts'))
      target.parentElement.style.setProperty('--copy',Math.ceil(contentRect.height)+'px')
  }))

@@ -26,7 +26,8 @@ const artwork=rows.map((r,i)=>{
  strip.append(tab)
  r.prepend(button)
  viewers.push(player(button,years[i]))
- for(const name of ['click','keydown','pointermove'])button.addEventListener(name,()=>{
+ for(const name of ['click','keydown','pointermove'])button.addEventListener(name,e=>{
+   if(name==='keydown'&&!['ArrowLeft','ArrowRight','Home'].includes(e.key))return
    if(name!=='pointermove'||button.hasAttribute('data-drag')){manual.add(i);poses.delete(i)}
  })
  button.addEventListener('pointercancel',()=>{
@@ -40,6 +41,7 @@ function select(n){
  rows.forEach((r,i)=>{
    const on=i===n
    r.toggleAttribute('data-current',on)
+   tabs[i].tabIndex=on?0:-1
    if(on)tabs[i].setAttribute('aria-current','true')
    else tabs[i].removeAttribute('aria-current')
  })
@@ -57,6 +59,11 @@ function go(n,animate=false){
  dispatchEvent(new CustomEvent('portfolio:year',{detail:rows[n].id}))
 }
 strip.onkeydown=e=>{
+ if(e.key==='Tab'&&!e.shiftKey&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+   e.preventDefault()
+   artwork[index].focus({preventScroll:true})
+   return
+ }
  const current=tabs.indexOf(e.target)
  const next={ArrowLeft:current-1,ArrowRight:current+1,Home:0,End:rows.length-1}[e.key]
  if(next==null)return
@@ -127,6 +134,10 @@ motion.addEventListener('change',()=>{
 })
 new ResizeObserver(()=>requestAnimationFrame(()=>{
  work.style.setProperty('--strip',strip.offsetHeight+'px')
+ const tab=tabs[index],bounds=strip.getBoundingClientRect(),rect=tab.getBoundingClientRect()
+ if(rect.left<bounds.left-1||rect.right>bounds.right+1){
+   strip.scrollTo({left:tab.offsetLeft-(strip.clientWidth-tab.offsetWidth)/2,behavior:'instant'})
+ }
  schedule()
 })).observe(strip)
 // Keep the selected destination steady while passing intervening years.
