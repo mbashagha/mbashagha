@@ -16,10 +16,10 @@ export function navigation(){
 {
  const touch=matchMedia('(pointer:coarse)'),reduce=matchMedia('(prefers-reduced-motion: reduce)')
  let frame=0,lastWheel=-Infinity,intent=0,direction=0,held=false,previous=0,holding=false
- let free=false,started=0,origin=0
+ let free=false,started=0,origin=0,queued=false
  function cancel(){
    cancelAnimationFrame(frame)
-   frame=0;held=false;intent=0;previous=0;free=false
+   frame=0;held=false;intent=0;previous=0;free=false;queued=false
  }
  function arrive(target,now){
    const from=scrollY,dist=target-from
@@ -29,6 +29,11 @@ export function navigation(){
      const t=reduce.matches?1:Math.min(1,Math.max(0,(time-now)/duration))
      scrollTo({top:from+dist*(t+t*t*(1-t)),behavior:'instant'})
      frame=t<1?requestAnimationFrame(move):0
+     if(!frame&&queued){
+       queued=false
+       const next=destination(direction)
+       if(next!==null)arrive(next,time)
+     }
    }
    move(now)
  }
@@ -86,11 +91,14 @@ export function navigation(){
    const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)
    const sign=Math.sign(delta),amount=Math.abs(delta),now=performance.now()
    // Ignore the decaying tail. A reversal or a fresh push can take over.
-   const fresh=sign!==direction||now-lastWheel>105||
-     (!frame&&previous<=4&&amount>=5&&amount>previous*2)
+   const gap=now-lastWheel
+   const fresh=sign!==direction||gap>(frame?105:75)||
+     (!frame&&previous<=4&&amount>=2&&amount>previous*1.75)
    if(fresh){
-     if(frame&&sign===direction&&amount<5){e.preventDefault();return}
-     cancel()
+     // A distinct second stroke belongs to the next stop. Keep at most
+     // one waiting and let reversals and free scrolling cancel it.
+     if(frame&&sign===direction)intent=0
+     else cancel()
      started=now;origin=scrollY
    }
    direction=sign;lastWheel=now;previous=amount
@@ -106,12 +114,17 @@ export function navigation(){
      if(pending)scrollBy({top:sign*pending,behavior:'instant'})
      return
    }
-   if(held){intent+=amount;e.preventDefault();return}
+   if(held){
+     intent+=amount
+     if(frame&&fresh)queued=true
+     e.preventDefault()
+     return
+   }
    const target=destination(sign)
    if(target===null){free=true;return}
    e.preventDefault()
    intent+=amount
-   if(intent>=4)arrive(target,now)
+   if(intent>=1)arrive(target,now)
  },{passive:false})
  addEventListener('pointerdown',()=>{cancel();holding=true},{passive:true})
  for(const key of ['pointerup','pointercancel','blur'])addEventListener(key,()=>{holding=false})
