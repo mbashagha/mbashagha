@@ -7,11 +7,6 @@ let index=Math.max(0,years.indexOf(location.hash.match(/\d{4}/)?.[0])),tick=0
 const strip=create('nav','dates')
 strip.setAttribute('aria-label','Jump to year')
 book.before(strip)
-const job=find('.sk-job'),info=create('button','role-info','i')
-info.setAttribute('aria-label','Current role');info.setAttribute('aria-expanded','true')
-job.setAttribute('data-open','')
-info.onclick=()=>{info.setAttribute('aria-expanded',String(job.toggleAttribute('data-open')))}
-job.before(info)
 book.className='book'
 book.replaceChildren()
 const viewers=[],manual=new Set(),motion=matchMedia('(prefers-reduced-motion: reduce)')
