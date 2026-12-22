@@ -197,7 +197,7 @@ function portfolio(show){
   el('portfolio-scene').inert=!show;
   canvas.inert=show;
   el('work').innerHTML=show?(finished?'Mow again':'Back to lawn'):workLabel;
-  document.title=show?'Mo Bashagha — Product Designer':'Mo the lawn! — Mo Bashagha';
+  document.title=show?'Mo Bashagha — Product Designer':'Play — Mo Bashagha';
   if(show)el('portfolio-title').focus({preventScroll:true});
   else{canvas.focus({preventScroll:true});backToLawn()}
 }

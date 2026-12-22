@@ -310,7 +310,7 @@ function tick(now){
  }
  if(!running&&season&&!started&&!portfolioActive&&!reduced)updateRig(dt);
  if(!started||running||portfolioActive||season)updateCamera(dt);
- if(++frame%10===0){$('percent').textContent=summer?Math.round(lawn.ratio*1000)/10:Math.floor(lawn.ratio*100);$('progress-fill').style.width=`${lawn.ratio*100}%`;$('area').textContent=Math.round(lawn.area);$('elapsed').textContent=formatTime(elapsed);$('speed').innerHTML=`${(Math.abs(rig.speed)*3.6).toFixed(1)} <small>km/h</small>`;canvas.dataset.fps=String(Math.round(fps));drawMap();syncSound();}
+ if(++frame%10===0){$('percent').textContent=(summer||lawn.ratio<.01)?Math.round(lawn.ratio*1000)/10:Math.floor(lawn.ratio*100);$('progress-fill').style.width=`${lawn.ratio*100}%`;$('area').textContent=Math.round(lawn.area);$('elapsed').textContent=formatTime(elapsed);$('speed').innerHTML=`${(Math.abs(rig.speed)*3.6).toFixed(1)} <small>km/h</small>`;canvas.dataset.fps=String(Math.round(fps));drawMap();syncSound();}
  const artTime=reviewCamera?0:t;grassSystem.update(reduced?0:artTime,mower.root.position,camera,quality.tier,dt);foliage.update(reduced?0:artTime);gardenEnvironment?.update(camera,quality.tier);post.render(scene);
  if(frame%10===0){canvas.dataset.renderedFrames=String(frame);canvas.dataset.drawCalls=String(post.metrics.calls);canvas.dataset.triangles=String(post.metrics.triangles);canvas.dataset.frameP95=String(frameMetrics.snapshot().p95Ms);canvas.dataset.shaderPrograms=String(renderer.info.programs.length);}
 }

@@ -1,33 +1,381 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-design="shelf" data-study="scroll" style="--site-paper:#151515">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#151515">
 <title>Mo Bashagha — Product Designer</title>
-    <meta name="description" content="Mo Bashagha is a product designer at WhatsApp. Mo the lawn to enter.">
+
+
+
+    <meta name="description" content="Mo Bashagha is a product designer at WhatsApp. Explore his work history or play a round in the garden.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://mobashagha.com/">
-    <meta property="og:title" content="MO THE LAWN! — Mo Bashagha">
-    <meta property="og:description" content="Product designer at WhatsApp. Mo the lawn to enter the site. 🚜">
+    <meta property="og:title" content="Mo Bashagha — Product Designer">
+    <meta property="og:description" content="Product designer at WhatsApp. Explore his work history or play a round in the garden.">
     <meta property="og:image" content="https://mobashagha.com/og.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="MO THE LAWN! — Mo Bashagha">
-    <meta name="twitter:description" content="Product designer at WhatsApp. Mo the lawn to enter the site. 🚜">
+    <meta name="twitter:title" content="Mo Bashagha — Product Designer">
+    <meta name="twitter:description" content="Product designer at WhatsApp. Explore his work history or play a round in the garden.">
     <meta name="twitter:image" content="https://mobashagha.com/og.png">
 <link rel="canonical" href="https://mobashagha.com/">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" href="/favicon.svg">
-<link rel="preload" as="style" href="/endtitles/titles.css?v=13">
-<style>
-  html,body{margin:0;height:100%;overflow:hidden;background:#102814;color:#fff7dd}
-  a{color:inherit}
-  iframe{display:block;width:100%;height:100%;border:0}
-</style>
+
+<script>// Synchronous so the very first paint already uses the chosen artwork.
+{
+ const page=new URL(location.href)
+ const q=page.searchParams
+ const editions={photoreal:'HD','3d':'HD Sept ‘26',ultra:'HD June ‘26',retro:'8-bit'}
+ const asked=q.get('gfx')
+ const old=['simulator','summer','cinema'].includes(asked)
+ const defaultMode=q.has('finish')||q.has('mower')?'photoreal':'retro'
+ const mode=old?'3d':Object.hasOwn(editions,asked)?asked:defaultMode
+ const retro=mode==='retro'
+ const review=false
+ const looks={garden:'Garden'}
+ const vintage=k=>k==='meadow'||k==='cut'
+ const look='garden'
+ const game=q.get('lawn')
+ const lawn=!retro?'':game==='original'||game==='june'?'original':'garden88'
+ const gameSource=lawn==='garden88'?'/orchard/garden88/bridge.js':lawn==='original'?'/orchard/original.js':'/orchard/game.js'
+ const current={objects:retro?'pixel':'natural',buttons:'satin',typography:'orchard',colour:'chalk'}
+ const studio=()=>'red'
+ const readMower=()=>'park'
+ const mower=retro?'solo':readMower()
+ function finishUrl(url,key){
+  url.searchParams.delete('mower')
+  if(key==='park')url.searchParams.set('finish','garden')
+  else url.searchParams.delete('finish')
+  return url
+ }
+ function paint(doc){
+  const root=doc.documentElement
+  Object.assign(root.dataset,{edition:mode,objects:current.objects,buttons:current.buttons,typography:current.typography,colour:current.colour})
+  if(retro)root.dataset.pixel=look
+  if(doc===document&&mower==='park')root.dataset.outdoors=''
+ }
+ function address(path){
+  const dest=new URL(path,location.href)
+  for(const key of ['buttons','colour','objects','typography','r','mower'])dest.searchParams.delete(key)
+  if(old)dest.searchParams.set('gfx',mode)
+  return dest
+ }
+ // One setting, expressed in the URL vocabulary of the edition being opened.
+ function scene(){return 'earth'}
+ function pair(url,key){
+   const q=url.searchParams
+   q.delete('mower')
+   q.delete(key==='retro'?'finish':'look')
+   q.set(key==='retro'?'look':'finish','garden')
+   return url
+ }
+ // One set of destinations for the in-game picker and the work history.
+ const choice=retro&&lawn!=='garden88'?lawn:mode
+ const games=[
+   ['retro','8-bit'],['photoreal','HD'],
+   ['original','8-bit June 2026'],['3d',editions['3d']],['ultra',editions.ultra]
+ ]
+
+ function destination(key,playing,theme){
+   const url=address(location.href),params=url.searchParams
+   const isOld=key==='original'
+   const next=isOld?'retro':key
+   params.set('gfx',next)
+   if(isOld)params.set('lawn',key)
+   else params.delete('lawn')
+   if(next!=='retro'||isOld)params.delete('light')
+   pair(url,next,theme)
+   params.set('view',playing?'game':'portfolio')
+   if(playing||document.documentElement.dataset.at==='cover')url.hash=''
+   else if(!url.hash)url.hash='work'
+   return url.href
+ }
+ window.Shelf={choice,games,destination,scene,pair,review,mode,retro,looks,look,vintage,lawn,gameSource,editions,paint,address,current,readMower,studio,finishUrl,gardenSizes:'(max-aspect-ratio:1/1) min(100vw,53vh), min(53vw,80vh)',catalogue:{mower},media:v=>v}
+ paint(document)
+}
+</script>
+<script>// Start the initial screen's fonts and controls before the long history is parsed.
+{
+ const root=document.documentElement,url=new URL(location.href),q=url.searchParams
+ const direct=/^#(work|channels|(?:channels|object)-\d{4}|y\d{4})$/.test(url.hash)
+ const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches
+ const scene=direct?'work':
+  q.get('view')==='portfolio'||url.hash==='#cover'?'cover':'play'
+ root.dataset.at=scene
+ if(Shelf.mode==='photoreal')root.dataset.hd=''
+ if(scene==='work')root.dataset.landing=''
+ const add=(path,kind)=>{
+   const link=document.createElement('link')
+   link.rel=kind?'preload':'modulepreload'
+   if(kind){link.as=kind;if(kind==='font')link.crossOrigin='anonymous'}
+   link.href=path
+   document.head.append(link)
+ }
+ const id=root.dataset.design,base='/orchard/'
+ if(scene!=='play'){
+   for(const f of Shelf.retro?['/orchard/fonts/jersey-20.woff2']:['/design/type/dm-sans-latin-standard-normal.woff2','/design/type/fraunces-latin-full-normal.woff2'])add(f,'font')
+   for(const path of ['page.js','cover.js',...(id==='shelf'?['turn.js']:[])])add(base+path)
+
+ }else add(Shelf.gameSource)
+ add('/design/place.js')
+ add('/design/panels.js')
+ add('/design/finish.js')
+ let done=false,early=null
+ const onIntent=()=>{state.used=true}
+ const events=['wheel','touchstart','pointerdown','keydown']
+ const queue=e=>{
+   // Native links and scrolling work immediately. Replay a touch on an
+   // enhanced control if the first connection hasn't delivered its handler.
+   if(done||!e.isTrusted||e.defaultPrevented)return
+   const el=e.target.closest?.('#contents button,#contents select')
+   if(!el||el.disabled||e.type==='click'&&el.tagName!=='BUTTON')return
+   early=[el,e.type,root.dataset.at]
+   e.stopImmediatePropagation()
+   onIntent()
+ }
+ const state=window.moOpening={
+   used:false,
+   prints(){
+     for(const img of document.querySelectorAll('#cover img[data-print-src]')){
+       const file=img.dataset.printSrc
+       img.src=file
+       delete img.dataset.printSrc
+     }
+   },
+   ready(){
+     done=true
+     for(const t of ['click','change'])document.removeEventListener(t,queue,true)
+     if(early){
+       const [el,event,screen]=early
+       early=null
+       if(screen===root.dataset.at&&el.isConnected&&el.getClientRects().length){
+         if(event==='click')el.click()
+         else el.dispatchEvent(new Event(event,{bubbles:true}))
+       }
+     }
+   },
+   clear(){
+     for(const event of events)window.removeEventListener(event,onIntent,true)
+   }
+ }
+ if(scene!=='play'){
+   for(const event of events)window.addEventListener(event,onIntent,{passive:true,capture:true,once:true})
+   for(const e of ['click','change'])document.addEventListener(e,queue,true)
+ }
+}
+</script>
+<link rel="stylesheet" href="/orchard/folio.css">
+<script type="module" src="/orchard/experience.js"></script>
+<link rel="stylesheet" href="/orchard/menu.css">
+<link rel="stylesheet" href="/orchard/summer.css">
+<script>if(Shelf.retro){const css=document.createElement('link');css.rel='stylesheet';css.href='/orchard/pixel.css';document.head.append(css)}</script>
+<link rel="stylesheet" href="/orchard/orbit.css">
 </head>
 <body>
-<noscript><p>Mo Bashagha — Product designer at WhatsApp</p><a href="mailto:mbashagha@gmail.com">Email</a> · <a href="https://www.linkedin.com/in/mobashagha/">LinkedIn</a></noscript>
-<script type="module" src="/endtitles/titles.js?v=14"></script>
+<template id="game-mark"><img data-flower alt="" width="42" height="42"></template>
+<template id="paper"><article class="tear"><header><div class="paper-name"><img data-flower alt="" width="42" height="42"><h1>Mo Bashagha</h1></div><div class="paper-out"><a href="mailto:mbashagha@gmail.com">mbashagha@gmail.com</a><a href="https://mobashagha.com/">mobashagha.com</a><a href="https://www.linkedin.com/in/mobashagha/">linkedin.com/in/mobashagha</a></div></header><div class="paper-role"><div><p>Product designer at WhatsApp</p><h2>Lead IC designer for WhatsApp’s Growth &amp; Broadcast Pillar</h2><p>Growth, Status, Channels and New Bets.</p></div></div><div class="paper-key"><strong>Work history</strong><span>Career milestone</span></div><div class="paper-columns"><div><section><h2>2026</h2><ul role="list"><li>In progress: New bets for WhatsApp, supporting US growth and defining future of Status &amp; Channels.</li><li>Created AI learning series for designers, engineers and XFN.</li></ul></section><section><h2>2025</h2><ul role="list"><li>Channels questions</li><li>Personalisation</li><li>Status close sharing</li><li>Channels posting to status</li><li>Monetisation</li></ul></section><section><h2>2024</h2><ul role="list"><li>Updates tab</li><li>WhatsApp sharing flows</li><li>Channels directory</li></ul></section><section><h2>2023</h2><ul role="list"><li class="step">Promoted to IC7 (Senior Staff)</li><li>Shipped Channels and new Status experience globally, growing to <strong>500M users in 7 weeks.</strong></li></ul></section><section><h2>2022</h2><ul role="list"><li>Started 0-1 product, WhatsApp Channels.</li><li>Status reactions, profile rings and audience selection.</li><li>Redesigned the WhatsApp camera, introducing camera modes.</li><li>New media editor tools</li></ul></section><section><h2>2021</h2><ul role="list"><li class="step">Promoted to IC6 (Staff)</li><li>Payment flows</li><li>Interactive business messages</li><li class="step">Moved from Business to Core Consumer pillar, to set up first consumer teams in London, WhatsApp Sharing.</li></ul></section></div><div><section><h2>2020</h2><ul role="list"><li>Video calling (Rooms) on Facebook for COVID</li><li>Work profile on Facebook</li><li>Invite flows for Groups</li><li class="step">Joined WhatsApp</li></ul></section><section><h2>2019</h2><ul role="list"><li class="step">Promoted to IC5 (Senior) in one half</li><li>Pricing and packaging</li><li>Invite flows</li><li>Started 0-1 product, Work Groups on Facebook</li></ul></section><section><h2>2018</h2><ul role="list"><li>Led mobile design at TransferWise</li><li>Started the High Amount Transfers team</li><li class="step">Joined Facebook as IC4 (Product Designer)</li><li>Sign up flows on Facebook</li><li>Landing pages</li><li>App Store assets and localisation</li></ul></section><section><h2>2017</h2><ul role="list"><li class="step">Joined TransferWise (now Wise)</li><li>Core money transfer flows</li><li>Instant transfers</li></ul></section><section><h2>2015-16</h2><ul role="list"><li class="step">Moved to Toronto to join Apple + IBM partnership.</li><li>Designed iOS apps for airlines, finance and logistic industries.</li></ul></section><section><h2>2012-14</h2><ul role="list"><li class="step">Joined IBM iX</li><li>Worked across clients like Santander, Co-Op, Argos, Cathay Pacific and more.</li></ul></section></div></div></article></template>
+<div id="contents">
+<header id="navbar">
+ <div class="bar-inner">
+  <a class="bar-name" href="#cover" data-cover><img data-flower width="42" height="42" alt=""><span>Mo Bashagha</span></a>
+  <nav class="bar-contact" aria-label="Contact">
+   <a href="mailto:mbashagha@gmail.com">Email</a>
+   <a href="https://www.linkedin.com/in/mobashagha/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+  </nav>
+  <button type="button" class="edition" data-edition-picker data-cap="minor">HD</button>
+  <a class="bar-game" data-garden data-cap="minor" href="?view=game"><img data-paint="icon" loading="lazy" width="40" height="40" alt=""><span>Play game</span></a>
+ </div>
+</header>
+<section id="cover" aria-label="Mo Bashagha, product designer" data-color="#151515">
+<div class="evening" aria-hidden="true"><div class="vista"></div><div class="atmosphere"></div><div class="shade"></div></div>
+<div class="sh-case">
+ <div class="sh-bar" aria-hidden="true"></div>
+ <div class="sh-hero">
+  <div class="sh-title">
+   <h1>Mo <br><i class="type-tail">Bashagha</i><span>.</span></h1>
+   <p>Product designer at WhatsApp</p>
+   <div class="sh-acts"><a data-cap="main" class="begin" data-open-work href="#work">Work history<span class="cap-next"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></a></div>
+  </div>
+  <div class="sh-plinth"><button type="button" class="turn" aria-label="Drag to turn the lawnmower. Drag, press or use the left and right arrow keys."><span class="mount"><img loading="lazy" width="600" height="600" alt="" draggable="false" data-paint="hero"><canvas aria-hidden="true" width="460" height="460" hidden></canvas></span><span class="turn-text"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 3 3-3 3M9 11H6.5c-6 0-6 7 5.5 7s11-7 6-7H16"/> <path d="M12 9V4" stroke-width="1.6"/></svg><span>Drag to turn</span></span></button></div>
+ </div>
+ <nav class="sh-dock" aria-label="View each year of work"><button type="button" data-curio="0" aria-label="View 2026, a sprout with a chat bubble on its pot, a small US flag and a daisy on the back"><img data-year="2026" alt="" width="93" height="93" loading="lazy"><span>2026</span></button><button type="button" data-curio="1" aria-label="View 2025, conversation bubbles"><img data-year="2025" alt="" width="93" height="93" loading="lazy"><span>2025</span></button><button type="button" data-curio="2" aria-label="View 2024, a compass"><img data-year="2024" alt="" width="93" height="93" loading="lazy"><span>2024</span></button><button type="button" data-curio="3" aria-label="View 2023, a globe"><img data-year="2023" alt="" width="93" height="93" loading="lazy"><span>2023</span></button><button type="button" data-curio="4" aria-label="View 2022, a camera"><img data-year="2022" alt="" width="93" height="93" loading="lazy"><span>2022</span></button><button type="button" data-curio="5" aria-label="View 2021, two bank cards and a coin"><img data-year="2021" alt="" width="93" height="93" loading="lazy"><span>2021</span></button><button type="button" data-curio="6" aria-label="View 2020, a laptop showing a group video call"><img data-year="2020" alt="" width="93" height="93" loading="lazy"><span>2020</span></button><button type="button" data-curio="7" aria-label="View 2019, three game pieces"><img data-year="2019" alt="" width="93" height="93" loading="lazy"><span>2019</span></button><button type="button" data-curio="8" aria-label="View 2018, a smartphone"><img data-year="2018" alt="" width="93" height="93" loading="lazy"><span>2018</span></button><button type="button" data-curio="9" aria-label="View 2017, two coins"><img data-year="2017" alt="" width="93" height="93" loading="lazy"><span>2017</span></button><button type="button" data-curio="10" aria-label="View 2015-16, a plane"><img data-year="2015" alt="" width="93" height="93" loading="lazy"><span>2015–16</span></button><button type="button" data-curio="11" aria-label="View 2012-14, a computer"><img data-year="2012" alt="" width="93" height="93" loading="lazy"><span>2012–14</span></button></nav>
+</div></section>
+<script>
+{const hero=document.querySelector('img[data-paint=hero]')
+if(hero){
+ const base='/orchard/paint/'+Shelf.catalogue.mower
+ hero.dataset.printSrc=base+'.webp'
+ if(document.documentElement.dataset.at==='cover'){
+   hero.fetchPriority='high';hero.loading='eager'
+   if(!Shelf.retro){
+    hero.sizes=Shelf.catalogue.mower==='park'?Shelf.gardenSizes:'(max-width:735px) min(83vw,36vh), (max-width:1160px) 42vw, min(45vw,52vh)'
+    hero.srcset=Shelf.catalogue.mower==='park'?base+'-s.webp 768w, '+base+'.webp 1500w':base+'-s.webp 668w, '+base+'.webp 1200w'
+   }
+   hero.dataset.set=base
+ }
+}
+if(document.documentElement.dataset.at==='cover')window.moOpening.prints()}
+</script>
+<div id="folio-page">
+ <div class="sk" id="work" tabindex="-1">
+  <div class="sk-wrap">
+   <main aria-labelledby="sk-title">
+    <div class="sk-hero">
+     <h1 id="sk-title">Work <i class="type-tail">history</i></h1>
+     <div class="sk-job"><p><span></span>Currently</p><h2>Lead IC designer for WhatsApp’s Growth &amp; Broadcast Pillar</h2><p>Growth, Status, Channels and New Bets.</p></div>
+    </div>
+    <div class="sk-rail">
+     <label class="sk-years"><span>2012 – 2026</span><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg><select aria-label="Jump to year"><option value="">All years</option><option value="0">2026</option><option value="1">2025</option><option value="2">2024</option><option value="3">2023</option><option value="4">2022</option><option value="5">2021</option><option value="6">2020</option><option value="7">2019</option><option value="8">2018</option><option value="9">2017</option><option value="10">2015–16</option><option value="11">2012–14</option></select></label>
+     <span class="sk-key">Career milestone</span>
+     <a href="mailto:mbashagha@gmail.com" class="sk-reach">Email</a>
+     <div class="sk-view" role="group" aria-label="Work layout"><button type="button" aria-pressed="true" aria-label="Show objects" title="Objects"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g stroke="none" fill="currentColor"><rect x="3" y="3" rx="1.5" width="7.75" height="7.75"/><rect x="13" y="13" rx="1.5" width="7.75" height="7.75"/><rect x="13" y="3" rx="1.5" width="7.75" height="7.75"/><rect x="3" y="13" rx="1.5" width="7.75" height="7.75"/></g></svg><span>Objects</span></button><button type="button" aria-pressed="false" aria-label="Show list" title="List"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16" stroke-width="2.3"/></svg><span>List</span></button></div>
+    </div>
+    <div class="sk-entries">
+ <section id="y2026" aria-labelledby="dt-0" class="sk-group" tabindex="-1">
+   <div class="sk-card">
+     <button class="sk-model" data-curio="0" type="button" aria-label="Explore 2026 and rotate a sprout with a chat bubble on its pot, a small US flag and a daisy on the back" aria-haspopup="dialog" aria-controls="sk-panel">
+      <img data-year="2026" alt="" loading="lazy" width="688" height="688" draggable="false">
+      <span class="sk-badge"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 3 3-3 3M9 11H6.5c-6 0-6 7 5.5 7s11-7 6-7H16"/> <path d="M12 9V4" stroke-width="1.6"/></svg></span></button>
+     <h2 id="dt-0">2026</h2>
+   </div>
+   <ul role="list"><li data-entry><strong>In progress:</strong> New bets for WhatsApp, supporting US growth and defining future of Status &amp; Channels.</li><li data-entry>Created AI learning series for designers, engineers and XFN.</li></ul>
+   
+ </section>
+ <section id="y2025" aria-labelledby="dt-1" class="sk-group" tabindex="-1">
+   <div class="sk-card">
+     <button class="sk-model" data-curio="1" type="button" aria-label="Explore 2025 and rotate conversation bubbles" aria-haspopup="dialog" aria-controls="sk-panel">
+      <img data-year="2025" alt="" loading="lazy" width="688" height="688" draggable="false">
+      <span class="sk-badge"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 3 3-3 3M9 11H6.5c-6 0-6 7 5.5 7s11-7 6-7H16"/> <path d="M12 9V4" stroke-width="1.6"/></svg></span></button>
+     <h2 id="dt-1">2025</h2>
+   </div>
+   <ul role="list"><li data-entry>Channels questions</li><li data-entry>Personalisation</li><li data-entry>Status close sharing</li><li data-entry>Channels posting to status</li><li data-entry>Monetisation</li></ul>
+   <a class="article-link" href="https://blog.whatsapp.com/new-feature-roundup-missed-call-messages-new-status-stickers-and-more" target="_blank" rel="noopener noreferrer" aria-label="Channels questions · Dec 2025 on the WhatsApp blog (opens in a new tab)" hidden><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.4 4.25h12c.8 0 1.4.65 1.4 1.4v11.8H7c-1.7 0-2.5.85-2.5 2.1v-13a2.3 2.3 0 0 1 1.9-2.3Z"/><path d="M8.8 4.35v13M12.1 8.25h4.4m-4.4 3.3h3M4.5 19.5c0 .94.75 1.55 2.22 1.55h12.9M18 17.45v3.6"/></svg><span>Channels questions · Dec 2025</span></a>
+ </section>
+ <section id="y2024" aria-labelledby="dt-2" class="sk-group" tabindex="-1">
+   <div class="sk-card">
+     <button class="sk-model" data-curio="2" type="button" aria-label="Explore 2024 and rotate a compass" aria-haspopup="dialog" aria-controls="sk-panel">
+      <img data-year="2024" alt="" loading="lazy" width="688" height="688" draggable="false">
+      <span class="sk-badge"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 3 3-3 3M9 11H6.5c-6 0-6 7 5.5 7s11-7 6-7H16"/> <path d="M12 9V4" stroke-width="1.6"/></svg></span></button>
+     <h2 id="dt-2">2024</h2>
+   </div>
+   <ul role="list"><li data-entry>Updates tab</li><li data-entry>WhatsApp sharing flows</li><li data-entry>Channels directory</li></ul>
+   
+ </section>
+ <section id="y2023" aria-labelledby="dt-3" class="sk-group" tabindex="-1">
+   <div class="sk-card">
+     <button class="sk-model" data-curio="3" type="button" aria-label="Explore 2023 and rotate a globe" aria-haspopup="dialog" aria-controls="sk-panel">
+      <img data-year="2023" alt="" loading="lazy" width="688" height="688" draggable="false">
+      <span class="sk-badge"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 3 3-3 3M9 11H6.5c-6 0-6 7 5.5 7s11-7 6-7H16"/> <path d="M12 9V4" stroke-width="1.6"/></svg></span></button>
+     <h2 id="dt-3">2023</h2>
+   </div>
+   <ul role="list"><li class="mile" data-entry data-milestone aria-description="Career milestone">Promoted to IC7 (Senior Staff)</li><li data-entry>Shipped Channels and new Status experience globally, growing to <strong>500M users in 7 weeks.</strong></li></ul>
+   <a class="article-link" href="https://about.fb.com/news/2023/09/whatsapp-channels-global-launch/" target="_blank" rel="noopener noreferrer" aria-label="Channels launch post on Meta Newsroom (opens in a new tab)" hidden><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.4 4.25h12c.8 0 1.4.65 1.4 1.4v11.8H7c-1.7 0-2.5.85-2.5 2.1v-13a2.3 2.3 0 0 1 1.9-2.3Z"/><path d="M8.8 4.35v13M12.1 8.25h4.4m-4.4 3.3h3M4.5 19.5c0 .94.75 1.55 2.22 1.55h12.9M18 17.45v3.6"/></svg><span>Channels launch post</span></a>
+ </section>
+ <section id="y2022" aria-labelledby="dt-4" class="sk-group" tabindex="-1">
+   <div class="sk-card">
+     <button class="sk-model" data-curio="4" type="button" aria-label="Explore 2022 and rotate a camera" aria-haspopup="dialog" aria-controls="sk-panel">
+      <img data-year="2022" alt="" loading="lazy" width="688" height="688" draggable="false">
+      <span class="sk-badge"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 3 3-3 3M9 11H6.5c-6 0-6 7 5.5 7s11-7 6-7H16"/> <path d="M12 9V4" stroke-width="1.6"/></svg></span></button>
+     <h2 id="dt-4">2022</h2>
+   </div>
+   <ul role="list"><li data-entry>Started 0-1 product, WhatsApp Channels.</li><li data-entry>Status reactions, profile rings and audience selection.</li><li data-entry>Redesigned the WhatsApp camera, introducing camera modes.</li><li data-entry>New media editor tools</li></ul>
+   <a class="article-link" href="https://about.fb.com/news/2023/02/new-whatsapp-status-features/" target="_blank" rel="noopener noreferrer" aria-label="Status features · Feb 2023 on Meta Newsroom (opens in a new tab)" hidden><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.4 4.25h12c.8 0 1.4.65 1.4 1.4v11.8H7c-1.7 0-2.5.85-2.5 2.1v-13a2.3 2.3 0 0 1 1.9-2.3Z"/><path d="M8.8 4.35v13M12.1 8.25h4.4m-4.4 3.3h3M4.5 19.5c0 .94.75 1.55 2.22 1.55h12.9M18 17.45v3.6"/></svg><span>Status features · Feb 2023</span></a>
+ </section>
+ <section id="y2021" aria-labelledby="dt-5" class="sk-group" tabindex="-1">
+   <div class="sk-card">
+     <button class="sk-model" data-curio="5" type="button" aria-label="Explore 2021 and rotate two bank cards and a coin" aria-haspopup="dialog" aria-controls="sk-panel">
+      <img data-year="2021" alt="" loading="lazy" width="688" height="688" draggable="false">
+      <span class="sk-badge"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 3 3-3 3M9 11H6.5c-6 0-6 7 5.5 7s11-7 6-7H16"/> <path d="M12 9V4" stroke-width="1.6"/></svg></span></button>
+     <h2 id="dt-5">2021</h2>
+   </div>
+   <ul role="list"><li class="mile" data-entry data-milestone aria-description="Career milestone">Promoted to IC6 (Staff)</li><li data-entry>Payment flows</li><li data-entry>Interactive business messages</li><li class="mile" data-entry data-milestone aria-description="Career milestone">Moved from Business to Core Consumer pillar, to set up first consumer teams in London, WhatsApp Sharing.</li></ul>
+   <a class="article-link" href="https://blog.whatsapp.com/new-experiences-to-make-business-messaging-faster-and-easier" target="_blank" rel="noopener noreferrer" aria-label="Business messaging · Jun 2021 on the WhatsApp blog (opens in a new tab)" hidden><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.4 4.25h12c.8 0 1.4.65 1.4 1.4v11.8H7c-1.7 0-2.5.85-2.5 2.1v-13a2.3 2.3 0 0 1 1.9-2.3Z"/><path d="M8.8 4.35v13M12.1 8.25h4.4m-4.4 3.3h3M4.5 19.5c0 .94.75 1.55 2.22 1.55h12.9M18 17.45v3.6"/></svg><span>Business messaging · Jun 2021</span></a>
+ </section>
+ <section id="y2020" aria-labelledby="dt-6" class="sk-group" tabindex="-1">
+   <div class="sk-card">
+     <button class="sk-model" data-curio="6" type="button" aria-label="Explore 2020 and rotate a laptop showing a group video call" aria-haspopup="dialog" aria-controls="sk-panel">
+      <img data-year="2020" alt="" loading="lazy" width="688" height="688" draggable="false">
+      <span class="sk-badge"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 3 3-3 3M9 11H6.5c-6 0-6 7 5.5 7s11-7 6-7H16"/> <path d="M12 9V4" stroke-width="1.6"/></svg></span></button>
+     <h2 id="dt-6">2020</h2>
+   </div>
+   <ul role="list"><li data-entry>Video calling (Rooms) on Facebook for COVID</li><li data-entry>Work profile on Facebook</li><li data-entry>Invite flows for Groups</li><li class="mile" data-entry data-milestone aria-description="Career milestone">Joined WhatsApp</li></ul>
+   
+ </section>
+ <section id="y2019" aria-labelledby="dt-7" class="sk-group" tabindex="-1">
+   <div class="sk-card">
+     <button class="sk-model" data-curio="7" type="button" aria-label="Explore 2019 and rotate three game pieces" aria-haspopup="dialog" aria-controls="sk-panel">
+      <img data-year="2019" alt="" loading="lazy" width="688" height="688" draggable="false">
+      <span class="sk-badge"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 3 3-3 3M9 11H6.5c-6 0-6 7 5.5 7s11-7 6-7H16"/> <path d="M12 9V4" stroke-width="1.6"/></svg></span></button>
+     <h2 id="dt-7">2019</h2>
+   </div>
+   <ul role="list"><li class="mile" data-entry data-milestone aria-description="Career milestone">Promoted to IC5 (Senior) in one half</li><li data-entry>Pricing and packaging</li><li data-entry>Invite flows</li><li data-entry>Started 0-1 product, Work Groups on Facebook</li></ul>
+   
+ </section>
+ <section id="y2018" aria-labelledby="dt-8" class="sk-group" tabindex="-1">
+   <div class="sk-card">
+     <button class="sk-model" data-curio="8" type="button" aria-label="Explore 2018 and rotate a smartphone" aria-haspopup="dialog" aria-controls="sk-panel">
+      <img data-year="2018" alt="" loading="lazy" width="688" height="688" draggable="false">
+      <span class="sk-badge"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 3 3-3 3M9 11H6.5c-6 0-6 7 5.5 7s11-7 6-7H16"/> <path d="M12 9V4" stroke-width="1.6"/></svg></span></button>
+     <h2 id="dt-8">2018</h2>
+   </div>
+   <ul role="list"><li data-entry>Led mobile design at TransferWise</li><li data-entry>Started the High Amount Transfers team</li><li class="mile" data-entry data-milestone aria-description="Career milestone">Joined Facebook as IC4 (Product Designer)</li><li data-entry>Sign up flows on Facebook</li><li data-entry>Landing pages</li><li data-entry>App Store assets and localisation</li></ul>
+   
+ </section>
+ <section id="y2017" aria-labelledby="dt-9" class="sk-group" tabindex="-1">
+   <div class="sk-card">
+     <button class="sk-model" data-curio="9" type="button" aria-label="Explore 2017 and rotate two coins" aria-haspopup="dialog" aria-controls="sk-panel">
+      <img data-year="2017" alt="" loading="lazy" width="688" height="688" draggable="false">
+      <span class="sk-badge"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 3 3-3 3M9 11H6.5c-6 0-6 7 5.5 7s11-7 6-7H16"/> <path d="M12 9V4" stroke-width="1.6"/></svg></span></button>
+     <h2 id="dt-9">2017</h2>
+   </div>
+   <ul role="list"><li class="mile" data-entry data-milestone aria-description="Career milestone">Joined TransferWise (now Wise)</li><li data-entry>Core money transfer flows</li><li data-entry>Instant transfers</li></ul>
+   
+ </section>
+ <section id="y2015" aria-labelledby="dt-10" class="sk-group" tabindex="-1">
+   <div class="sk-card">
+     <button class="sk-model" data-curio="10" type="button" aria-label="Explore 2015-16 and rotate a plane" aria-haspopup="dialog" aria-controls="sk-panel">
+      <img data-year="2015" alt="" loading="lazy" width="688" height="688" draggable="false">
+      <span class="sk-badge"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 3 3-3 3M9 11H6.5c-6 0-6 7 5.5 7s11-7 6-7H16"/> <path d="M12 9V4" stroke-width="1.6"/></svg></span></button>
+     <h2 id="dt-10">2015–16</h2>
+   </div>
+   <ul role="list"><li class="mile" data-entry data-milestone aria-description="Career milestone">Moved to Toronto to join Apple + IBM partnership.</li><li data-entry>Designed iOS apps for airlines, finance and logistic industries.</li></ul>
+   
+ </section>
+ <section id="y2012" aria-labelledby="dt-11" class="sk-group" tabindex="-1">
+   <div class="sk-card">
+     <button class="sk-model" data-curio="11" type="button" aria-label="Explore 2012-14 and rotate a computer" aria-haspopup="dialog" aria-controls="sk-panel">
+      <img data-year="2012" alt="" loading="lazy" width="688" height="688" draggable="false">
+      <span class="sk-badge"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 3 3-3 3M9 11H6.5c-6 0-6 7 5.5 7s11-7 6-7H16"/> <path d="M12 9V4" stroke-width="1.6"/></svg></span></button>
+     <h2 id="dt-11">2012–14</h2>
+   </div>
+   <ul role="list"><li class="mile" data-entry data-milestone aria-description="Career milestone">Joined IBM iX</li><li data-entry>Worked across clients like Santander, Co-Op, Argos, Cathay Pacific and more.</li></ul>
+   
+ </section></div>
+   </main>
+   <footer><a href="#work">Back to top</a><a href="mailto:mbashagha@gmail.com">Email</a><a href="https://www.linkedin.com/in/mobashagha/" rel="noreferrer noopener" target="_blank">LinkedIn</a></footer>
+  </div>
+  <dialog id="sk-panel" aria-labelledby="sk-date">
+   <div class="sk-panel">
+    <div class="sk-top"><span class="sk-by">Mo Bashagha<span>.</span></span><button class="sk-close" data-cap="minor" aria-label="Close year" autofocus><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <div class="sk-detail">
+     <div class="sk-orbit"><button type="button" class="turn" aria-label="Drag to turn the object. Drag, press or use the left and right arrow keys."><span class="mount"><img loading="lazy" width="600" height="600" alt="" draggable="false" data-curio-preview><canvas aria-hidden="true" width="460" height="460" hidden></canvas></span><span class="turn-text"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 3 3-3 3M9 11H6.5c-6 0-6 7 5.5 7s11-7 6-7H16"/> <path d="M12 9V4" stroke-width="1.6"/></svg><span>Drag to turn</span></span></button></div>
+     <div class="sk-reading">
+      <div class="sk-nav"><h2 id="sk-date" aria-live="polite"></h2><button data-cap="minor" aria-label="More recent year"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 6-6 6 6 6"/></svg></button><button data-cap="minor" aria-label="Earlier year"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 6 6 6-6 6"/></svg></button></div>
+      <div class="sk-notes" role="region" aria-labelledby="sk-date"><ul role="list"></ul></div>
+     </div>
+    </div>
+    <nav class="sk-switch" aria-label="Choose a different year"><button type="button" data-visit="0" aria-label="View 2026, a sprout with a chat bubble on its pot, a small US flag and a daisy on the back"><img data-year="2026" alt="" width="93" height="93" loading="lazy"><span>2026</span></button><button type="button" data-visit="1" aria-label="View 2025, conversation bubbles"><img data-year="2025" alt="" width="93" height="93" loading="lazy"><span>2025</span></button><button type="button" data-visit="2" aria-label="View 2024, a compass"><img data-year="2024" alt="" width="93" height="93" loading="lazy"><span>2024</span></button><button type="button" data-visit="3" aria-label="View 2023, a globe"><img data-year="2023" alt="" width="93" height="93" loading="lazy"><span>2023</span></button><button type="button" data-visit="4" aria-label="View 2022, a camera"><img data-year="2022" alt="" width="93" height="93" loading="lazy"><span>2022</span></button><button type="button" data-visit="5" aria-label="View 2021, two bank cards and a coin"><img data-year="2021" alt="" width="93" height="93" loading="lazy"><span>2021</span></button><button type="button" data-visit="6" aria-label="View 2020, a laptop showing a group video call"><img data-year="2020" alt="" width="93" height="93" loading="lazy"><span>2020</span></button><button type="button" data-visit="7" aria-label="View 2019, three game pieces"><img data-year="2019" alt="" width="93" height="93" loading="lazy"><span>2019</span></button><button type="button" data-visit="8" aria-label="View 2018, a smartphone"><img data-year="2018" alt="" width="93" height="93" loading="lazy"><span>2018</span></button><button type="button" data-visit="9" aria-label="View 2017, two coins"><img data-year="2017" alt="" width="93" height="93" loading="lazy"><span>2017</span></button><button type="button" data-visit="10" aria-label="View 2015-16, a plane"><img data-year="2015" alt="" width="93" height="93" loading="lazy"><span>2015–16</span></button><button type="button" data-visit="11" aria-label="View 2012-14, a computer"><img data-year="2012" alt="" width="93" height="93" loading="lazy"><span>2012–14</span></button></nav>
+   </div>
+  </dialog>
+ </div></div>
+</div>
+<script>
+for(const scope of [document,...Array.from(document.querySelectorAll('template'),t=>t.content)])
+ for(const img of scope.querySelectorAll('img[data-flower]'))img.src=Shelf.retro?'/orchard/pixel/mark.webp':'/orchard/paint/mark.webp'
+for(const b of document.querySelectorAll('[data-edition-picker]'))b.textContent=Shelf.editions[Shelf.mode]
+</script>
 </body>
 </html>

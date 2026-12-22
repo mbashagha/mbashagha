@@ -398,6 +398,7 @@ export function initUltra(bridge) {
     fgRenderer.toneMapping = THREE.ACESFilmicToneMapping;
     const fgCanvas = fgRenderer.domElement;
     fgCanvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:7;pointer-events:none;display:none;';
+    fgCanvas.setAttribute('aria-hidden','true');
     document.body.appendChild(fgCanvas);
     const fgScene = new THREE.Scene();
     const fgHemi = new THREE.HemisphereLight(pal.hemiSky, pal.hemiGnd, pal.hemiInt);

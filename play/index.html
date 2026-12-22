@@ -1,9 +1,19 @@
 <!doctype html>
 <html lang="en">
-<head>
+<head><script>
+if(window===window.parent&&location.protocol.startsWith('http')){
+ const page=new URL(location.href),q=page.searchParams
+ page.pathname='/'
+ const mode="photoreal"
+ if(mode==='photoreal')q.set('gfx','photoreal')
+ else if(mode==='overhead')q.set('gfx',q.get('gfx')==='ultra'?'ultra':'retro')
+ else q.set('gfx',mode)
+ location.replace(page.href)
+}
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mo the lawn! — Mo Bashagha</title>
+<title>Play — Mo Bashagha</title>
 <link rel="icon" href="../favicon.svg">
 <link rel="stylesheet" href="../portfolio-ui.css">
 <link rel="stylesheet" href="./garden.css?v=92">
@@ -65,7 +75,7 @@ window.gardenFilm=(()=>{
     get poster(){return innerWidth/innerHeight<=.75?'./wheel-tall.jpg?v=90':'./wheel.jpg?v=90'}};
 })();
 </script>
-<canvas id="garden" tabindex="0" aria-label="Mo the lawn. Tap a destination, drag the joystick or the lawn to steer, or use the arrow keys or WASD. Press Space to pause."></canvas>
+<canvas id="garden" tabindex="0" aria-label="Lawnmower game. Tap a destination, drag the joystick or the lawn to steer, or use the arrow keys or WASD. Press Space to pause."></canvas>
 <div class="scrim"></div>
 <div id="top">
   <a id="name" href="?view=portfolio">Mo Bashagha<small>Product designer</small></a>

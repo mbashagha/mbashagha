@@ -34,7 +34,7 @@
   document.querySelectorAll('canvas').forEach(c=>c.inert=true);scene.inert=false;$('portfolio-title').focus({preventScroll:true});
   sync();
  }
- function restart(){const u=new URL(location.href);u.searchParams.delete('view');u.hash='';location.href=u.href;}
+ function restart(){const u=new URL(location.href);u.searchParams.set('view','game');u.hash='';location.replace(u.href);}
  function hide(){if(finished){restart();return;}open=false;scene.inert=true;document.body.classList.remove('portfolio-open');document.querySelectorAll('canvas').forEach(c=>c.inert=false);emit('portfolio',{open:false});const u=new URL(location.href);u.searchParams.delete('view');history.replaceState(history.state,'',u);$('shared-mow').focus({preventScroll:true});sync();}
  window.MO_PORTFOLIO={show,hide,isOpen:()=>open||career.open||settings.open,complete:()=>show(true)};
  if($('pause-portfolio'))$('pause-portfolio').onclick=e=>{e.preventDefault();$('pause-panel').hidden=true;show();};
@@ -56,7 +56,7 @@
  document.addEventListener('keydown',e=>{if((open||career.open||settings.open)&&!e.target.closest('canvas'))e.stopPropagation();},true);
  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
  for(const id of is3d?['sound','light','camera','blade','percent']:['mute','modebtn','progress']){const el=$(id);if(el)new MutationObserver(sync).observe(el,{attributes:true,childList:true,subtree:true,characterData:true});}
- if(query.get('view')==='portfolio'||reduced||location.hash==='#work'){show(finished);if(location.hash==='#work')openWork(false);}
+ if(query.get('view')==='portfolio'||(reduced&&query.get('view')!=='game')||location.hash==='#work'){show(finished);if(location.hash==='#work')openWork(false);}
  scene.inert=!open;sync();
 })();
 
