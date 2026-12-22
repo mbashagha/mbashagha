@@ -12,7 +12,7 @@ export function navigation(){
 }
 
 // Wheel users should be able to leave either section with a short gesture.
-// Settle only the gap between sections, after wheel and trackpad inertia.
+// Wait for inertia to stop before aligning the next year.
 {
  const touch=matchMedia('(pointer:coarse)'),reduce=matchMedia('(prefers-reduced-motion: reduce)')
  let timer,travel=0,holding=false
@@ -22,11 +22,24 @@ export function navigation(){
    cancel()
    if(holding||touch.matches||document.documentElement.dataset.at==='play'||document.querySelector('dialog[open]'))return
    const y=scrollY,work=document.querySelector('#work')
-   const bottom=y+work.getBoundingClientRect().top
-   const top=Math.max(0,bottom-innerHeight)
-   if(y<=top+1||y>=bottom-1)return
-   const down=Math.abs(delta)>45?delta>0:y>(top+bottom)/2
-   scrollTo({top:down?bottom:top,behavior:reduce.matches?'instant':'smooth'})
+   const start=y+work.getBoundingClientRect().top
+   const stops=[[0,Math.max(0,start-innerHeight)],[start,start]]
+   for(const row of work.querySelectorAll('.story')){
+     const rect=row.getBoundingClientRect()
+     const pos=y+rect.top-parseFloat(getComputedStyle(row).scrollMarginTop)
+     stops.push([pos,Math.max(pos,y+rect.bottom-innerHeight)])
+   }
+   const end=document.documentElement.scrollHeight-innerHeight
+   stops.push([end,end])
+   for(let i=1;i<stops.length;i++){
+     const lo=stops[i-1][1],hi=stops[i][0]
+     if(y<=lo+2||y>=hi-2)continue
+     // A short gesture advances one stop. A longer fling can cross several.
+     const trigger=Math.min(45,(hi-lo)*.25)
+     const next=delta>0?y-lo>trigger:hi-y<trigger
+     scrollTo({top:next?hi:lo,behavior:reduce.matches?'instant':'smooth'})
+     break
+   }
  }
  function queue(){
    if(!travel||holding)return
@@ -41,4 +54,15 @@ export function navigation(){
  addEventListener('pointerdown',()=>{cancel();holding=true},{passive:true})
  for(const key of ['pointerup','pointercancel','blur'])addEventListener(key,()=>{holding=false})
  for(const key of ['keydown','portfolio:close','popstate'])addEventListener(key,cancel)
+}
+
+// Let the illustration yield space to longer copy on compact screens.
+if(document.documentElement.dataset.study==='scroll'){
+ const measure=new ResizeObserver(entries=>requestAnimationFrame(()=>{
+   for(const {target,contentRect} of entries)
+     target.parentElement.style.setProperty('--copy',Math.ceil(contentRect.height)+'px')
+ }))
+ const watch=()=>document.querySelectorAll('#work .story .facts').forEach(node=>measure.observe(node))
+ addEventListener('portfolio:open',watch)
+ watch()
 }
