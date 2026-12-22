@@ -1,5 +1,34 @@
 export function navigation(){
  const root=document.documentElement,bar=document.getElementById('navbar')
+ const contact=bar.querySelector('.bar-contact'),toggle=contact.querySelector('button')
+ const compact=matchMedia('(max-width:970px)')
+ const setOpen=value=>toggle.setAttribute('aria-expanded',String(value))
+ const close=()=>setOpen(false)
+ const sync=()=>{
+   close()
+   for(const a of contact.querySelectorAll('a')){
+     if(compact.matches)a.removeAttribute('data-cap')
+     else a.dataset.cap='minor'
+   }
+ }
+ sync()
+ compact.addEventListener('change',sync)
+ toggle.onclick=()=>setOpen(toggle.getAttribute('aria-expanded')!=='true')
+ contact.addEventListener('click',e=>{if(e.target.closest('a'))close()})
+ contact.addEventListener('keydown',e=>{
+   if(e.key==='ArrowDown'&&e.target===toggle){
+     e.preventDefault();setOpen(true);contact.querySelector('a').focus()
+   }
+ })
+ document.addEventListener('keydown',e=>{
+   if(e.key==='Escape'&&toggle.getAttribute('aria-expanded')==='true'){
+     e.preventDefault();e.stopPropagation();close();toggle.focus({preventScroll:true})
+   }
+ },true)
+ for(const event of ['pointerdown','focusin'])document.addEventListener(event,e=>{
+   if(!contact.contains(e.target))close()
+ })
+ addEventListener('scroll',()=>{if(toggle.getAttribute('aria-expanded')==='true')close()},{passive:true})
  const game=bar.querySelector('[data-garden]')
  const label=()=>game.title=game.textContent.trim()
  new MutationObserver(label).observe(game,{subtree:true,characterData:true,childList:true})
