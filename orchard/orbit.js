@@ -26,7 +26,7 @@ export function navigation(){
    const duration=Math.min(280,150+Math.abs(dist)*.16)
    function move(time){
      const t=reduce.matches?1:Math.min(1,Math.max(0,(time-now)/duration))
-     scrollTo({top:from+dist*(1-(1-t)**3),behavior:'instant'})
+     scrollTo({top:from+dist*(t+t*t*(1-t)),behavior:'instant'})
      frame=t<1?requestAnimationFrame(move):0
    }
    move(now)

@@ -27,7 +27,7 @@ const artwork=rows.map((r,i)=>{
  r.prepend(button)
  viewers.push(player(button,years[i]))
  for(const name of ['click','keydown','pointermove'])button.addEventListener(name,()=>{
-   if(name!=='pointermove'||button.hasAttribute('data-drag'))manual.add(i)
+   if(name!=='pointermove'||button.hasAttribute('data-drag')){manual.add(i);poses.delete(i)}
  })
  button.addEventListener('pointercancel',()=>{
    if(!manual.has(i)){frames.delete(i);schedule()}
@@ -63,29 +63,36 @@ strip.onkeydown=e=>{
  e.preventDefault();go(next);tabs[index].focus({preventScroll:true})
 }
 // The poster is a three-quarter view. Offset the midpoint to face the reader.
-const front=[-2,-3,-3,-2,-4,-3,-3,-3,-3,-3,-2,-3]
-const frames=new Map()
+const front=[-2,-3,-3,-2,-3,-3,-3,-3,-3,-3,-2,-3]
+const frames=new Map(),poses=new Map()
 function roll(){
  const top=find('#navbar').getBoundingClientRect().bottom+strip.offsetHeight
  const space=innerHeight-top
  if(!motion.matches){
+   // Share one angle change between neighbours, measured from their snap stops.
+   const line=parseFloat(getComputedStyle(rows[0]).scrollMarginTop)
+   const starts=rows.map(row=>row.getBoundingClientRect().top)
+   const next=starts.findIndex(y=>y>line)
+   const intro=work.getBoundingClientRect().top
+   const position=next<0?rows.length-1:next===0?
+     Math.max(-1,(line-starts[0])/Math.max(1,starts[0]-line-intro)):
+     next-1+(line-starts[next-1])/(starts[next]-starts[next-1])
    artwork.forEach((button,i)=>{
-     if(manual.has(i))return
-     const box=button.getBoundingClientRect()
-     if(box.bottom<top-160||box.top>=innerHeight+160){
-       if(frames.has(i)){viewers[i].release();frames.delete(i)}
+     const distance=position-i
+     if(intro>=innerHeight||Math.abs(distance)>1.15){
+       if(manual.delete(i)||frames.has(i)){viewers[i].release();frames.delete(i);poses.delete(i)}
        return
      }
-     // Map vertical travel to a single clockwise arc. Reversing the scroll
-     // retraces the same frames. Reach each extreme while a sliver is visible.
-     const y=box.top+box.height*.5
-     const x=Math.max(-1,Math.min(1,(top+space*.5-y)/(space*.5+box.height*.22)))
-     const centre=front[i]
-     // Three frames either side of front, 6/56 of a full turn.
-     const frame=centre+Math.round(3*x)
+     // Keep both neighbouring views ready. Five of 56 frames per snap.
+     const step=Math.round(5*Math.min(1,Math.abs(distance)))
+     const frame=front[i]+Math.sign(distance)*step
      if(frame===frames.get(i))return
+     // Scroll from the angle left by a hand turn, without resetting the pose.
+     if(manual.has(i)&&!poses.has(i)){
+       poses.set(i,viewers[i].position()-(frames.get(i)??frame))
+     }
      frames.set(i,frame)
-     viewers[i].preview?.(frame)
+     viewers[i].preview?.(frame+(poses.get(i)??0))
    })
  }
  return top+space*.34
