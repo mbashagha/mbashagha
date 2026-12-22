@@ -11,17 +11,28 @@ export function navigation(){
  shade()
 }
 
-// Wheel users should be able to leave either section with a short gesture.
-// Wait for inertia to stop before aligning the next year.
+// Begin on intent rather than waiting for the end of trackpad momentum.
+// Native scrolling still handles touch, keyboard input and oversized entries.
 {
  const touch=matchMedia('(pointer:coarse)'),reduce=matchMedia('(prefers-reduced-motion: reduce)')
- let timer,travel=0,holding=false
- function cancel(){clearTimeout(timer);travel=0}
- function settle(){
-   const delta=travel
-   cancel()
-   if(holding||touch.matches||document.documentElement.dataset.at==='play'||document.querySelector('dialog[open]'))return
-   const y=scrollY,work=document.querySelector('#work')
+ let frame=0,lastWheel=-Infinity,intent=0,direction=0,held=false,previous=0,holding=false
+ function cancel(){
+   cancelAnimationFrame(frame)
+   frame=0;held=false;intent=0;previous=0
+ }
+ function arrive(target,now){
+   const from=scrollY,dist=target-from
+   held=true
+   const duration=Math.min(280,150+Math.abs(dist)*.16)
+   function move(time){
+     const t=reduce.matches?1:Math.min(1,Math.max(0,(time-now)/duration))
+     scrollTo({top:from+dist*(1-(1-t)**3),behavior:'instant'})
+     frame=t<1?requestAnimationFrame(move):0
+   }
+   move(now)
+ }
+ function destination(sign){
+   const y=scrollY,work=document.getElementById('work')
    const start=y+work.getBoundingClientRect().top
    const stops=[[0,Math.max(0,start-innerHeight)],[start,start]]
    for(const row of work.querySelectorAll('.story')){
@@ -33,27 +44,32 @@ export function navigation(){
    stops.push([end,end])
    for(let i=1;i<stops.length;i++){
      const lo=stops[i-1][1],hi=stops[i][0]
-     if(y<=lo+2||y>=hi-2)continue
-     // A short gesture advances one stop. A longer fling can cross several.
-     const trigger=Math.min(45,(hi-lo)*.25)
-     const next=delta>0?y-lo>trigger:hi-y<trigger
-     scrollTo({top:next?hi:lo,behavior:reduce.matches?'instant':'smooth'})
-     break
+     if(sign>0&&y>=lo-2&&y<hi-2)return hi
+     if(sign<0&&y>lo+2&&y<=hi+2)return lo
    }
- }
- function queue(){
-   if(!travel||holding)return
-   clearTimeout(timer);timer=setTimeout(settle,155)
+   return null
  }
  addEventListener('wheel',e=>{
-   if(touch.matches||e.ctrlKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return
-   travel+=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)
-   queue()
- },{passive:true})
- addEventListener('scroll',queue,{passive:true})
+   if(touch.matches||holding||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||
+      Math.abs(e.deltaY)<=Math.abs(e.deltaX)||document.documentElement.dataset.at==='play'||
+      document.querySelector('dialog[open]'))return
+   const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)
+   const sign=Math.sign(delta),amount=Math.abs(delta),now=performance.now()
+   // Ignore the decaying tail. A reversal or a fresh push can take over.
+   const fresh=(!frame&&now-lastWheel>125)||sign!==direction||
+     (!frame&&amount>=12&&previous<6&&amount>previous*2)
+   if(fresh)cancel()
+   direction=sign;lastWheel=now;previous=amount
+   if(held){e.preventDefault();return}
+   const target=destination(sign)
+   if(target===null){intent=0;return}
+   e.preventDefault()
+   intent+=amount
+   if(intent>=16)arrive(target,now)
+ },{passive:false})
  addEventListener('pointerdown',()=>{cancel();holding=true},{passive:true})
  for(const key of ['pointerup','pointercancel','blur'])addEventListener(key,()=>{holding=false})
- for(const key of ['keydown','portfolio:close','popstate'])addEventListener(key,cancel)
+ for(const key of ['keydown','portfolio:close','popstate','resize'])addEventListener(key,cancel)
 }
 
 // Let the illustration yield space to longer copy on compact screens.
