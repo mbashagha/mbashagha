@@ -32,7 +32,7 @@ export function navigation(){
    }
    move(now)
  }
- function destination(sign){
+ function destination(sign,nearest=false){
    const y=scrollY,work=document.getElementById('work')
    const start=y+work.getBoundingClientRect().top
    const stops=[[0,Math.max(0,start-innerHeight)],[start,start]]
@@ -47,11 +47,38 @@ export function navigation(){
    stops.push([end,end])
    for(let i=1;i<stops.length;i++){
      const lo=stops[i-1][1],hi=stops[i][0]
+     if(nearest){
+       if(y>lo+2&&y<hi-2)return y-lo<hi-y?lo:hi
+       continue
+     }
      if(sign>0&&y>=lo-2&&y<hi-2)return hi
      if(sign<0&&y>lo+2&&y<=hi+2)return lo
    }
    return null
  }
+ // Native touch snapping owns the gesture and momentum. Repair only a
+ // stationary gap, never the readable interior of an oversized chapter.
+ let fingers=false,settleTimer=0
+ function settle(){
+   if(!touch.matches||fingers||document.documentElement.dataset.at==='play'||
+     window.visualViewport?.scale>1.01||document.querySelector('dialog[open]'))return
+   const work=document.getElementById('work')
+   if(!work?.querySelector('.story')||work.getBoundingClientRect().top>2)return
+   const target=destination(0,true)
+   if(target!==null)scrollTo({top:target,behavior:reduce.matches?'instant':'smooth'})
+ }
+ function afterScroll(e){
+   if(!touch.matches)return
+   clearTimeout(settleTimer)
+   if(!fingers)settleTimer=setTimeout(settle,e.type==='scrollend'?45:145)
+ }
+ function fingersChanged(e){
+   fingers=e.touches.length>0
+   clearTimeout(settleTimer)
+   if(!fingers)afterScroll(e)
+ }
+ for(const type of ['touchstart','touchend','touchcancel'])addEventListener(type,fingersChanged,{passive:true})
+ for(const type of ['scroll','scrollend','resize'])addEventListener(type,afterScroll,{passive:true})
  addEventListener('wheel',e=>{
    if(touch.matches||holding||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||
       Math.abs(e.deltaY)<=Math.abs(e.deltaX)||document.documentElement.dataset.at==='play'||

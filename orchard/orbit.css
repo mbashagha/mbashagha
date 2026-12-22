@@ -280,7 +280,7 @@ html #contents #navbar .bar-contact{display:flex}
 
 /* Oversize years remain scrollable between their top and bottom edges. */
 html[data-study=scroll] #work .book .story{
- min-height:calc(100dvh - var(--nav-total) - var(--strip,90px));
+ min-height:calc(var(--year-height,100dvh) - var(--nav-total) - var(--strip,90px));
 }
 @media(max-width:720px){
  html[data-study=scroll] #work .book .story{
@@ -291,6 +291,8 @@ html[data-study=scroll] #work .book .story{
  html[data-study=scroll] #work .book .story .facts{margin-top:clamp(14px,2.8svh,28px)}
 }
 @media(pointer:coarse){
+ /* Browser chrome must not shift every earlier year during a swipe. */
+ #work{--year-height:100svh}
  html[data-at=cover],html[data-at=work]{scroll-snap-type:y mandatory;scroll-padding-bottom:0}
  #contents #cover,#work .sk-hero,#work .story{scroll-snap-align:start}
  #work .sk-hero{scroll-margin-top:var(--nav-total)}
@@ -298,7 +300,7 @@ html[data-study=scroll] #work .book .story{
 }
 @media(max-width:720px) {
  html[data-study=scroll] #work .book .story .turn{
-   width:clamp(112px,calc(100dvh - var(--nav-total) - var(--strip,90px) - var(--intro-space,0px) - var(--copy,0px) - clamp(14px,2.8svh,28px) - 36px),var(--art));
+   width:clamp(112px,calc(var(--year-height,100dvh) - var(--nav-total) - var(--strip,90px) - var(--intro-space,0px) - var(--copy,0px) - clamp(14px,2.8svh,28px) - 36px),var(--art));
  }
 }
 @media(max-width:720px) and (max-height:710px) {
@@ -316,11 +318,11 @@ html[data-study=scroll] #work .book .story{
 html[data-study=scroll] #work .book #y2026{
  --intro-space:var(--intro-height,0px);
  scroll-margin-top:calc(var(--nav-total) + var(--strip,90px) + var(--intro-space));
- min-height:calc(100dvh - var(--nav-total) - var(--strip,90px) - var(--intro-space));
+ min-height:calc(var(--year-height,100dvh) - var(--nav-total) - var(--strip,90px) - var(--intro-space));
 }
 @media(min-width:721px){
  html[data-study=scroll] #work .book #y2026{
-   --art:clamp(150px,calc(100dvh - var(--nav-total) - var(--strip,90px) - var(--intro-space) - 44px),min(37vw,50svh,535px));
+   --art:clamp(150px,calc(var(--year-height,100dvh) - var(--nav-total) - var(--strip,90px) - var(--intro-space) - 44px),min(37vw,50svh,535px));
    padding-block:20px;
  }
 }
