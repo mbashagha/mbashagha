@@ -22,7 +22,7 @@ const artwork=rows.map((r,i)=>{
  r.replaceChildren(copy)
  book.append(r)
  const tab=create('button','date','<img alt="" draggable="false" src="/orchard/'+Shelf.current.objects+'/'+years[i]+'-s.webp"><span>'+labels[i]+'</span>')
- tab.onclick=()=>go(i)
+ tab.onclick=()=>go(i,true)
  strip.append(tab)
  r.prepend(button)
  viewers.push(player(button,years[i]))
@@ -45,14 +45,14 @@ function select(n){
  })
  strip.scrollTo({left:tabs[n].offsetLeft-(strip.clientWidth-tabs[n].offsetWidth)/2,behavior:!motion.matches&&strip.scrollLeft?'smooth':'instant'})
 }
-function go(n,fromCover=false){
+function go(n,animate=false){
  if(n<0||n>=rows.length)return
  select(n)
  work.style.setProperty('--strip',strip.offsetHeight+'px')
  const dest=rows[n]
  clearTimeout(landing)
  landing=0
- if(fromCover&&!motion.matches)landing=setTimeout(finishLanding,1800)
+ if(animate&&!motion.matches)landing=setTimeout(finishLanding,1800)
  dest.scrollIntoView({block:'start',behavior:landing?'smooth':'instant'})
  dispatchEvent(new CustomEvent('portfolio:year',{detail:rows[n].id}))
 }
@@ -60,7 +60,7 @@ strip.onkeydown=e=>{
  const current=tabs.indexOf(e.target)
  const next={ArrowLeft:current-1,ArrowRight:current+1,Home:0,End:rows.length-1}[e.key]
  if(next==null)return
- e.preventDefault();go(next);tabs[index].focus({preventScroll:true})
+ e.preventDefault();e.stopPropagation();go(next,true);tabs[index].focus({preventScroll:true})
 }
 // The poster is a three-quarter view. Offset the midpoint to face the reader.
 const front=[-2,-3,-3,-2,-3,-3,-3,-3,-3,-3,-2,-3]
@@ -120,7 +120,10 @@ function follow(){
  if(root.dataset.at==='play')return
  if(landing){
    const row=rows[index]
-   if(Math.abs(row.getBoundingClientRect().top-parseFloat(getComputedStyle(row).scrollMarginTop))>2)return
+   if(Math.abs(row.getBoundingClientRect().top-parseFloat(getComputedStyle(row).scrollMarginTop))>2){
+     if(Math.abs(row.getBoundingClientRect().top)<innerHeight*1.5)roll()
+     return
+   }
    finishLanding()
  }
  const end=document.documentElement.scrollHeight-innerHeight-scrollY<3
