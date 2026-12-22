@@ -249,7 +249,8 @@ export function player(button,startingKey){
  return {choose,release,preview(frame){
    if(anchor||motion||saveData||reduce.matches)return
    show(frame)
-   if(!cache.has(frame<0?0:6))load(frame<0?0:6,[0,6])
+   if(key==='spin'){if(!cache.has(0))load(0,[0])}
+   else if(!cache.has(frame<0?0:6))load(frame<0?0:6,[0,6])
    idle()
  },position:()=>pendingRestore||last}
 }

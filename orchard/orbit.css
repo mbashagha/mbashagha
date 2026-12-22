@@ -336,6 +336,19 @@ html[data-study=scroll] #work .book #y2026{
 }
 }
 
+/* The mower shares the small rotation cue on the year illustrations. */
+html #contents #cover .sh-plinth .turn .turn-text{
+ position:absolute;inset:auto 1% 1% auto;translate:none;transform:none;display:grid;place-items:center;
+ width:clamp(32px,3vw,38px);height:clamp(32px,3vw,38px);padding:0;gap:0;
+ background:#0c201a70;color:#fffceddf;border:1px solid #ffffff38;border-radius:50%;pointer-events:none
+}
+html #contents #cover .sh-plinth .turn .turn-text span,html #contents #cover .sh-plinth .turn .turn-text::before{display:none}
+html #contents #cover .sh-plinth .turn .turn-text svg{width:22px;height:22px;filter:none}
+html[data-pixel] #contents #cover .sh-plinth .turn .turn-text{
+ right:10%;bottom:20%;border-radius:0;background:#0b2128bf;color:var(--lemon,#ffdc58)
+}
+html[data-pixel] #contents #cover .sh-plinth .turn .turn-text svg{width:19px;height:15px}
+
 #sk-panel .turn .mount.has-cast:before{display:none}
 #sk-panel .turn .has-cast :is(img,canvas:not(.cast)){transform:var(--pose);transform-origin:50% 50%}
 #sk-panel .turn .has-cast canvas.cast{z-index:-1;pointer-events:none}

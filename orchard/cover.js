@@ -25,3 +25,31 @@ shelf.addEventListener('focusin',e=>{
     shelf.scrollTo({left:shelf.scrollLeft+rect.left-outer.left-(shelf.clientWidth-rect.width)/2,behavior:'instant'})
  })
 })
+
+// Four of the mower's 80 views, retraced when returning to the garden.
+{
+ const button=document.querySelector('.sh-plinth .turn')
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+ let visible=false,manual=false,last=-1,raf=0
+ function update(){
+   raf=0
+   if(!visible||manual||reduce.matches||document.documentElement.dataset.at==='play')return
+   const frame=Math.min(4,Math.round(Math.max(0,scrollY)*4/(innerHeight*.57)))
+   if(frame===last)return
+   last=frame
+   turn.preview?.(frame)
+ }
+ function schedule(){if(visible&&!raf)raf=requestAnimationFrame(update)}
+ for(const name of ['click','keydown','pointermove'])button.addEventListener(name,e=>{
+   if(name==='pointermove'&&!button.hasAttribute('data-drag'))return
+   if(name==='keydown'&&!['ArrowLeft','ArrowRight','Home'].includes(e.key))return
+   manual=true
+ })
+ new IntersectionObserver(entries=>{
+   visible=entries.at(-1).isIntersecting
+   if(!visible){last=-1;manual=false}
+   else schedule()
+ }).observe(button)
+ addEventListener('scroll',schedule,{passive:true})
+ addEventListener('portfolio:open',schedule)
+}
