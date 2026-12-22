@@ -278,6 +278,12 @@ html #contents #navbar .bar-contact{display:flex}
 #contents button.turn:focus-visible:not([data-pointer-turn]){outline:2px solid currentColor}
 
 
+/* The second snap area spans the entire reader, so years scroll freely. */
+@media (pointer:coarse) {
+ html[data-at=cover],html[data-at=work]{scroll-snap-type:y mandatory}
+ #contents :is(#cover,#work){scroll-snap-align:start}
+}
+
 #sk-panel .turn .mount.has-cast:before{display:none}
 #sk-panel .turn .has-cast :is(img,canvas:not(.cast)){transform:var(--pose);transform-origin:50% 50%}
 #sk-panel .turn .has-cast canvas.cast{z-index:-1;pointer-events:none}
