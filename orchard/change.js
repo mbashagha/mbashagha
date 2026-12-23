@@ -15,7 +15,7 @@ export function models(view){
        engine?.active(false)
        return
     }
-    if(!loading)loading=import('./daylight.js?v=e0db7f5b08').then(module=>{
+    if(!loading)loading=import('./daylight.js?v=73756a5ccf').then(module=>{
        engine=module.summer(cover,sky)
        capture()
     }).catch(()=>{loading=null})

@@ -1,8 +1,8 @@
-import {navigation} from './orbit.js?v=e0db7f5b08'
+import {navigation} from './orbit.js?v=73756a5ccf'
 import {installMenu} from './menu.js'
-import './photos.js?v=e0db7f5b08'
+import './photos.js?v=73756a5ccf'
 import {storyDate,panelHistory} from '/design/panels.js'
-import {mapReading} from '/design/place.js?v=e0db7f5b08'
+import {mapReading} from '/design/place.js?v=73756a5ccf'
 import {finale,quiet,reveal} from '/design/finish.js'
 // The game and the reader never compete for scroll, steering or focus.
 const doc=document,html=doc.documentElement,one=s=>doc.querySelector(s)
@@ -43,7 +43,7 @@ let intro=html.dataset.at,loadReader,loadGame,game,active=null,navToken=0,first=
 const linkColor=one('meta[name=theme-color]'),workColor=linkColor.content
 const mode=Shelf.mode
 installMenu(document,[...doc.querySelectorAll('[data-edition-picker]')])
-if(Shelf.retro)await import('./pixel.js?v=e0db7f5b08')
+if(Shelf.retro)await import('./pixel.js?v=73756a5ccf')
 navigation()
 const titleText=['Play','Mo Bashagha','Work history'].map((t,i)=>t+' — '+(i===1?'Product Designer':'Mo Bashagha'))
 const at=()=>html.dataset.at
@@ -125,7 +125,7 @@ async function enter(stage,opts={}){
  if(cold) {
   // A direct work URL is fully readable before WebGL and the movie have loaded.
   if(!loadReader){
-   loadReader=Promise.all([import('/orchard/cover.js?v=e0db7f5b08'),import('/orchard/page.js?v=e0db7f5b08')])
+   loadReader=Promise.all([import('/orchard/cover.js?v=73756a5ccf'),import('/orchard/page.js?v=73756a5ccf')])
    loadReader.catch(e=>console.error('Portfolio interaction failed',e))
   }
   if(!initial||!opening.used){

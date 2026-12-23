@@ -120,10 +120,10 @@
  const id=root.dataset.design,base='/orchard/'
  if(scene!=='play'){
    for(const f of Shelf.retro?['/orchard/fonts/jersey-20.woff2']:['/design/type/dm-sans-latin-standard-normal.woff2','/design/type/fraunces-latin-full-normal.woff2'])add(f,'font')
-   for(const path of ['page.js?v=e0db7f5b08','cover.js?v=e0db7f5b08',...(id==='shelf'?['turn.js?v=e0db7f5b08']:[])])add(base+path)
+   for(const path of ['page.js?v=73756a5ccf','cover.js?v=73756a5ccf',...(id==='shelf'?['turn.js?v=73756a5ccf']:[])])add(base+path)
 
  }else add(Shelf.gameSource)
- add('/design/place.js?v=e0db7f5b08')
+ add('/design/place.js?v=73756a5ccf')
  add('/design/panels.js')
  add('/design/finish.js')
  let done=false,early=null
@@ -171,12 +171,12 @@
 }
 </script>
 <link rel="stylesheet" href="/orchard/folio.css">
-<script type="module" src="/orchard/experience.js?v=e0db7f5b08"></script>
+<script type="module" src="/orchard/experience.js?v=73756a5ccf"></script>
 <link rel="stylesheet" href="/orchard/menu.css">
 <link rel="stylesheet" href="/orchard/summer.css">
 <script>if(Shelf.retro){const css=document.createElement('link');css.rel='stylesheet';css.href='/orchard/pixel.css';document.head.append(css)}</script>
 <link rel="stylesheet" href="/orchard/orbit.css">
-<link rel="stylesheet" href="/orchard/chapters.css?v=e0db7f5b08">
+<link rel="stylesheet" href="/orchard/chapters.css?v=73756a5ccf">
 </head>
 <body>
 <template id="game-mark"><img data-flower alt="" width="42" height="42"></template>

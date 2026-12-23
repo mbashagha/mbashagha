@@ -204,12 +204,24 @@ export function player(button,startingKey){
    anchor={id:e.pointerId,x:e.clientX,y:e.clientY,previous:e.clientX,time:e.timeStamp,speed:0,unit:-count/(button.getBoundingClientRect().width*1.23)}
    button.setPointerCapture(e.pointerId)
  })
+ // Pointer capture alone cannot keep the browser from taking a diagonal
+ // drag for scrolling. Decide once, allowing a thumb to follow a short arc.
+ function axis(a,point){
+   if(a.axis)return a.axis
+   const x=Math.abs(point.clientX-a.x),y=Math.abs(point.clientY-a.y)
+   if(Math.max(x,y)<5)return
+   return a.axis=y>1.32*x?'scroll':'turn'
+ }
+ button.addEventListener('touchmove',e=>{
+   if(anchor&&e.touches.length===1&&e.cancelable&&axis(anchor,e.touches[0])==='turn')
+     e.preventDefault()
+ },{passive:false})
  button.addEventListener('pointermove',e=>{
    const a=anchor
    if(!a||a.id!==e.pointerId)return
    const dx=e.clientX-a.x
    if(!drag){
-     if(Math.abs(dx)<=4||Math.abs(dx)<Math.abs(e.clientY-a.y))return
+     if(e.pointerType==='touch'?axis(a,e)!=='turn':Math.abs(dx)<=4||Math.abs(dx)<Math.abs(e.clientY-a.y))return
      stop();a.start=last
      button.dataset.drag='1';drag=true
    }

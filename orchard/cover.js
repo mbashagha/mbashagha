@@ -1,6 +1,6 @@
-import {player} from './turn.js?v=e0db7f5b08'
+import {player} from './turn.js?v=73756a5ccf'
 const turn=player(document.querySelector('.sh-plinth .turn'),'spin')
-import {models} from './change.js?v=e0db7f5b08'
+import {models} from './change.js?v=73756a5ccf'
 if(!Shelf.retro)models(turn)
 else addEventListener('scene:reset',()=>turn.choose('spin',turn.position?.()||0))
 new IntersectionObserver(changes=>{
