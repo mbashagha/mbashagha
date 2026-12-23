@@ -297,8 +297,6 @@ html[data-study=scroll] #work .book .story{
  /* Browser chrome must not shift every earlier year during a swipe. */
  #work{--year-height:100svh}
  html[data-at=cover],html[data-at=work]{scroll-snap-type:y mandatory;scroll-padding-bottom:0}
- /* Let touch momentum reach the nearest year. The idle handler settles wider gaps. */
- @media(max-width:720px){html[data-at=work]{scroll-snap-type:y proximity}}
  #contents #cover,#work .sk-hero,#work .story{scroll-snap-align:start}
  #work .sk-hero{scroll-margin-top:var(--nav-total)}
  #work footer{scroll-snap-align:end}
@@ -331,28 +329,11 @@ html[data-study=scroll] #work .book #y2026{
    padding-block:20px;
  }
 }
-/* Share the heading line with the status so the sprout can use the normal art size. */
-@media(max-width:720px){
- html[data-study=scroll] #contents #work .sk-hero{position:relative;padding:14px 0 10px;gap:10px}
- html[data-study=scroll] #contents #work .sk-hero h1{font-size:min(9vw,42px)!important}
- html[data-study=scroll] #contents #work .sk-hero .sk-job{padding:0}
- html[data-study=scroll] #contents #work .sk-hero .sk-job p:first-child{position:absolute;right:0;top:calc(14px + min(4.5vw,21px));transform:translateY(-50%);margin:0;font-size:14px}
- html[data-study=scroll] #contents #work .sk-hero .sk-job h2{font-size:clamp(17px,4.9vw,21px)!important;line-height:1.14!important;margin:0 0 6px;max-width:none}
- html[data-study=scroll] #work .book #y2026{padding-block:2px 8px}
- html[data-study=scroll] #work .book #y2026 .facts{margin-top:0}
- html[data-study=scroll] #work .book #y2026 .turn{width:var(--art)}
- html[data-pixel] #contents #work .sk-hero #sk-title .pixel-type{width:min(66%,300px)}
- html[data-pixel] #contents #work .sk-hero .sk-job p:first-child{font-size:17px!important}
- html[data-pixel] #contents #work .sk-hero .sk-job h2{font-size:20px!important}
-}
-@media(max-width:720px) and (max-height:790px){
- html[data-study=scroll] #work .book #y2026 .turn{margin-top:-3svh!important}
- html[data-study=scroll] #work .book #y2026 .facts h2{margin-top:-.65em}
-}
-@media(max-width:360px) and (max-height:650px){
- html[data-study=scroll] #contents #work .sk-hero{gap:5px;padding-bottom:4px}
- html[data-study=scroll] #contents #work .sk-hero .sk-job p:last-child{font-size:13px!important}
- html[data-study=scroll] #work .book #y2026 .turn{width:min(var(--art),29svh)}
+@media(max-width:720px) and (max-height:760px){
+ html[data-study=scroll] #work .sk-hero{padding:12px 0 8px;gap:10px}
+ html[data-study=scroll] #contents #work .sk-hero .sk-job h2{font-size:20px!important;line-height:1.12!important;margin-block:6px}
+ html[data-study=scroll] #work .book #y2026{padding-block:4px 8px}
+ html[data-study=scroll] #work .book #y2026 .facts{margin-top:4px}
 }
 html[data-pixel] #navbar .bar-name span{
  display:block;width:clamp(164px,6.15em,250px);max-width:100%;aspect-ratio:164/27;text-indent:-9999px;overflow:hidden;
