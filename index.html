@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-design="shelf" data-study="scroll" style="--site-paper:#151515">
+<html lang="en" data-design="shelf" data-study="scroll" data-layout="chapters" style="--site-paper:#151515">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -92,7 +92,7 @@
    if(playing||document.documentElement.dataset.at==='cover')url.hash=''
    else{
      const year=document.querySelector('#work .story[data-current]')
-     url.hash=year&&year.id!=='y2026'?year.id:'work'
+     url.hash=year&&year.id!=='ynow'?year.id:'work'
    }
    return url.href
  }
@@ -120,10 +120,10 @@
  const id=root.dataset.design,base='/orchard/'
  if(scene!=='play'){
    for(const f of Shelf.retro?['/orchard/fonts/jersey-20.woff2']:['/design/type/dm-sans-latin-standard-normal.woff2','/design/type/fraunces-latin-full-normal.woff2'])add(f,'font')
-   for(const path of ['page.js','cover.js',...(id==='shelf'?['turn.js']:[])])add(base+path)
+   for(const path of ['page.js?v=e0db7f5b08','cover.js?v=e0db7f5b08',...(id==='shelf'?['turn.js?v=e0db7f5b08']:[])])add(base+path)
 
  }else add(Shelf.gameSource)
- add('/design/place.js')
+ add('/design/place.js?v=e0db7f5b08')
  add('/design/panels.js')
  add('/design/finish.js')
  let done=false,early=null
@@ -171,11 +171,12 @@
 }
 </script>
 <link rel="stylesheet" href="/orchard/folio.css">
-<script type="module" src="/orchard/experience.js"></script>
+<script type="module" src="/orchard/experience.js?v=e0db7f5b08"></script>
 <link rel="stylesheet" href="/orchard/menu.css">
 <link rel="stylesheet" href="/orchard/summer.css">
 <script>if(Shelf.retro){const css=document.createElement('link');css.rel='stylesheet';css.href='/orchard/pixel.css';document.head.append(css)}</script>
 <link rel="stylesheet" href="/orchard/orbit.css">
+<link rel="stylesheet" href="/orchard/chapters.css?v=e0db7f5b08">
 </head>
 <body>
 <template id="game-mark"><img data-flower alt="" width="42" height="42"></template>
@@ -204,7 +205,6 @@
   </div>
   <div class="sh-plinth"><button type="button" class="turn" aria-label="Drag to turn the lawnmower. Drag, press or use the left and right arrow keys."><span class="mount"><img loading="lazy" width="600" height="600" alt="" draggable="false" data-paint="hero"><canvas aria-hidden="true" width="460" height="460" hidden></canvas></span><span class="turn-text"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 3 3-3 3M9 11H6.5c-6 0-6 7 5.5 7s11-7 6-7H16"/> <path d="M12 9V4" stroke-width="1.6"/></svg><span>Drag to turn</span></span></button></div>
  </div>
- <nav class="sh-dock" aria-label="View each year of work"><button type="button" data-curio="0" aria-label="View 2026, a sprout with a chat bubble on its pot, a small US flag and a daisy on the back"><img data-year="2026" alt="" width="93" height="93" loading="lazy"><span>2026</span></button><button type="button" data-curio="1" aria-label="View 2025, conversation bubbles"><img data-year="2025" alt="" width="93" height="93" loading="lazy"><span>2025</span></button><button type="button" data-curio="2" aria-label="View 2024, a compass"><img data-year="2024" alt="" width="93" height="93" loading="lazy"><span>2024</span></button><button type="button" data-curio="3" aria-label="View 2023, a globe"><img data-year="2023" alt="" width="93" height="93" loading="lazy"><span>2023</span></button><button type="button" data-curio="4" aria-label="View 2022, a camera"><img data-year="2022" alt="" width="93" height="93" loading="lazy"><span>2022</span></button><button type="button" data-curio="5" aria-label="View 2021, two bank cards and a coin"><img data-year="2021" alt="" width="93" height="93" loading="lazy"><span>2021</span></button><button type="button" data-curio="6" aria-label="View 2020, a laptop showing a group video call"><img data-year="2020" alt="" width="93" height="93" loading="lazy"><span>2020</span></button><button type="button" data-curio="7" aria-label="View 2019, three game pieces"><img data-year="2019" alt="" width="93" height="93" loading="lazy"><span>2019</span></button><button type="button" data-curio="8" aria-label="View 2018, a smartphone"><img data-year="2018" alt="" width="93" height="93" loading="lazy"><span>2018</span></button><button type="button" data-curio="9" aria-label="View 2017, two coins"><img data-year="2017" alt="" width="93" height="93" loading="lazy"><span>2017</span></button><button type="button" data-curio="10" aria-label="View 2015-16, a plane"><img data-year="2015" alt="" width="93" height="93" loading="lazy"><span>2015–16</span></button><button type="button" data-curio="11" aria-label="View 2012-14, a computer"><img data-year="2012" alt="" width="93" height="93" loading="lazy"><span>2012–14</span></button></nav>
 </div></section>
 <script>
 {const hero=document.querySelector('img[data-paint=hero]')
@@ -228,15 +228,9 @@ if(document.documentElement.dataset.at==='cover')window.moOpening.prints()}
    <main aria-labelledby="sk-title">
     <div class="sk-hero">
      <h1 id="sk-title">Work <i class="type-tail">history</i></h1>
-     <div class="sk-job"><p><span></span>Currently</p><h2>Lead IC designer for WhatsApp’s Growth &amp; Broadcast Pillar</h2><p>Growth, Status, Channels and New Bets.</p></div>
-    </div>
-    <div class="sk-rail">
-     <label class="sk-years"><span>2012 – 2026</span><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg><select aria-label="Jump to year"><option value="">All years</option><option value="0">2026</option><option value="1">2025</option><option value="2">2024</option><option value="3">2023</option><option value="4">2022</option><option value="5">2021</option><option value="6">2020</option><option value="7">2019</option><option value="8">2018</option><option value="9">2017</option><option value="10">2015–16</option><option value="11">2012–14</option></select></label>
-     <span class="sk-key">Career milestone</span>
-     <a href="mailto:mbashagha@gmail.com" class="sk-reach">Email</a>
-     <div class="sk-view" role="group" aria-label="Work layout"><button type="button" aria-pressed="true" aria-label="Show objects" title="Objects"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g stroke="none" fill="currentColor"><rect x="3" y="3" rx="1.5" width="7.75" height="7.75"/><rect x="13" y="13" rx="1.5" width="7.75" height="7.75"/><rect x="13" y="3" rx="1.5" width="7.75" height="7.75"/><rect x="3" y="13" rx="1.5" width="7.75" height="7.75"/></g></svg><span>Objects</span></button><button type="button" aria-pressed="false" aria-label="Show list" title="List"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16" stroke-width="2.3"/></svg><span>List</span></button></div>
     </div>
     <div class="sk-entries">
+ <section id="ynow" class="sk-group" tabindex="-1" aria-labelledby="dt-now"><button type="button" class="sk-model" aria-label="WhatsApp logo"></button><h2 id="dt-now">Currently</h2><ul role="list"><li>I’m the lead IC designer for WhatsApp’s Growth &amp; Broadcast Pillar.</li><li>I work on Growth, Status, Channels and New Bets.</li></ul></section>
  <section id="y2026" aria-labelledby="dt-0" class="sk-group" tabindex="-1">
    <div class="sk-card">
      <button class="sk-model" data-curio="0" type="button" aria-label="Explore 2026 and rotate a sprout with a chat bubble on its pot, a small US flag and a daisy on the back" aria-haspopup="dialog" aria-controls="sk-panel">

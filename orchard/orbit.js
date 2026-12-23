@@ -70,7 +70,7 @@ export function navigation(){
  function arrive(target,now){
    const from=scrollY,dist=target-from
    held=true
-   const duration=Math.min(340,180+Math.abs(dist)*.21)
+   const duration=Math.min(295,158+Math.abs(dist)*.20)
    function move(time){
      const t=reduce.matches?1:Math.min(1,Math.max(0,(time-now)/duration))
      scrollTo({top:from+dist*(t+t*t*(1-t)),behavior:'instant'})
@@ -91,7 +91,7 @@ export function navigation(){
      const rect=row.getBoundingClientRect()
      const pos=y+rect.top-parseFloat(getComputedStyle(row).scrollMarginTop)
      const bottom=Math.max(pos,y+rect.bottom-innerHeight)
-     if(row.id==='y2026')stops[1][1]=Math.max(start,bottom)
+     if(row.id==='ynow')stops[1][1]=Math.max(start,bottom)
      else stops.push([pos,bottom])
    }
    const end=document.documentElement.scrollHeight-innerHeight
@@ -181,9 +181,9 @@ export function navigation(){
 if(document.documentElement.dataset.study==='scroll'){
  // Resolve the first chapter before deep links scroll to a later year.
  function measureIntro(){
-   const first=document.querySelector('#y2026'),work=document.getElementById('work')
+   const first=document.querySelector('#work .story'),work=document.getElementById('work')
    if(first&&work&&first.classList.contains('story')&&work.offsetHeight){
-     const next=document.querySelector('#y2025')
+     const next=first.nextElementSibling
      const extra=first.getBoundingClientRect().top-work.getBoundingClientRect().top-parseFloat(getComputedStyle(next).scrollMarginTop)
      work.style.setProperty('--intro-height',Math.max(0,extra)+'px')
    }

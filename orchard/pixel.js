@@ -126,7 +126,3 @@ const chevron=tile(7,10,'M0 0h3v2h2v2h2v2H5v2H3v2H0V8h2V6h2V4H2V2H0z')
 for(const s of document.querySelectorAll('.sk-nav button'))s.innerHTML=chevron
 document.querySelector('.sk-close').innerHTML=tile(10,10,'M0 0h2v2h2v2h2V2h2V0h2v2H8v2H6v2h2v2h2v2H8V8H6V6H4v2H2v2H0V8h2V6h2V4H2V2H0z')
 for(const s of document.querySelectorAll('.sk-badge'))s.innerHTML=turnIcon
-const [grid,list]=document.querySelectorAll('.sk-view button svg')
-grid.outerHTML=tile(12,12,'M0 0h5v5H0zM7 0h5v5H7zM0 7h5v5H0zM7 7h5v5H7z')
-list.outerHTML=tile(12,12,'M0 1h12v2H0zM0 5h12v2H0zM0 9h12v2H0z')
-document.querySelector('.sk-years svg').outerHTML=tile(10,6,'M0 0h10v2H8v2H6v2H4V4H2V2H0z')

@@ -1,4 +1,4 @@
-import {player} from './turn.js'
+import {player} from './turn.js?v=e0db7f5b08'
 const root=document.documentElement, find=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s))
 const work=find('#work'),book=find('.sk-entries'),rows=all('.sk-group'),template=find('#sk-panel .turn')
 const years=rows.map(r=>r.id.slice(1)),labels=rows.map(r=>r.querySelector('h2').textContent)
@@ -36,6 +36,79 @@ const artwork=rows.map((r,i)=>{
  return button
 })
 const tabs=[...strip.children]
+const pinned=create('div','timeline-head')
+function measureStrip(){
+ const height=pinned.getBoundingClientRect().height
+ if(height)work.style.setProperty('--strip',height+'px')
+}
+{
+ const title=find('#work .sk-hero')
+ title.before(pinned)
+ pinned.append(title,strip)
+ tabs[0].querySelector('span').textContent='Now'
+ tabs[0].setAttribute('aria-label','Currently')
+ // Measure before the browser restores a deep link or a snapped chapter.
+ function fit(){
+   const heights=rows.map(row=>row.querySelector('.facts').getBoundingClientRect().height)
+   measureStrip()
+   rows.forEach((row,i)=>row.style.setProperty('--copy',Math.ceil(heights[i])+'px'))
+ }
+ fit()
+ addEventListener('resize',fit)
+ addEventListener('portfolio:open',fit)
+ document.fonts.ready.then(fit)
+
+ // A changing browser toolbar otherwise moves the ninth chapter by
+ // nine times the height change under a finger. Keep the snap points
+ // fixed through touch and momentum, then resize around the landing.
+ const cover=find('#cover')
+ let held=null,fingers=0,timer
+ function unpin(restore){
+   if(!held)return
+   clearTimeout(timer)
+   const changed=restore&&held.width===innerWidth&&held.height!==innerHeight
+   const line=parseFloat(getComputedStyle(rows[0]).scrollMarginTop)
+   const tolerance=Math.abs(innerHeight-held.height)+3
+   const stop=changed&&rows.find(row=>Math.abs(row.getBoundingClientRect().top-line)<tolerance)
+   held=null
+   work.style.removeProperty('--chapter')
+   cover.style.removeProperty('min-height')
+   cover.style.removeProperty('max-height')
+   if(stop&&(window.visualViewport?.scale??1)===1){
+     fit()
+     stop.scrollIntoView({block:'start',behavior:'instant'})
+   }
+ }
+ function hold(e){
+   fingers=e.touches.length
+   clearTimeout(timer)
+   if(fingers!==1)return unpin(false)
+   if(held||root.dataset.at==='play'||(window.visualViewport?.scale??1)!==1)return
+   held={width:innerWidth,height:innerHeight}
+   const height=cover.getBoundingClientRect().height+'px'
+   work.style.setProperty('--chapter',getComputedStyle(rows[0]).minHeight)
+   cover.style.minHeight=height
+   cover.style.maxHeight=height
+ }
+ function settle(e){
+   if(e.touches)fingers=e.touches.length
+   if(e.type==='scroll')book.toggleAttribute('data-scrolling',true)
+   if(!held&&!book.hasAttribute('data-scrolling'))return
+   if(held&&held.width!==innerWidth)unpin(false)
+   if(fingers)return
+   clearTimeout(timer)
+   timer=setTimeout(()=>{
+     book.removeAttribute('data-scrolling')
+     unpin(true)
+   },e.type==='scrollend'?50:175)
+ }
+ addEventListener('touchstart',hold,{passive:true})
+ for(const event of ['touchend','touchcancel','scroll','scrollend','resize'])addEventListener(event,settle,{passive:true})
+ for(const event of ['portfolio:year','portfolio:cover','portfolio:close','pagehide'])addEventListener(event,()=>{
+   book.removeAttribute('data-scrolling')
+   unpin(false)
+ })
+}
 function select(n){
  index=n
  rows.forEach((r,i)=>{
@@ -50,7 +123,7 @@ function select(n){
 function go(n,animate=false){
  if(n<0||n>=rows.length)return
  select(n)
- work.style.setProperty('--strip',strip.offsetHeight+'px')
+ measureStrip()
  const dest=rows[n]
  clearTimeout(landing)
  landing=0
@@ -70,17 +143,38 @@ strip.onkeydown=e=>{
  e.preventDefault();e.stopPropagation();go(next,true);tabs[index].focus({preventScroll:true})
 }
 // The poster is a three-quarter view. Offset the midpoint to face the reader.
-const front=[-2,-3,-3,-2,-3,-3,-3,-3,-3,-3,-2,-3]
+const front=[-2,-2,-3,-3,-2,-3,-3,-3,-3,-3,-3,-2,-3]
 const frames=new Map(),poses=new Map(),arrivals=new Map()
+// The moving rule belongs to the space between two stops. It should
+// already be gone during the long, slow tail of a native iOS snap.
+// Measure both edges, including the previous stop when a browser toolbar
+// exposes the next row in the bottom safe area. No timeout at either edge.
+const levels=rows.map(()=>0)
+function separators(starts,line){
+ const room=innerHeight-line
+ const edge=Math.min(80,Math.max(28,room*.105),room*.18)
+ const fade=Math.min(80,room*.135)
+ if(fade<=0)return
+ for(let i=1;i<starts.length;i++){
+   const clearance=Math.min(starts[i]-line,innerHeight-starts[i],line-starts[i-1])
+   const u=Math.min(1,Math.max(0,(clearance-edge)/fade))
+   const value=Math.round(100*u*u*(3-2*u))
+   if(value===levels[i])continue
+   levels[i]=value
+   if(value)rows[i].style.setProperty('--rule',value/100)
+   else rows[i].style.removeProperty('--rule')
+ }
+}
 let lastPosition=0
 function roll(){
- const top=find('#navbar').getBoundingClientRect().bottom+strip.offsetHeight
+ const top=find('#navbar').getBoundingClientRect().bottom+pinned.getBoundingClientRect().height
  const space=innerHeight-top
+ const line=parseFloat(getComputedStyle(rows[1]).scrollMarginTop)
+ const starts=rows.map(row=>row.getBoundingClientRect().top)
+ const intro=work.getBoundingClientRect().top
+ separators(starts,line)
  if(!motion.matches){
    // Share one angle change between neighbours, measured from their snap stops.
-   const line=parseFloat(getComputedStyle(rows[1]).scrollMarginTop)
-   const starts=rows.map(row=>row.getBoundingClientRect().top)
-   const intro=work.getBoundingClientRect().top
    starts[0]=intro+line
    const next=starts.findIndex(y=>y>line)
    const position=next<0?rows.length-1:next===0?-Math.min(1,intro/innerHeight):
@@ -133,13 +227,13 @@ motion.addEventListener('change',()=>{
  frames.clear();arrivals.clear();schedule()
 })
 new ResizeObserver(()=>requestAnimationFrame(()=>{
- work.style.setProperty('--strip',strip.offsetHeight+'px')
+ measureStrip()
  const tab=tabs[index],bounds=strip.getBoundingClientRect(),rect=tab.getBoundingClientRect()
  if(rect.left<bounds.left-1||rect.right>bounds.right+1){
    strip.scrollTo({left:tab.offsetLeft-(strip.clientWidth-tab.offsetWidth)/2,behavior:'instant'})
  }
  schedule()
-})).observe(strip)
+})).observe(pinned)
 // Keep the selected destination steady while passing intervening years.
 let landing=0
 function finishLanding(){
@@ -156,7 +250,7 @@ function follow(){
  if(landing){
    const row=rows[index]
    if(Math.abs(row.getBoundingClientRect().top-parseFloat(getComputedStyle(row).scrollMarginTop))>2){
-     if(Math.abs(row.getBoundingClientRect().top)<innerHeight*1.5)roll()
+     roll()
      return
    }
    finishLanding()
@@ -170,12 +264,6 @@ function follow(){
 }
 function schedule(){if(!tick)tick=requestAnimationFrame(follow)}
 for(const name of ['scroll','resize','portfolio:open'])addEventListener(name,schedule,{passive:true})
-all('#cover [data-curio]').forEach(btn=>{
- btn.removeAttribute('aria-haspopup');btn.removeAttribute('aria-controls')
- const i=+btn.dataset.curio
- btn.setAttribute('aria-label','Go to '+labels[i])
- btn.onclick=()=>{rows[i].focus({preventScroll:true});go(i,true)}
-})
 addEventListener('portfolio:channels',e=>go(years.indexOf(e.detail.year||'2023')))
 addEventListener('portfolio:settled',e=>{
  if(e.detail.stage!=='work')return
@@ -183,6 +271,5 @@ addEventListener('portfolio:settled',e=>{
 
  schedule()
 })
-find('.sk-rail')?.remove()
 select(index)
 schedule()

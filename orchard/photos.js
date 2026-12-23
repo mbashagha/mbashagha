@@ -33,9 +33,3 @@ function updateView(){
 }
 updateView()
 for(const name of ['portfolio:cover','portfolio:open'])addEventListener(name,updateView)
-const caps=()=>document.querySelectorAll('.sk-view button').forEach(el=>{
- if(el.getAttribute('aria-pressed')==='true')el.dataset.cap='minor'
- else delete el.dataset.cap
-})
-new MutationObserver(caps).observe(document.querySelector('.sk-view'),{subtree:true,attributes:true,attributeFilter:['aria-pressed']})
-caps()
