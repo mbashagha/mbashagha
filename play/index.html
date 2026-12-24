@@ -16,9 +16,8 @@ if(window===window.parent&&location.protocol.startsWith('http')){
 <title>Play — Mo Bashagha</title>
 <link rel="icon" href="../favicon.svg">
 <link rel="stylesheet" href="../portfolio-ui.css">
-<link rel="stylesheet" href="./garden.css?v=92">
-<link rel="modulepreload" href="../vendor/three.module.min.js">
-<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<link rel="stylesheet" href="./garden.css?v=100">
+<link rel="modulepreload" href="./js/film.js">
 </head>
 <body data-game="3d" class="preparing">
 <div id="garden-loading" role="status">
@@ -26,55 +25,31 @@ if(window===window.parent&&location.protocol.startsWith('http')){
   <span>Preparing the garden…</span>
 </div>
 <div id="arrival-scene" hidden>
-  <video id="arrival" playsinline muted preload="none" disablepictureinpicture aria-hidden="true"></video>
   <span id="film-loading" role="status">Preparing the garden…</span>
   <button id="intro-audio" aria-pressed="false" aria-label="Intro sound" title="Intro sound">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="off" d="m17 10 5 5m0-5-5 5"/><path class="on" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="off" d="m17 10 5 5m0-5-5 5"/><path class="on" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg><span></span>
   </button>
   <button id="skip-intro" type="button">Skip intro <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 7 5-7 5zM15 5v10"/></svg></button>
 </div>
-<script>// Begin buffering as the HTML arrives. The game imports and decodes in parallel.
-window.gardenFilm=(()=>{
-  const url=new URL(location.href),q=url.searchParams;
-  const gameOnly=q.get('view')!=='portfolio'&&url.hash!=='#work';
-  const pref='mo:photoreal:play-intro';
-  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const net=navigator.connection;
-  const poster=innerWidth/innerHeight<=.75?'./wheel-tall.jpg?v=90':'./wheel.jpg?v=90',tall='./wheel-tall.mp4?v=90',wide='./wheel.mp4?v=90';
-  const offline=wide.startsWith('data:');
-  // Chrome may report a stale cellular speed even on a fast local connection.
-  // Use fresh stylesheet timings as a second signal when they exist.
-  const styles=performance.getEntriesByType('resource').filter(r=>r.name.endsWith('.css')&&r.transferSize>0);
-  const fast=styles.length>0&&styles.every(r=>r.duration<40);
-  // Without a link estimate, look at the delivered CSS body while the engine
-  // and second stylesheet are competing for bandwidth. Ignore connection
-  // setup time, cache hits, tiny files and unavailable timing fields.
-  const constrained=net?.downlink>0 ? net.downlink<8.5 : styles.some(r=>{
-    const ms=r.responseEnd-r.responseStart;
-    return r.responseStart>0&&r.encodedBodySize>=8192&&ms>=50&&r.encodedBodySize*8<2750*ms;
-  });
-  const light=!offline&&(net?.saveData||(!fast&&constrained));
-  // Remember the intro preference only. A round lives in this document.
-  let auto=true;
-  try{auto=localStorage.getItem(pref)!=='off'}catch{}
-  const start=gameOnly&&auto&&!reduced&&q.get('intro')!=='0'&&(offline||!net?.saveData);
-  function source(portrait){
-    if(light)return portrait?'./wheel-tall-light.mp4?v=90':'./wheel-light.mp4?v=90';
-    return portrait?tall:wide;
-  }
-  if(gameOnly&&!net?.saveData)document.getElementById('garden-still').src=poster;
-  if(start){
-    const v=document.getElementById('arrival');
-    const portrait=innerWidth/innerHeight<=.75;
-    v.classList.toggle('portrait-source',portrait);
-    v.preload='auto';
-    v.poster=poster;
-    v.src=source(portrait);
-  }
-  return {auto,pref,reduced,start,light,source,
-    get poster(){return innerWidth/innerHeight<=.75?'./wheel-tall.jpg?v=90':'./wheel.jpg?v=90'}};
-})();
-</script>
+<script>{
+// Whether this visit opens with the film: the site's own setting, and its care for slow lines and people who prefer less motion.
+const url=new URL(location.href),q=url.searchParams,pref='mo:photoreal:play-intro',net=navigator.connection,$=i=>document.getElementById(i);
+const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;let auto=true;try{auto=localStorage.getItem(pref)!=='off'}catch{}
+const start=auto&&!reduced&&q.get('intro')!=='0'&&!net?.saveData&&q.get('view')!=='portfolio'&&url.hash!=='#work';
+window.gardenFilm={auto,pref,reduced,start};
+if(!start&&!net?.saveData)$('garden-still').src=innerWidth/innerHeight<.95?'./still-tall.webp':'./still-wide.webp';
+$('intro-audio').querySelector('span').textContent=(matchMedia('(pointer:coarse)').matches?'Tap':'Click')+' for sound';
+const plain=window.fetch.bind(window),SMALL=new URL('small/',location.href).href,FIRST={"all":["plate.json","walk.json","cookie.webp","env.webp","body.bin","mower.bin","hands-far.bin","head.bin","head-skin.webp","head-normal.webp","head-surface.webp","floorA-sun.webp","floorA-fill.webp","light-sun.webp","light-fill.webp","plants-far.bin","light.bin"],"coarse":["hair-45.bin","trees-42.bin"],"fine":["hair-60.bin","trees-100.bin"],"tall":["p2.webp","d2.bin","p5.webp","d5.bin","p3.webp","d3.bin"],"wide":["p2.webp","d2.bin","p3.webp","d3.bin","p4.webp","d4.bin"]},sent=new Map();let got=0,all=0,ready=false;
+const count=r=>{if(ready||!all||!r.ok||!r.body)return r;const p=r.body.getReader();return new Response(new ReadableStream({async pull(c){const {done,value}=await p.read();if(done)return c.close();got+=value.length;if(!ready)$('garden-loading').querySelector('span').textContent='Preparing the garden… '+Math.min(99,Math.round(got/all*100))+'%';c.enqueue(value)}}),{status:r.status,headers:r.headers})};
+window.fetch=(u,o)=>{const k=!o&&String(u&&u.url||u),p=sent.get(k);if(p){sent.delete(k);return p}return plain(u,o)};
+const early=()=>{const c=matchMedia('(pointer:coarse)').matches,t=innerWidth/innerHeight<.85,l=[...FIRST.all,...FIRST[c?'coarse':'fine'],...FIRST[t?'tall':'wide']];all=(c?912550:1513859)+(t?1975458:2094219)+2319500;
+  const h=new URL('shared/helper.js',location.href).href,q=plain(h);q.catch(()=>{});sent.set(h,q);   // the helper that unpacks them
+  for(const f of l){const u=SMALL+f,p=plain(u).then(count);p.catch(()=>{});sent.set(u,p)}
+  for(const f of ["js/a.js","js/2ZAR22FG.js","js/UHU4GOOS.js","js/TAOHQQKY.js","js/T5DQHUKO.js"]){const e=document.createElement('link');e.rel='modulepreload';e.href=f;document.head.append(e)}};
+// The controls and the film first. Then the garden, behind it.
+(async()=>{let page=null;try{if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));page=await import('./js/film.js');await opening.loaded;early();await import('./js/a.js');ready=true}
+  catch(e){if(page)page.fail(e);else{console.error(e);document.body.classList.remove('preparing');$('error').hidden=false;$('retry').onclick=()=>location.reload();$('fallback').onclick=()=>document.body.classList.add('portfolio-open')}}})();
+}</script>
 <canvas id="garden" tabindex="0" aria-label="Lawnmower game. Tap a destination, drag the joystick or the lawn to steer, or use the arrow keys or WASD. Press Space to pause."></canvas>
 <div class="scrim"></div>
 <div id="top">
@@ -97,12 +72,13 @@ window.gardenFilm=(()=>{
   </div>
   <div id="tools">
     <button id="mow-all" type="button" title="Finish the lawn and see my work">Mow all</button>
-    <button id="view" aria-label="Wide camera" title="Wide camera" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></svg></button>
+    <button id="view" aria-label="First person" title="First person" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></svg></button>
     <button id="audio" aria-label="Mower sound" title="Mower sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="off" d="m17 10 5 5m0-5-5 5"/><path class="on" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg></button>
+    <button id="person" type="button" data-play="view" data-now="behind" aria-label="First person" title="First person"><svg class="eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg><svg class="walk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.2" r="3.7"/><path d="M4.8 20.5c0-4.4 3.1-7 7.2-7s7.2 2.6 7.2 7"/></svg><span>First person</span><i></i></button><p id="camera-news" role="status"></p>
     <button id="pause" aria-label="Pause and settings" title="Pause and settings"><svg viewBox="0 0 24 24"><path stroke-width="3" d="M8.5 5.5v13m7-13v13"/></svg></button>
   </div>
 </div>
-<div id="error" hidden role="alert"><h2>The garden couldn’t load</h2><p>Try again with WebGL enabled or go straight to Mo’s work.</p><button id="retry">Retry</button> <button id="fallback">View work</button></div>
+<div id="error" hidden role="alert"><h2>The garden couldn’t load</h2><p>Try again, or go straight to Mo’s work.</p><button id="retry">Retry</button> <button id="fallback">View work</button></div>
 <dialog id="settings">
   <h2>Garden paused</h2>
   <p>Tap the grass to walk there. Drag the joystick or the lawn to steer, or use WASD or the arrow keys. Mow 90% to open my portfolio, or choose Mow all to finish now.</p>
@@ -245,5 +221,4 @@ window.gardenFilm=(()=>{
                 <p class="hint"><span class="key"></span> Career milestone &nbsp;&nbsp; <span class="key work"></span> Shipped work</p>
             </div>
 </div></dialog>
-<script type="module" src="./main.js?v=95"></script>
 </body></html>

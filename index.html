@@ -31,7 +31,7 @@
  const editions={photoreal:'HD','3d':'HD Sept ‘26',ultra:'HD June ‘26',retro:'8-bit'}
  const asked=q.get('gfx')
  const old=['simulator','summer','cinema'].includes(asked)
- const defaultMode=q.has('finish')||q.has('mower')?'photoreal':'retro'
+ const defaultMode='photoreal'
  const mode=old?'3d':Object.hasOwn(editions,asked)?asked:defaultMode
  const retro=mode==='retro'
  const review=false

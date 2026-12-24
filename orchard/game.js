@@ -94,7 +94,7 @@ function mount() {
         settings.append(head,body)
         ring(close)
         // Keep original camera and sound actions and reflect shortcut changes.
-        for (const [id,text] of [['view','Wide camera'],['audio','Mower sound']]) {
+        for (const [id,text] of [['view','First person'],['audio','Mower sound']]) {
           const action = $('#'+id)
           const label = doc.createElement('label')
           const toggle = doc.createElement('input')
@@ -416,7 +416,7 @@ function attachDesignControls(doc,edition,design){
  const instructions=find('#settings p')
  if(instructions){
    const touch=doc.defaultView.matchMedia('(pointer:coarse)').matches
-   instructions.textContent=(touch?'Drag to steer or tap the grass.':'Click the grass, or steer with WASD or the arrow keys.')+' Mow 90% to finish, or choose Skip mo’ing.'
+   instructions.textContent=(touch?'Drag to steer or tap the grass. Drag higher up to look around.':'Click the grass, or steer with WASD or the arrow keys. Drag to look around.')+' Mow 90% to finish, or choose Skip mo’ing.'
  }
  if(edition==='photoreal')wireProgress(doc)
  const hint=find('[data-play=welcome] h1')
@@ -472,7 +472,7 @@ function installFinishes(doc){
    if(!el)return
    el.dataset.cap=kind
  }
- for(const b of all('button[data-play=mode],button[data-play=gear],button[data-play=skip],#meter #start-over,#arrival-scene #intro-audio'))mark(b,'minor')
+ for(const b of all('button[data-play=mode],button[data-play=gear],button[data-play=skip],button[data-play=view],#meter #start-over,#arrival-scene #intro-audio'))mark(b,'minor')
  for(const b of all('#settings #resume,#arrival-scene #skip-intro'))mark(b,'main')
  Shelf.paint(doc,Shelf.current)
 }
