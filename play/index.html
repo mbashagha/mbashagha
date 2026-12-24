@@ -45,7 +45,7 @@ window.fetch=(u,o)=>{const k=!o&&String(u&&u.url||u),p=sent.get(k);if(p){sent.de
 const early=()=>{const c=matchMedia('(pointer:coarse)').matches,t=innerWidth/innerHeight<.85,l=[...FIRST.all,...FIRST[c?'coarse':'fine'],...FIRST[t?'tall':'wide']];all=(c?912550:1513859)+(t?1975458:2094219)+2319500;
   const h=new URL('shared/helper.js',location.href).href,q=plain(h);q.catch(()=>{});sent.set(h,q);   // the helper that unpacks them
   for(const f of l){const u=SMALL+f,p=plain(u).then(count);p.catch(()=>{});sent.set(u,p)}
-  for(const f of ["js/a.js","js/2ZAR22FG.js","js/UHU4GOOS.js","js/TAOHQQKY.js","js/T5DQHUKO.js"]){const e=document.createElement('link');e.rel='modulepreload';e.href=f;document.head.append(e)}};
+  for(const f of ["js/a.js","js/2ZAR22FG.js","js/UHU4GOOS.js","js/Q2WERHRI.js","js/T5DQHUKO.js"]){const e=document.createElement('link');e.rel='modulepreload';e.href=f;document.head.append(e)}};
 // The controls and the film first. Then the garden, behind it.
 (async()=>{let page=null;try{if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));page=await import('./js/film.js');await opening.loaded;early();await import('./js/a.js');ready=true}
   catch(e){if(page)page.fail(e);else{console.error(e);document.body.classList.remove('preparing');$('error').hidden=false;$('retry').onclick=()=>location.reload();$('fallback').onclick=()=>document.body.classList.add('portfolio-open')}}})();
