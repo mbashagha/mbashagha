@@ -64,7 +64,7 @@ export function player(button,startingKey){
  if(!ctx)return {choose(){},release(){}}
  const cast=startingKey==='spin'?null:contact(button)
  const cache=new Map(),saveData=navigator.connection?.saveData
- let changing=false,pendingRestore=0,key,count,w,desired=0,last=0,motion,raf=0,kill,anchor,drag=false
+ let fine=0,changing=false,pendingRestore=0,key,count,w,desired=0,last=0,motion,raf=0,kill,anchor,drag=false
  function stop(){
    cancelAnimationFrame(raf)
    motion=null;raf=0
@@ -121,13 +121,32 @@ export function player(button,startingKey){
      canvas.hidden=true
    }else{
      if(src.error){if(!motion&&!anchor){desired=last;if(!last){pendingRestore=0;image.style.opacity='';canvas.hidden=true}}return true}
+     if(canvas.width!==w)canvas.width=canvas.height=w
      ctx.clearRect(0,0,w,w)
      ctx.drawImage(src.img,(i%4)*w,(Math.floor(i/4)%2)*w,w,w,0,0,w,w)
      canvas.hidden=false;image.style.opacity=0
    }
    cast?.(key,i)
    last=i;pendingRestore=0;changing=false
+   settle()
    return true
+ }
+ // The sheets are small, so that turning stays light. Once the mower stands still, its side comes in full size.
+ function settle(){
+   clearTimeout(fine)
+   if(key!=='spin'||Shelf.retro||Shelf.catalogue.mower!=='park'||!last||saveData)return
+   const side=last,still=()=>key==='spin'&&side===last&&!motion&&!anchor&&!canvas.hidden
+   fine=setTimeout(()=>{
+     if(motion||anchor)return settle()   // the last of a turn is slow: look again
+     if(!still())return
+     const img=new Image()
+     img.decoding='async';img.src=Shelf.media(base(key)+'/'+String(side).padStart(2,'0')+'.webp')
+     img.decode().then(()=>{
+       if(!still())return
+       canvas.width=canvas.height=img.naturalWidth
+       ctx.drawImage(img,0,0)
+     }).catch(()=>{})
+   },140)
  }
  function load(n,needed){
    if(cache.has(n))return
@@ -194,11 +213,14 @@ export function player(button,startingKey){
    idle()
  }
  // WebKit may apply :focus-visible to focus() after a touch drag.
- const keyboardFocus=()=>button.removeAttribute('data-pointer-turn')
- button.addEventListener('keydown',keyboardFocus)
- button.addEventListener('blur',keyboardFocus)
+ // Only a key brings the ring; a touch, a closed menu or coming back to the page never does.
+ const pointerFocus=()=>button.setAttribute('data-pointer-turn','')
+ pointerFocus()
+ addEventListener('keydown',e=>{
+   if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&/^(Tab|Arrow|Home$|End$|Enter$| $)/.test(e.key))button.removeAttribute('data-pointer-turn')
+ },true)
+ addEventListener('pointerdown',pointerFocus,true)
  button.addEventListener('pointerdown',e=>{
-   if(e.isPrimary&&e.button===0)button.setAttribute('data-pointer-turn','')
    if(e.button!==0||!e.isPrimary)return
    begin();drag=false
    anchor={id:e.pointerId,x:e.clientX,y:e.clientY,previous:e.clientX,time:e.timeStamp,speed:0,unit:-count/(button.getBoundingClientRect().width*1.23)}

@@ -15,9 +15,16 @@ export function models(view){
        engine?.active(false)
        return
     }
-    if(!loading)loading=import('./daylight.js?v=73756a5ccf').then(module=>{
-       engine=module.summer(cover,sky)
+    if(!loading)loading=import('./daylight.js?v=d01b087f1a').then(module=>{
+       const garden=module.summer(cover,sky)
+       engine=garden
        capture()
+       // The shadows of the trees move over the lawn. Without them the garden is complete as well.
+       import('./leaves.js?v=d01b087f1a').then(({leaves})=>{
+         const shade=leaves(sky)
+         engine={active(v){garden.active(v);shade.active(v)}}
+         capture()
+       }).catch(()=>{})
     }).catch(()=>{loading=null})
     if(engine)engine.active(!media.matches&&!document.hidden&&!document.querySelector('dialog[open]'))
  }
