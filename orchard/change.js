@@ -15,12 +15,12 @@ export function models(view){
        engine?.active(false)
        return
     }
-    if(!loading)loading=import('./daylight.js?v=d01b087f1a').then(module=>{
+    if(!loading)loading=import('./daylight.js?v=cf0b9c5dc9').then(module=>{
        const garden=module.summer(cover,sky)
        engine=garden
        capture()
        // The shadows of the trees move over the lawn. Without them the garden is complete as well.
-       import('./leaves.js?v=d01b087f1a').then(({leaves})=>{
+       import('./leaves.js?v=cf0b9c5dc9').then(({leaves})=>{
          const shade=leaves(sky)
          engine={active(v){garden.active(v);shade.active(v)}}
          capture()

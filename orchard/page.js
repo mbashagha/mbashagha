@@ -1,4 +1,4 @@
-import {player} from './turn.js?v=d01b087f1a'
+import {player} from './turn.js?v=cf0b9c5dc9'
 const root=document.documentElement, find=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s))
 const work=find('#work'),book=find('.sk-entries'),rows=all('.sk-group'),template=find('#sk-panel .turn')
 const years=rows.map(r=>r.id.slice(1)),labels=rows.map(r=>r.querySelector('h2').textContent)
