@@ -412,6 +412,12 @@ body[data-end] :is(#portfolio-shell,#hud) .drive-pad{
  border:1px solid var(--rim);border-radius:30%;background:#0c2117d9;box-shadow:none;pointer-events:auto;
  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
 }
+/* Match the two layers of the satin settings and view buttons. */
+html[data-buttons=satin] body[data-end][data-skin] :is(#portfolio-shell,#hud) .drive-pad{
+ background:linear-gradient(#ffffff0a,#ffffff0a),#292a2b;
+ border-color:#ffffff21;box-shadow:inset 0 1px #ffffff0a;
+ backdrop-filter:none;-webkit-backdrop-filter:none
+}
 body[data-end] .drive-pad svg{
  position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#fffcf0cf;stroke-width:2.1;
  stroke-linecap:round;stroke-linejoin:round;pointer-events:none
@@ -550,11 +556,12 @@ body[data-end=retro] #portfolio-shell [data-play=footer] [data-play=welcome] p{m
 body[data-end=retro] #portfolio-shell [data-play=meter]{font:400 10px/1.5 var(--ui-font);pointer-events:none}
 body[data-end=retro] #shared-progress{font:400 23px/1.25 var(--ui-font);letter-spacing:0;color:var(--daisy-gold);margin-bottom:6px}
 body[data-end=retro] #portfolio-shell .drive-pad{
- border:3px solid var(--pine);border-radius:0;background:#0b2115ef;box-shadow:4px 4px var(--pine);
+ border:3px solid var(--pine);border-radius:0;background:var(--cream);box-shadow:4px 4px var(--pine);
  backdrop-filter:none;-webkit-backdrop-filter:none
 }
-body[data-end=retro] #portfolio-shell .drive-pad .drive-thumb{border-radius:0;background:var(--cream)}
-body[data-end=retro] #portfolio-shell .drive-pad.held .drive-thumb{background:var(--daisy-gold)}
+body[data-end=retro] #portfolio-shell .drive-pad svg{stroke:var(--pine)}
+body[data-end=retro] #portfolio-shell .drive-pad .drive-thumb{border-radius:0;background:var(--pine)}
+body[data-end=retro] #portfolio-shell .drive-pad.held .drive-thumb{background:var(--daisy-gold);outline:2px solid var(--pine);outline-offset:-2px}
 /* The existing game sprite marks the starting point until the first input. */
 body[data-end=retro]:has([data-play=welcome]:not([hidden])) #mower{
  opacity:1;transform:translate3d(50vw,55dvh,0)
