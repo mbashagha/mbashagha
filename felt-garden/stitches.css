@@ -6,12 +6,12 @@ body{background:#182f1d;--matte:env(safe-area-inset-bottom,0px)}
 #garden-loading:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#090a092b,transparent 28%,transparent 59%,#10180999)}
 #garden-loading span{font-family:var(--sans,system-ui);z-index:1;font-variant-numeric:tabular-nums}
 #loaded{font-weight:inherit}
-#garden-loading #early-work{z-index:1;height:48px;padding:0 20px;border-radius:99px}
-@media(max-width:650px),(max-height:465px){#garden-loading #early-work{height:44px;top:calc(env(safe-area-inset-top) + 18px);right:max(18px,env(safe-area-inset-right))}}
-body:not(.preparing) #garden-loading :is(span,button){display:none}
+#early-work{z-index:44;height:48px;padding:0 20px;border-radius:99px}
+@media(max-width:650px),(max-height:465px){body #early-work{height:44px;top:calc(env(safe-area-inset-top) + 18px);right:max(18px,env(safe-area-inset-right))}}
+body:not(.preparing) #garden-loading span,body:not(.preparing) #early-work:not([data-pending]),body.portfolio-open #early-work{display:none}
 body:not(.preparing) #garden-loading{transition:opacity .258s ease-out,visibility 0s .258s}
 @media(prefers-reduced-motion:reduce){body:not(.preparing) #garden-loading{transition:none}}
-#early-work{position:absolute;top:calc(env(safe-area-inset-top) + 24px);right:max(22px,env(safe-area-inset-right));font:600 14px var(--sans,system-ui);background:#191919e6;color:#faf9f7;border:1px solid #ffffff38}
+#early-work{position:fixed;top:calc(env(safe-area-inset-top) + 24px);right:max(22px,env(safe-area-inset-right));font:600 14px var(--sans,system-ui);background:#191919e6;color:#faf9f7;border:1px solid #ffffff38}
 #early-work:focus-visible,#tea button:focus-visible,#map:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #garden{display:block}
@@ -102,3 +102,22 @@ body.curtain-call #hud,body.curtain-call #top,body.curtain-call .scrim{
 body.curtain-call.last-stripe #hud{animation-delay:.372s}
 body.curtain-call #dip{background:#470312}
 @keyframes clear-garden{to{opacity:0}}
+/* During a cold launch keep the portfolio exit above the opening shot.
+   Always fall back to the existing loading artwork if playback is denied. */
+/* Give the compositor time to lay out the controls before their fade. */
+body.opening:not(.preparing) :is(#top,#hud){visibility:visible;opacity:0;will-change:opacity;pointer-events:none;transition:none}
+body.preparing #arrival-scene{z-index:41}
+body.preparing:not(.showing-film) #arrival-scene button{visibility:hidden}
+body.preparing.showing-film #garden-loading{background:none;pointer-events:none}
+body.preparing.showing-film #garden-loading:after,
+body.preparing.showing-film #garden-still{opacity:0;transition:opacity .24s ease-out}
+body.preparing.showing-film:not(.holding-film) #garden-loading span{visibility:hidden}
+
+/* Leave two full circular controls on a narrow phone. */
+@media(max-width:359px){
+  body[data-skin][data-end] #hud #tools{gap:5px}
+  body[data-skin][data-end] #hud #tools #person{flex:none;min-width:44px}
+  body[data-skin][data-end] #hud #tools #mow-all{padding-inline:clamp(7px,calc(24vw - 69px),12px);font-size:14px!important}
+}
+body.preparing.holding-film #garden-loading span{bottom:calc(env(safe-area-inset-bottom) + 102px)}
+body.preparing.holding-film #loaded{display:none}
