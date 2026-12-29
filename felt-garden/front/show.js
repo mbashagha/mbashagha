@@ -185,13 +185,15 @@ function theatre(base,key,id,opened,carry){
  const positions=wide?[[.613,.839,.544],[.879,.466,.156],[.077,.893,.199]]:
    mid?[[.482,.86,.391],[.891,.574,.109],[.086,.905,.137]]:
    [[.329,.873,.34],[.858,.637,.085],[.094,.896,.114]]
+ const [hillX,hillY,hillW,hillH]=wide?[.723,.706,.126,.177]:mid?[.647,.735,.252,.181]:[.538,.76,.263,.166]
+ const hillSize=(width,height)=>Math.min(width*hillW,height*hillH)
  let curtains,active=null,previous=null,understudy=null,w=0,h=0
  let settled=false,dead=false,origin=Infinity
  // One performance. Once the mole is back underground, only an explicit
  // greeting, the curtain control or a new game can start another one.
  const end=127
  let parked=quiet(),offset=0,lastTick=0,kitten=null,nod=null,visitor=null,hill=false
- let robin=null,departure=null,clearance=0
+ let robin=null,departure=null,clearance=0,peek=null
  function resume(state){
    parked=state.parked||quiet()
    hill=state.hill
@@ -213,8 +215,11 @@ function theatre(base,key,id,opened,carry){
  }
  const mo=target('mo','Replay Mo’s greeting',hello)
  const perch=target('robin','Let the robin fly away and return',fly)
+ const burrow=target('molehill','Make the mole pop up again',invite)
  function enable(on){
    if(mo.hidden===on)mo.hidden=perch.hidden=!on
+   const ready=on&&hill&&lastTick>=buried&&!!available('mole')
+   if(burrow.hidden===ready)burrow.hidden=!ready
  }
  function spot(hit,x,y,width,height){
    hit.style.left=x*100+'%';hit.style.top=y*100+'%'
@@ -222,6 +227,8 @@ function theatre(base,key,id,opened,carry){
  }
  perch.onpointerenter=e=>{if(e.pointerType==='mouse'&&!quiet()&&active)birdSheet(active)}
  perch.onfocus=()=>{if(!quiet()&&active)birdSheet(active)}
+ burrow.onpointerenter=e=>{if(e.pointerType==='mouse'&&!quiet()&&active)reaction(active)}
+ burrow.onfocus=()=>{if(!quiet()&&active)reaction(active)}
  const poster=quiet()?null:photo('rise-'+id+'-'+key,null,'front-still')
  const first=poster?.decode().then(()=>{
    if(!dead&&!opened&&pending?.element===base){
@@ -439,6 +446,7 @@ function theatre(base,key,id,opened,carry){
      if(!parked)load(to)
      else breeze(to)
      if(hill)extra(to,'mole')
+     if(peek)reaction(to)
      if(robin||departure)birdSheet(to)
      size(to)
      if(flight){
@@ -473,6 +481,12 @@ function theatre(base,key,id,opened,carry){
    const [[mx,my,mh],[rx,ry,rh0]]=positions
    spot(mo,mx,my-.498*mh,.476*mh*rh,.964*mh*rh)
    spot(perch,rx,ry-.262*rh0,.64*rh0*rh,.51*rh0*rh)
+   // The pile sits behind Mo. Only the exposed soil should take a
+   // tap away from his hand, even when the crop gets very narrow.
+   const pile=hillSize(rw,rh),centre=hillX*rw
+   const left=Math.max(centre-.39*pile,mx*rw+.19*mh*rh)
+   const width=Math.max(44,centre+.39*pile-left)
+   spot(burrow,(left+width/2)/rw,hillY-.09*pile/rh,width,.31*pile)
    if(robin)measureRoute()
    for(const a of sources.values())if(a.room.isConnected||a===active)size(a)
    curtains?.resize(w,h)
@@ -486,14 +500,44 @@ function theatre(base,key,id,opened,carry){
  const dig=[0,1,2,3,4,5,6,7,8,8,9,9,10,10,11,11,11,12,11,11,13,14,15,16,17]
  const mound=dig.at(-1)
  const turn=[1,2,3,4,5,6,7,7,7,7,7,7,7,7,7,7,7,8,9,10,11,12]
+ const rise=94,buried=rise+dig.length-1,notice=101,forward=notice+turn.length
  const available=name=>active.extras[name]||previous?.extras[name]||understudy?.extras[name]
+ // A tap reuses just the exchange. Leave the greeting clock, evening
+ // bulbs and robin alone. A new crop or light may only have the stills.
+ function reaction(shot){
+   if(shot.day)extra(shot,'turn-shadow')
+   return extra(shot,'turn')
+ }
+ async function invite(){
+   if(burrow.hidden||!hill||peek||!active)return
+   const ticket=peek={source:active}
+   burrow.setAttribute('aria-busy','true')
+   const face=await reaction(active)
+   if(dead||peek!==ticket)return
+   if(!face){retreat();return}
+   ticket.ready=true;next=0;wake()
+ }
+ function retreat(){
+   peek=null
+   burrow.removeAttribute('aria-busy')
+ }
+ function exchange(el,k){
+   // A tap while Mo is still turning back waits for him to face front.
+   if(peek?.ready&&k>=forward){
+     peek.start??=el
+     const beat=rise+2+Math.floor((el-peek.start)*12+.0001)
+     if(beat<forward)return beat
+     retreat()
+   }
+   return visitor?k:0
+ }
  function cues(k){
    // A late sheet can join the next performance. Do not materialise a
    // kitten halfway across the lawn or let Mo look at an empty patch.
    if(kitten==null&&k>=walkIn())kitten=!!available('trot')
    if(nod==null&&k>=59)nod=!!available('turn')
-   if(visitor==null&&k>=94)visitor=!!(available('mole')&&available('turn'))
-   if(visitor&&k>=97)hill=true
+   if(visitor==null&&k>=rise)visitor=!!(available('mole')&&available('turn'))
+   if(visitor&&k>=rise+3)hill=true
  }
  function path(){
    const [x,,H]=place(0),[,,size]=place(2)
@@ -543,15 +587,15 @@ function theatre(base,key,id,opened,carry){
    const dy=(wide?h*.224:height*.94)*(1-u*u*(2.8-1.8*u))+.034*height*sin(3*Pi*u)
    return [x+dx,seat-dy,D*(.838+.162*smooth(u)),k-7]
  }
- function action(shot,k,wing){
-   if(!shot?.ctx||!shot.still||shot.at===k&&shot.wing===wing)return
-   shot.at=k;shot.wing=wing
+ function action(shot,k,wing,beat=0){
+   if(!shot?.ctx||!shot.still||shot.at===k&&shot.wing===wing&&shot.beat===beat)return
+   shot.at=k;shot.wing=wing;shot.beat=beat
    const {ctx,day,still}=shot
-   const part=name=>shot.extras[name]||available(name)
+   const part=name=>shot.extras[name]||available(name)||peek?.source.extras[name]
    const [x,y,H]=place(0),[x2,y2,H2]=place(1),[,y3]=place(2)
    const glance=kitten?Math.round(8*pulse(54,62,69,77,k)):0
-   const look=visitor&&k>100?turn[k-101]||0:nod&&glance>5?glance+7:0
-   const pose=k<55?k:k<123?54+Math.min(5,glance):0
+   const look=beat>=notice?turn[beat-notice]||0:nod&&glance>5?glance+7:0
+   const pose=k<55?k:k<forward?54+Math.min(5,glance):0
    const reel=Math.floor(pose/20)
    const cast=shot.actors?.[reel]||understudy?.actors?.[reel]||active.actors?.[reel]
    const sprite=(im,i,cols,rows,x,y,height,base)=>{
@@ -566,12 +610,10 @@ function theatre(base,key,id,opened,carry){
    }
    ctx.clearRect(0,0,w,h)
    // On replay the mole comes back through the same mound.
-   const spot=visitor&&k>=(hill?96:94)?dig[k-94]??mound:hill?mound:null
+   const spot=beat>=rise+(hill?2:0)?dig[beat-rise]??mound:hill?mound:null
    if(spot!=null&&part('mole')){
-     const L=Math.min(w*(wide?.126:mid?.252:.263),h*(wide?.177:mid?.181:.166))
-     const a=w*(wide?.723:mid?.647:.538)
-     const b=h*(wide?.706:mid?.735:.76)
-     const u=hill?1:smooth((k-93.6)/3.4)
+     const L=hillSize(w,h),a=w*hillX,b=h*hillY
+     const u=hill?1:smooth((beat-rise+.4)/3.4)
      shadow(a,b,.409*L*u,.066*L*Math.max(.01,u),'#261601cc')
      sprite(part('mole'),spot,5,4,a,b,L*156/222,.85)
    }
@@ -594,7 +636,7 @@ function theatre(base,key,id,opened,carry){
      sprite(part('trot'),i,7,5,a,ground,size*192/248,.896)
    }
    if(look&&part('turn'))sprite(part('turn'),look-1,5,3,x,y,H,.988)
-   else if(cast&&k<123)sprite(cast,pose%20,5,4,x,y,H,.988)
+   else if(cast&&k<forward)sprite(cast,pose%20,5,4,x,y,H,.988)
    else sprite(still[0],0,1,1,x,y,H,.988)
    if(wing<4||wing>=36)shadow(x2,y2,H2*.18,H2*.023,'#200900d8')
    if(wing<0)sprite(still[1],0,1,1,x2,y2,H2,.769)
@@ -613,6 +655,8 @@ function theatre(base,key,id,opened,carry){
    }
  }
  function begin(explicit){
+   retreat()
+   burrow.hidden=true
    parked=quiet()&&!explicit
    kitten=nod=visitor=null
    origin=Infinity;offset=0;lastTick=0;next=0
@@ -640,7 +684,6 @@ function theatre(base,key,id,opened,carry){
    if(el>=next||!el){
      next=el+(curtains?.busy?.009:.023)
      const entrance=curtains?curtains.cue(el):0
-     enable(!curtains?.busy)
      if(!curtains?.busy&&!quiet()&&!active.measured)measure(active)
      if(!parked&&entrance!==Infinity&&!active.missing&&!active.load)load(active)
      if(!parked&&entrance>=0&&entrance!==Infinity&&origin===Infinity&&(active.actors||understudy?.actors))origin=el-offset
@@ -651,12 +694,14 @@ function theatre(base,key,id,opened,carry){
        if(k===end)parked=true
        let wing=robin?Math.floor((el-robin.start)*12+.0001):-1
        if(wing>40){alight();wing=-1}
-       action(previous,k,wing)
-       action(active,k,wing)
+       const beat=exchange(el,k)
+       action(previous,k,wing,beat)
+       action(active,k,wing,beat)
      }
+     enable(!curtains?.busy)
    }
    // No actor timers or animation frames left running on the portrait.
-   return !!(flight||curtains?.busy||robin||!parked&&(active.actors||understudy?.actors))
+   return !!(flight||curtains?.busy||robin||peek?.ready||!parked&&(active.actors||understudy?.actors))
  }
  return {
    ready,resize,draw,go,light,moment,resume,opened(){return !curtains?.busy},
@@ -670,12 +715,12 @@ function theatre(base,key,id,opened,carry){
    reduce(){
      next=0
      if(quiet()){
-       parked=true;finishLight();alight();curtains?.dismiss()
+       parked=true;retreat();finishLight();alight();curtains?.dismiss()
      }else breeze(active)
      if(active)active.at=-1
    },
    destroy(){
-     dead=true;finishLight();alight();curtains?.destroy()
+     dead=true;retreat();finishLight();alight();curtains?.destroy()
      for(const a of sources.values()){
        for(const im of a.actors||[])im?.close?.()
        for(const im of Object.values(a.extras))im.close?.()
