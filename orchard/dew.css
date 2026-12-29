@@ -15,6 +15,47 @@
 @media (max-aspect-ratio:1/1) and (max-width:790px) {
   [data-edition=photoreal] #cover .sh-plinth .turn .turn-text {translate:12px 0 !important}
 }
+/* Draw inside the existing hit area. The year strip keeps its exact
+   spacing and scroll position when the selection moves. */
+@media screen {
+  html:is([data-edition=felt-garden],[data-edition=photoreal]) #contents #work .timeline-head .date {
+    position:relative;
+    background:transparent;
+    color:var(--s-mute);
+    -webkit-tap-highlight-color:transparent;
+    transition:color .14s ease;
+    /* Let only the long date ranges claim more space on narrow screens. */
+    & > span {white-space:nowrap;margin-inline:9px}
+    &::before {
+      content:"";
+      position:absolute;
+      inset:0 1px;
+      border:1px solid #fffdf5;
+      border-radius:inherit;
+      pointer-events:none;
+      opacity:var(--year-stroke,0);
+      transition:opacity .14s ease;
+    }
+    &[aria-current] {color:#fffdf5;--year-stroke:.56}
+    @media (hover:hover) and (pointer:fine) {
+      &:hover:not([aria-current]) {color:#fffdf5;--year-stroke:.30}
+    }
+    &:active {color:#fff;--year-stroke:.83}
+    &:focus-visible {
+      outline:2px solid #fff;
+      outline-offset:-2px;
+    }
+    &:focus-visible::before {opacity:0}
+    @media (prefers-reduced-motion:reduce) {
+      &,&::before {transition:none}
+    }
+    @media (prefers-contrast:more), (forced-colors:active) {
+      &[aria-current] {--year-stroke:1}
+      &:focus-visible {outline-style:dashed}
+    }
+  }
+}
+
 @supports (selector(&)) and ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
 @media screen {
 @layer garden-glass {
@@ -55,7 +96,7 @@
     & :is(#hud [data-cap], #stick.drive-pad, #top [data-cap], #arrival-scene [data-cap],
         #navbar [data-cap], #cover .begin, #cover .scene-control, #skip-ending, #play-ending,
         #settings button, #settings label:has(> select), #error button, #again, #view-work,
-        #cover .turn-text, #work .turn-text, #sk-panel .sk-close, #work .date) {
+        #cover .turn-text, #work .turn-text, #sk-panel .sk-close) {
       --cap-ink: var(--g-tone) !important;
       --drop: 0px !important;
       --g-push: scale(1);
@@ -66,7 +107,7 @@
       /* Give the moving thumb the same live blur as the rest of its base.
          Opacity here would isolate Safari's backdrop from the grass. */
       &#stick.roving {opacity:1 !important}
-      &:is(#settings button, #settings label, #error button, #work .date, #sk-panel .sk-close) {
+      &:is(#settings button, #settings label, #error button, #sk-panel .sk-close) {
         position:relative !important
       }
 
@@ -285,53 +326,6 @@
       --g-time:.12s ease-out;
       --g-push:scale(1.09);
       --g-flash:#ffffff30;
-    }
-    /* Match the fixed controls while leaving a clear reading order. Both
-       surfaces are drawn over stationary paper, so this row needs no blur.
-       Change only the layers behind each icon, never its size or snap point. */
-    & #work .timeline-head .date {
-      --g-inset:1px 2px;
-      --g-rim:.9px;
-      --g-glow:.29;
-      --g-filter:none;
-      --g-depth:0 3px 8px -4px #0005;
-      --g-wash:#bccac51c;
-      --g-lift:inset 0 .9px 3px #ffffff20,inset 0 -1px 3px #ffffff1c;
-      --g-tone:var(--s-mute,#cdceca);
-      --g-text:none;
-      --g-push:scale(1);
-      &::after {opacity:.36 !important}
-      &::before, &::after {transition:transform .26s cubic-bezier(.18,1.15,.35,1), opacity .16s ease !important}
-      &[aria-current] {
-        --g-tone:#fff;
-        --g-glow:.95;
-        --g-push:scale(1.04,1.03);
-        &::after {opacity:1 !important}
-      }
-      @media(hover:hover) and (pointer:fine) {
-        &:not([aria-current]):hover {
-          --g-tone:#fff;
-          --g-glow:.65;
-          --g-push:scale(1.025);
-          --g-flash:#ffffff23;
-          &::after {opacity:.69 !important}
-        }
-      }
-      &:active {
-        --g-push:scale(1.04,1.03);
-        --g-glow:1;
-        --g-tone:#fff;
-        &::after {opacity:1 !important}
-      }
-      &:focus-visible {
-        outline:2px solid #fff !important;
-        outline-offset:-3px !important;
-        box-shadow:none !important;
-        &:not([aria-current]) {outline-style:dashed !important;outline-color:#e7eee8 !important}
-      }
-      @media(prefers-reduced-motion:reduce) {
-        &::before,&::after {transition:none !important;transform:none !important}
-      }
     }
     & #navbar[data-shaded] [data-cap] {
       --g-wash:#becac512;

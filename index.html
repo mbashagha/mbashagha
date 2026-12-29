@@ -62,7 +62,7 @@
  function catchLight(doc) {
    const win=doc.defaultView
    const calm=win.matchMedia('(prefers-reduced-motion:reduce)')
-   const pick='[data-cap], .scene-control, #settings button, #settings label:has(> select), .turn-text, #work .date, #error button'
+   const pick='[data-cap], .scene-control, #settings button, #settings label:has(> select), .turn-text, #error button'
    let over=null,box,last,eventFrame=0
    function paint(){
      eventFrame=0
@@ -117,7 +117,7 @@
    solid.addEventListener?.('change',finish)
    const css=doc.createElement('link')
    css.rel='stylesheet'
-   css.href='/orchard/dew.css?v=a339555b610'
+   css.href='/orchard/dew.css?v=3a0a78fdbce'
    doc.head.append(css)
    catchLight(doc)
  }
