@@ -1,4 +1,9 @@
 /* These rules only load in Felt. Keep the reading page and the game independent. */
+/* During a quick exit the title is the only Work history scroll stop.
+   The timeline moves it into its sticky header and supplies its own stops. */
+@media (pointer:coarse) {
+  html[data-front] #contents #work main > .sk-hero {scroll-snap-align:start}
+}
 [data-edition="felt-garden"] #cover {
   --cream:#fffaf0; --ink:#1c3419; --pad:clamp(24px,5.2vw,116px);
   position:relative;isolation:isolate;min-height:100svh;overflow:hidden;
