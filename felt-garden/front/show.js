@@ -287,12 +287,13 @@ function theatre(base,key,id,opened,carry){
      return im
    }).catch(()=>{delete shot.loading[name]})
  }
- // Only two translucent strips of incident light change after the bow.
- // Keep them behind the cast, the contact shadows and the mound.
+ // Keep the moving branches below the actors and their contact shadows.
  function breeze(shot){
    if(!shot?.day||quiet()||shot.wind)return
    shot.wind=elem('div','lawn-breeze')
-   shot.wind.style.setProperty('--dapple','url("'+url('breeze-'+key)+'")')
+   shot.wind.style.setProperty('--canopy','url("'+url('canopy-'+key)+'")')
+   shot.wind.style.setProperty('--grass','url("'+url('lawn-'+key)+'")')
+   elem('span','',shot.wind)
    shot.canvas.before(shot.wind)
  }
  function companions(shot){
