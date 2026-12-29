@@ -1,5 +1,5 @@
 import {navigation} from './orbit.js?v=cf0b9c5dc9'
-import {installMenu} from './menu.js'
+import {installMenu} from './menu.js?v=b911faa6bc4'
 import './photos.js?v=cf0b9c5dc9'
 import {storyDate,panelHistory} from '/design/panels.js'
 import {mapReading} from '/design/place.js?v=cf0b9c5dc9'
@@ -125,7 +125,7 @@ async function enter(stage,opts={}){
  if(cold) {
   // A direct work URL is fully readable before WebGL and the movie have loaded.
   if(!loadReader){
-   loadReader=Promise.all([import('/orchard/cover.js?v=cf0b9c5dc9'),import('/orchard/page.js?v=cf0b9c5dc9')])
+   loadReader=Promise.all([import(Shelf.frontPage||'/orchard/cover.js?v=cf0b9c5dc9'),import('/orchard/page.js?v=cf0b9c5dc9')])
    loadReader.catch(e=>console.error('Portfolio interaction failed',e))
   }
   if(!initial||!opening.used){

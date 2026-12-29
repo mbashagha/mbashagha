@@ -28,10 +28,11 @@
 {
  const page=new URL(location.href)
  const q=page.searchParams
- const editions={photoreal:'HD','3d':'HD Sept ‘26',ultra:'HD June ‘26',retro:'8-bit'}
- const asked=q.get('gfx')
+ const editions={photoreal:'HD','felt-garden':'Felt','3d':'HD Sept ‘26',ultra:'HD June ‘26',retro:'8-bit'}
+ const requested=q.get('gfx')
+ const asked=requested==='felt'?'felt-garden':requested==='hd'?'photoreal':requested==='8-bit'?'retro':requested
  const old=['simulator','summer','cinema'].includes(asked)
- const defaultMode='photoreal'
+ const defaultMode='felt-garden'
  const mode=old?'3d':Object.hasOwn(editions,asked)?asked:defaultMode
  const retro=mode==='retro'
  const review=false
@@ -40,7 +41,7 @@
  const look='garden'
  const game=q.get('lawn')
  const lawn=!retro?'':game==='original'||game==='june'?'original':'garden88'
- const gameSource=lawn==='garden88'?'/orchard/garden88/bridge.js':lawn==='original'?'/orchard/original.js':'/orchard/game.js'
+ const gameSource=lawn==='garden88'?'/orchard/garden88/bridge.js':lawn==='original'?'/orchard/original.js':'/orchard/game.js?v=c66a4c1585c'
  const current={objects:retro?'pixel':'natural',buttons:'satin',typography:'orchard',colour:'chalk'}
  const studio=()=>'red'
  const readMower=()=>'park'
@@ -55,7 +56,7 @@
   const root=doc.documentElement
   Object.assign(root.dataset,{edition:mode,objects:current.objects,buttons:current.buttons,typography:current.typography,colour:current.colour})
   if(retro)root.dataset.pixel=look
-  if(doc===document&&mower==='park')root.dataset.outdoors=''
+  if(doc===document&&mower==='park'&&mode!=='felt-garden')root.dataset.outdoors=''
  }
  function address(path){
   const dest=new URL(path,location.href)
@@ -75,7 +76,7 @@
  // One set of destinations for the in-game picker and the work history.
  const choice=retro&&lawn!=='garden88'?lawn:mode
  const games=[
-   ['retro','8-bit'],['photoreal','HD'],
+   ['retro','8-bit'],['photoreal','HD'],['felt-garden',editions['felt-garden']],
    ['original','8-bit June 2026'],['3d',editions['3d']],['ultra',editions.ultra]
  ]
 
@@ -97,6 +98,24 @@
    return url.href
  }
  window.Shelf={choice,games,destination,scene,pair,review,mode,retro,looks,look,vintage,lawn,gameSource,editions,paint,address,current,readMower,studio,finishUrl,gardenSizes:'(max-aspect-ratio:1/1) min(100vw,53vh), min(53vw,80vh)',catalogue:{mower},media:v=>v}
+ if(mode==='felt-garden'){
+  Shelf.frontId=value=>/^(5|5A)$/i.test(value)?'5A':'5B'
+  Shelf.frontArt=(id,size)=>(id==='5A'?'stage':'matinee')+'-'+size
+  const front=Shelf.frontId(q.get('scene'))
+  document.documentElement.dataset.front=front
+  Shelf.frontSize=()=>!matchMedia('(min-aspect-ratio:69/100)').matches?'tall':matchMedia('(max-aspect-ratio:6/5)').matches?'mid':'wide'
+  Shelf.frontPage='/felt-garden/front/show.js?v=67ae646ee7a'
+  Shelf.dressStage=()=>Shelf.warmStage()?.then(stage=>stage?.dress())
+  Shelf.rise=(id,size)=>'/felt-garden/front/rise-'+id+'-'+size+'.webp'
+  Shelf.warmStage=()=>{
+    // Fetch only after this Felt game can play. The opening and
+    // closing passes share the same decoded sheets and first frame.
+    if(navigator.connection?.saveData||matchMedia('(prefers-reduced-motion:reduce)').matches)return
+    const id=document.documentElement.dataset.front
+    return import('/felt-garden/front/curtains.js'+Shelf.frontPage.slice(Shelf.frontPage.indexOf('?')))
+      .then(m=>m.warm(id[0]==='5'?id:'5B',Shelf.frontSize())).catch(()=>null)
+  }
+ }
  paint(document)
 }
 </script>
@@ -108,7 +127,7 @@
  const scene=direct?'work':
   q.get('view')==='portfolio'||url.hash==='#cover'?'cover':'play'
  root.dataset.at=scene
- if(Shelf.mode==='photoreal')root.dataset.hd=''
+ if(Shelf.mode==='photoreal'||Shelf.mode==='felt-garden')root.dataset.hd=''
  if(scene==='work')root.dataset.landing=''
  const add=(path,kind)=>{
    const link=document.createElement('link')
@@ -116,11 +135,25 @@
    if(kind){link.as=kind;if(kind==='font')link.crossOrigin='anonymous'}
    link.href=path
    document.head.append(link)
+   return link
  }
  const id=root.dataset.design,base='/orchard/'
  if(scene!=='play'){
    for(const f of Shelf.retro?['/orchard/fonts/jersey-20.woff2']:['/design/type/dm-sans-latin-standard-normal.woff2','/design/type/fraunces-latin-full-normal.woff2'])add(f,'font')
-   for(const path of ['page.js?v=cf0b9c5dc9','cover.js?v=cf0b9c5dc9',...(id==='shelf'?['turn.js?v=cf0b9c5dc9']:[])])add(base+path)
+   for(const path of ['page.js?v=cf0b9c5dc9',...(Shelf.frontPage?[]:['cover.js?v=cf0b9c5dc9']),...(id==='shelf'?['turn.js?v=cf0b9c5dc9']:[])])add(base+path)
+   if(Shelf.frontPage){
+     add(Shelf.frontPage)
+     if(scene==='cover'){
+       const id=root.dataset.front
+       const art=Shelf.frontArt(id,Shelf.frontSize())
+       if(id[0]==='5'&&!reduce&&!navigator.connection?.saveData){
+         const rev=Shelf.frontPage.slice(Shelf.frontPage.indexOf('?'))
+         add(Shelf.rise(id,Shelf.frontSize()),'image').fetchPriority='high'
+         add('/felt-garden/front/curtains.js'+rev)
+       }
+       add('/felt-garden/front/'+art+'.webp','image')
+     }
+   }
 
  }else add(Shelf.gameSource)
  add('/design/place.js?v=cf0b9c5dc9')
@@ -171,12 +204,20 @@
 }
 </script>
 <link rel="stylesheet" href="/orchard/folio.css">
-<script type="module" src="/orchard/experience.js?v=cf0b9c5dc9"></script>
+<script type="module" src="/orchard/experience.js?v=52d59784954"></script>
 <link rel="stylesheet" href="/orchard/menu.css">
 <link rel="stylesheet" href="/orchard/summer.css?v=cf0b9c5dc9">
 <script>if(Shelf.retro){const css=document.createElement('link');css.rel='stylesheet';css.href='/orchard/pixel.css?v=cf0b9c5dc9';document.head.append(css)}</script>
 <link rel="stylesheet" href="/orchard/orbit.css">
 <link rel="stylesheet" href="/orchard/chapters.css?v=cf0b9c5dc9">
+<script>
+if(Shelf.frontPage){
+ const css=document.createElement('link')
+ css.rel='stylesheet'
+ css.href='/felt-garden/front/scene.css?v=67ae646ee7a'
+ document.head.append(css)
+}
+</script>
 </head>
 <body>
 <template id="game-mark"><img data-flower alt="" width="42" height="42"></template>
@@ -208,7 +249,7 @@
 </div></section>
 <script>
 {const hero=document.querySelector('img[data-paint=hero]')
-if(hero){
+if(hero&&!Shelf.frontPage){
  const base='/orchard/paint/'+Shelf.catalogue.mower
  hero.dataset.printSrc=base+'.webp'
  if(document.documentElement.dataset.at==='cover'){

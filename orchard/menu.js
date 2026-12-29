@@ -13,8 +13,8 @@ export function installMenu(doc,buttons,playing=false){
  const row=(key,label,active,theme)=>'<a data-game-choice="'+key+'"'+(theme?' data-look="'+theme+'"':'')+(active?' aria-current="true"':'')+'>'+label+(active?tick:'')+'</a>'
  const group=(name,markup)=>'<div class="game-archive" role="group" aria-label="'+name+'"><p>'+name+'</p>'+markup+'</div>'
  const rows=entries=>entries.map(([key,label])=>row(key,label,key===choice)).join('')
- const primary=rows(games.slice(0,2))
- const archive='<details class="game-archive"><summary>Archived games</summary>'+rows(games.slice(2,5))+'</details>'
+ const primary=rows(games.slice(0,3))
+ const archive='<details class="game-archive"><summary>Archived games</summary>'+rows(games.slice(3))+'</details>'
  menu.innerHTML=primary+archive
  doc.body.append(menu)
  let trigger,prevFocus,lock
@@ -90,4 +90,25 @@ export function installMenu(doc,buttons,playing=false){
  for(const type of ['pagehide','hashchange','popstate','portfolio:close','portfolio:open']){
    win.addEventListener(type,()=>{if(menu.open)menu.close()})
  }
+}
+
+// Garden ’88 builds its own pixel menu from Shelf.games on every open. It uses
+// entry 3 for the start of the archive and 6 for a retired comparison group.
+// Reuse all six of its own links, targets, focus behaviour and keyboard controls.
+if(retro && Shelf.lawn==='garden88'){
+ window.addEventListener('garden:state',({detail:{doc}})=>{
+   const list=doc.querySelector('#editions')
+   if(!list)return
+   const arrange=()=>{
+     const group=list.querySelector('details')
+     const felt=group?.querySelector('[data-game-choice=felt-garden]')
+     if(!felt)return
+     group.before(felt)
+     const last=list.querySelector(':scope > [data-game-choice=ultra]')
+     if(last)group.append(last)
+     list.querySelector(':scope > p')?.remove()
+   }
+   list.addEventListener('beforetoggle',arrange)
+   new MutationObserver(arrange).observe(list,{attributes:true,attributeFilter:['open']})
+ },{once:true})
 }

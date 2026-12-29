@@ -1,0 +1,104 @@
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{background:#182f1d;--matte:env(safe-area-inset-bottom,0px)}
+#dip{position:fixed;inset:0;z-index:2;background:#0d2518;opacity:0;pointer-events:none}
+#garden-loading{background:radial-gradient(ellipse at 38% 34%,#2c4925,#102119)}
+#garden-still{opacity:.92}
+#garden-loading:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#090a092b,transparent 28%,transparent 59%,#10180999)}
+#garden-loading span{font-family:var(--sans,system-ui);z-index:1;font-variant-numeric:tabular-nums}
+#loaded{font-weight:inherit}
+#garden-loading #early-work{z-index:1;height:48px;padding:0 20px;border-radius:99px}
+@media(max-width:650px),(max-height:465px){#garden-loading #early-work{height:44px;top:calc(env(safe-area-inset-top) + 18px);right:max(18px,env(safe-area-inset-right))}}
+body:not(.preparing) #garden-loading :is(span,button){display:none}
+body:not(.preparing) #garden-loading{transition:opacity .258s ease-out,visibility 0s .258s}
+@media(prefers-reduced-motion:reduce){body:not(.preparing) #garden-loading{transition:none}}
+#early-work{position:absolute;top:calc(env(safe-area-inset-top) + 24px);right:max(22px,env(safe-area-inset-right));font:600 14px var(--sans,system-ui);background:#191919e6;color:#faf9f7;border:1px solid #ffffff38}
+#early-work:focus-visible,#tea button:focus-visible,#map:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#garden{display:block}
+#stick{will-change:transform}
+#stick.roving{position:relative;z-index:3;opacity:.88}
+#map{touch-action:none}
+body.finale #hud,body.skipping #hud{visibility:hidden;pointer-events:none;opacity:0}
+body.portfolio-open #tea{display:none}
+#tea{position:fixed;z-index:42;bottom:calc(env(safe-area-inset-bottom) + clamp(24px,4.5vw,76px));left:max(var(--gutter),env(safe-area-inset-left));right:max(var(--gutter),env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;color:#faf9f7;pointer-events:none}
+#tea h2{font:560 clamp(38px,4.85vw,86px)/1 var(--title,Fraunces);letter-spacing:-.054em;word-spacing:.08em;text-shadow:0 2px 16px #170e08ad;margin:0;outline:none}
+#tea div{display:flex;gap:10px;pointer-events:auto}
+#tea button{font:600 15px var(--sans,system-ui);height:48px;padding:0 22px;border-radius:999px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#tea #again{background:#191919e6;border:1px solid #faf9f74d;color:#faf9f7}
+#tea #view-work{background:#faf9f7;color:#181818}
+#tea button:hover{filter:brightness(1.15)}
+#tea button:active{transform:scale(.96)}
+@media(max-width:650px) and (orientation:portrait){#tea{flex-direction:column;gap:18px;bottom:calc(30px + env(safe-area-inset-bottom))}#tea button{height:44px;padding:0 19px}}
+@media(max-height:465px){#tea{bottom:calc(14px + env(safe-area-inset-bottom))}#tea h2{font-size:34px}#tea button{font-size:14px;height:44px;padding:0 16px}}
+@media(prefers-reduced-motion:no-preference){#tea{animation:rest .56s cubic-bezier(.18,.72,.23,1) both}#stick:not(.held){transition:transform .18s ease-out}}
+@keyframes rest{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+
+body:not(.preparing) #garden-loading{pointer-events:none}
+/* Expose for the actors as the title comes up. The bottom screen shade
+   falls behind the lettering and stays clear of the little sleeping face. */
+body[data-end].finale .scrim{
+ background:linear-gradient(#100f115e,transparent 14%,transparent 85%,#16150f8c),radial-gradient(ellipse 55% 41% at 0 100%,#1612088c,transparent)
+}
+body #tea{bottom:calc(env(safe-area-inset-bottom) + clamp(17px,3.56vh,52px))}
+body #tea h2{font-variation-settings:var(--face-vars,normal)}
+body #tea h2:after{content:"";display:block;width:96%;height:.065em;margin:.177em 0 .075em .021em;background:radial-gradient(ellipse 40% 46% at 50% 50%,#f6f1df 95%,transparent 100%) left / .511em .071em repeat-x}
+@media(max-width:650px) and (orientation:portrait){body #tea{bottom:calc(30px + env(safe-area-inset-bottom))}}
+@media(max-height:465px){body #tea{bottom:calc(14px + env(safe-area-inset-bottom))}}
+
+/* Keep the controls in the original order and the actions together.
+   The compact HD sheet has room for five rows. Felt has one more. */
+@media(max-height:755px) and (min-height:521px), (max-width:559px) and (max-height:755px){
+  body[data-end] #settings:has(#steady) .modal-head{padding-block:12px}
+  body[data-end] #settings:has(#steady) .modal-body{padding-bottom:16px}
+  body[data-end] #settings:has(#steady) .modal-body p{margin-block:12px;line-height:1.3}
+  body[data-end] #settings:has(#steady) .modal-body label{min-height:48px;padding-block:4px}
+}
+@media(max-height:635px) and (min-height:521px), (max-width:559px) and (max-height:635px){
+  body[data-end] #settings:has(#steady) .modal-head{padding-block:5px}
+  body[data-end] #settings:has(#steady) .modal-body{padding-bottom:10px}
+  body[data-end] #settings:has(#steady) .modal-body p{margin-block:7px;font-size:15px;line-height:1.23}
+  body[data-end] #settings:has(#steady) .modal-body label{min-height:44px;padding-block:0}
+  body[data-end] #settings:has(#steady) .modal-body :is(#resume,button){min-height:44px;margin-top:7px}
+}
+@media(min-width:560px) and (max-height:520px){
+  body[data-end] #settings:has(#steady) .modal-body{padding-block:6px 12px}
+  body[data-end] #settings:has(#steady) .modal-body p{grid-row:1/3;align-self:center;margin-block:0;font-size:15px;line-height:1.24}
+  body[data-end] #settings:has(#steady) .modal-body label{min-height:44px;padding-block:0}
+  body[data-end] #settings:has(#steady) .modal-body label:nth-of-type(6){grid-row:4}
+  body[data-end] #settings:has(#steady) .modal-body :is(#resume,button){grid-row:5}
+}
+@media(min-width:560px) and (max-height:350px){
+  body[data-end] #settings:has(#steady) .modal-body{padding-block:2px 7px}
+  body[data-end] #settings:has(#steady) .modal-body :is(#resume,button){min-height:44px;margin-top:6px}
+}
+
+
+/* Keep the film control away from the stick and the buttons at tea. */
+body:not(.finale) .ending-control,body.portfolio-open .ending-control{display:none}
+.ending-control{
+  position:fixed;z-index:42;right:max(var(--gutter),env(safe-area-inset-right));
+  top:calc(env(safe-area-inset-top) + clamp(20px,3vw,42px) + 55px);
+  min-height:44px;padding:0 12px 0 17px;gap:7px;border-radius:99px;
+  background:#242424df;border:1px solid #ffffff38;color:#faf9f7;
+  font:600 14px/1 var(--sans,system-ui);letter-spacing:-.01em;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)
+}
+#top .ending-control{--control-position:relative;position:relative;right:auto;top:auto}
+@media(max-width:459px){
+  #top .ending-control{--control-position:absolute;position:absolute;right:0;top:calc(100% + 8px)}
+}
+.ending-control svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ending-control:hover{background:#151515ed}
+.ending-control:active{transform:scale(.97)}
+.ending-control:focus-visible{outline:2px solid white;outline-offset:3px;box-shadow:0 0 0 5px #0b2315}
+@media(prefers-reduced-motion:no-preference){.ending-control{animation:rest .18s ease-out both}}
+
+
+/* Lose the controls before the pelmet drops. Let the meter finish
+   the last stripe if the player has already started mowing. */
+body.curtain-call #hud,body.curtain-call #top,body.curtain-call .scrim{
+  animation:clear-garden .234s ease-in-out both;pointer-events:none
+}
+body.curtain-call.last-stripe #hud{animation-delay:.372s}
+body.curtain-call #dip{background:#470312}
+@keyframes clear-garden{to{opacity:0}}

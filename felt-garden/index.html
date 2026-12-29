@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Felt garden — Mo Bashagha</title>
+<script>
+if (self === parent && location.protocol.startsWith('http')) {
+  const page = new URL(location.href)
+  page.pathname = '/'
+  page.searchParams.set('gfx','felt-garden')
+  location.replace(page)
+}
+</script>
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../portfolio-ui.css">
+<link rel="stylesheet" href="../play/garden.css?v=100">
+<link rel="stylesheet" href="./stitches.css?v=60d4f88886b">
+<link rel="modulepreload" href="../vendor/three.module.min.js">
+<link rel="modulepreload" href="./garden.js?v=3c0019783bf">
+</head>
+<body data-game="3d" class="preparing">
+<div id="garden-loading" role="status">
+  <img id="garden-still" alt="" fetchpriority="high" decoding="async">
+  <span>Preparing the garden…<b id="loaded" aria-hidden="true"></b></span>
+  <button id="early-work" type="button">View work</button>
+</div>
+<script>
+{
+ // Match the very first frame, including the selected opening and crop.
+ // Never fetch an extra image on a metered data-saving connection.
+ const query = new URLSearchParams(location.search)
+ if (!navigator.connection?.saveData && !query.has('studio') && query.get('view')!=='portfolio' && location.hash!=='#work') {
+   const ratio = innerWidth / innerHeight
+   const shape = ratio < .76 ? 'tall' : ratio < 1.29 ? 'square' : 'wide'
+   const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
+   const touch = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints>0 && matchMedia('(hover:none)').matches
+   const first = query.get('camera')==='first'
+   let steady = reduced || touch || Math.min(innerWidth,innerHeight)<=540
+   let film = !reduced && query.get('intro')!=='0'
+   try {
+     film = film && (first&&query.get('intro')==='1'||localStorage.getItem('mo:felt:intro')!=='off')
+     const saved = localStorage.getItem('mo:felt:steady')
+     if (saved!==null) steady = saved==='on'
+   } catch {}
+   const mark = film?'arrival':first?'first':steady===(shape==='tall')?'start':steady?'steady':'follow'
+   const crop = ratio<=2/3?'tall':ratio<=9/7?'square':'wide'
+   document.getElementById('garden-still').src=first&&film?'./overture/'+crop+'.webp?v=2611a0c4397':'./still-'+shape+'-'+mark+'.webp'
+ }
+}
+</script>
+<div id="arrival-scene" class="bare" hidden>
+  <button id="intro-audio" type="button" aria-pressed="false" aria-label="Intro sound" title="Intro sound">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="off" d="m17 10 5 5m0-5-5 5"/><path class="on" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg><span>Click for sound</span>
+  </button>
+  <button id="skip-intro" type="button">Skip intro <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 7 5-7 5zM15 5v10"/></svg></button>
+</div>
+<div id="dip" aria-hidden="true"></div>
+<div class="sr" role="status" id="announce" aria-live="polite"></div>
+<canvas id="garden" tabindex="0" aria-label="Lawnmower game. Tap a destination, drag the joystick or the lawn to steer, or use the arrow keys or WASD. Press Space to pause."></canvas>
+<button type="button" class="ending-control" data-cap="minor" data-play="ending" id="skip-ending" hidden>Skip ending <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 7 5-7 5zM15 5v10"/></svg></button>
+<div class="scrim"></div>
+<div id="top">
+  <a id="name" href="?view=portfolio">Mo Bashagha<small>Product designer</small></a>
+  <label id="modes">Felt <select id="mode" aria-label="Garden edition"><option value="felt-garden">Felt</option></select></label>
+  <button id="work">View work <svg viewBox="0 0 20 20"><path d="M4 16 16 4M5 4h11v11"/></svg></button>
+</div>
+<div id="hud">
+  <div id="stick" aria-hidden="true">
+    <svg viewBox="0 0 100 100"><path d="M46 13l4-4 4 4M87 46l4 4-4 4M46 87l4 4 4-4M13 46l-4 4 4 4"/></svg>
+    <i></i>
+  </div>
+  <div id="welcome"><h1>Mo the lawn!</h1><p id="hint" role="status">Preparing the garden…</p></div>
+  <div id="meter" hidden><canvas width="156" height="130" id="map" role="button" aria-label="Steer on the lawn map" tabindex="0"></canvas><div><strong id="percent">0%</strong><span>Lawn mown</span></div>
+    <button id="start-over" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v5h5M3.4 8a7 7 0 1 1 .6 5"/></svg>Start over</button>
+  </div>
+  <div id="tools">
+    <button id="mow-all" type="button" title="Finish the lawn and see my work">Skip mo’ing</button>
+    <button id="view" aria-label="First person" title="First person" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></svg></button>
+    <button id="audio" aria-label="Mower sound" title="Mower sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="off" d="m17 10 5 5m0-5-5 5"/><path class="on" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg></button>
+    <button id="person" type="button" data-play="view" data-now="behind" aria-label="First person" title="First person"><svg class="eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg><svg class="walk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.2" r="3.7"/><path d="M4.8 20.5c0-4.4 3.1-7 7.2-7s7.2 2.6 7.2 7"/></svg><span>First person</span><i></i></button><p id="camera-news" role="status"></p>
+    <button id="pause" aria-label="Pause and settings" title="Pause and settings"><svg viewBox="0 0 24 24"><path stroke-width="3" d="M8.5 5.5v13m7-13v13"/></svg></button>
+  </div>
+</div>
+<div id="error" hidden role="alert"><h2>The garden couldn’t load</h2><p>Try again, or go straight to Mo’s work.</p><button id="retry">Retry</button> <button id="fallback">View work</button></div>
+<dialog id="settings">
+  <h2>Garden paused</h2>
+  <p>Click the grass, or steer with WASD or the arrow keys. Drag to look around. Mow 90% to finish, or choose Skip mo’ing.</p>
+  <label>Steady camera <input type="checkbox" role="switch" id="steady"></label>
+  <label>Cut grass <input type="checkbox" id="blade" checked></label>
+  <label>Play intro on new visits <input type="checkbox" id="autoplay-intro" checked></label>
+  <label>Detail <select id="quality"><option value="auto">Automatic</option><option value="high">High</option><option value="low">Light</option></select></label>
+  <button id="resume">Resume</button><button id="restart">Start over</button>
+  <button id="replay-intro" hidden>Replay intro</button>
+</dialog>
+<main class="scene" id="portfolio-scene">
+ <section class="panel" aria-labelledby="portfolio-title">
+  <div class="portfolio-meta"><span>PRODUCT DESIGNER</span></div>
+  <h1 id="portfolio-title" tabindex="-1">Mo Bashagha</h1>
+  <p class="portfolio-summary">Currently designing <strong>WhatsApp</strong></p>
+  <nav class="portfolio-links" aria-label="Work and contact"><button id="workbtn" type="button" aria-haspopup="dialog" aria-controls="career-dialog">Work history</button><a href="mailto:mbashagha@gmail.com">Email</a><a href="https://www.linkedin.com/in/mobashagha/" target="_blank" rel="noopener">LinkedIn</a></nav>
+  <div class="portfolio-footer"><span id="edition">Felt edition</span></div>
+ </section>
+</main>
+<dialog id="career-dialog" aria-labelledby="worktitle"><div class="career-scroll"><div class="career-top"><div><h2 id="worktitle">Work history</h2></div><button id="career-close" type="button" aria-label="Close work history">Close <span>×</span></button></div>
+            </div></dialog>
+<section id="tea" aria-labelledby="final-title" hidden>
+  <h2 id="final-title" tabindex="-1">Lawn’s done!</h2>
+  <div><button type="button" id="again" data-cap="minor">Mow again</button>
+  <button type="button" id="view-work" data-cap="main">View work</button></div>
+</section>
+<button type="button" class="ending-control" data-cap="minor" data-play="ending" id="play-ending" hidden>Play ending <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 4 9 6-9 6z"/></svg></button>
+<script>
+{
+ const $ = id => document.getElementById(id)
+ const go = () => {
+   if (document.getElementById('folio')) document.body.classList.add('portfolio-open')
+   else parent.location.replace('/?gfx=felt-garden&view=portfolio')
+ }
+ $('retry').onclick=()=>location.reload()
+ $('early-work').onclick=$('fallback').onclick=go
+ $('work').onclick=()=>document.body.classList.toggle('portfolio-open')
+ $('name').onclick=e=>{e.preventDefault();go()}
+ const fail = reason => {
+   if(!$('error').hidden)return
+   console.error('Felt garden',reason)
+   document.body.classList.remove('preparing','opening','finale')
+   $('arrival-scene').hidden=true
+   $('dip').style.opacity=0
+   $('error').hidden=false
+   $('settings').close()
+   $('tea').hidden=$('skip-ending').hidden=$('play-ending').hidden=true
+   const focus=()=>{
+     if(!document.body.classList.contains('portfolio-open')&&!window.frameElement?.inert){
+       $('retry').focus({preventScroll:true})
+       observer.disconnect()
+     }
+   }
+   const observer=new MutationObserver(focus)
+   observer.observe(document.body,{attributes:true,attributeFilter:['class']})
+   if(window.frameElement)observer.observe(window.frameElement,{attributes:true,attributeFilter:['inert']})
+   focus()
+ }
+ // Use the browser's completed transfers. This also reports cached
+ // patterns and avoids a second fetch or a second copy of each buffer.
+ const total=4938882
+ const waiting=setInterval(()=>{
+   if(!document.body.classList.contains('preparing')){clearInterval(waiting);return}
+   let bytes=0
+   for(const r of performance.getEntriesByType('resource')){
+     if(r.name.includes('/felt-garden/wool/'))bytes+=r.decodedBodySize||r.encodedBodySize||0
+   }
+   const caption=$('loaded')
+   const next=bytes>0?' '+Math.min(99,Math.round(100*bytes/total))+'%':''
+   if(caption.textContent!==next)caption.textContent=next
+ },157)
+ window.addEventListener('DOMContentLoaded', () => {
+   import('./garden.js?v=3c0019783bf').then(({boot})=>boot(fail)).catch(fail)
+ },{once:true})
+}
+</script>
+</body>
+</html>

@@ -1,20 +1,26 @@
-import {installMenu} from './menu.js'
+import {installMenu} from './menu.js?v=b911faa6bc4'
 const frame=document.createElement('iframe')
 frame.title='Lawnmower game — Mo Bashagha'
 frame.allow='autoplay; fullscreen'
 frame.allowFullscreen=true
 const gfx=Shelf.mode
 const mower=Shelf.retro?import('./drive8.js'):null
-const path={'3d':'/simulator.html',retro:'/overhead.html',ultra:'/overhead.html',photoreal:'/play/'}[gfx]
+const path={'3d':'/simulator.html',retro:'/overhead.html',ultra:'/overhead.html',photoreal:'/play/','felt-garden':'/felt-garden/'}[gfx]
 const source=new URL(path,location.origin)
 source.search=location.search
-if(gfx==='photoreal')source.searchParams.delete('gfx')
+const modern=gfx==='photoreal'||gfx==='felt-garden'
+if(modern)source.searchParams.delete('gfx')
 else source.searchParams.set('gfx',gfx)
 source.searchParams.set('view','game')
 source.searchParams.delete('look')
+if(gfx==='felt-garden'&&!source.searchParams.has('camera')){
+  let steady=matchMedia('(prefers-reduced-motion: reduce)').matches
+  try{steady ||= localStorage.getItem('mo:felt:steady')==='on'}catch{}
+  if(!steady)source.searchParams.set('camera','first')
+}
 
 // Keep the game's native completion, sound, settings and replay behaviour.
-// The visible portfolio belongs to the top document in all four modes.
+// The visible portfolio belongs to the top document in all modes.
 function mount() {
   const doc = frame.contentDocument
   if (!doc || doc.URL === 'about:blank' || doc.readyState === 'loading') return false
@@ -49,7 +55,7 @@ function mount() {
     const exit=doc.createElement('button')
     exit.type='button'
     exit.className='return'
-    exit.onclick=()=>edition==='photoreal'?$('#work').click():win.MO_PORTFOLIO.hide()
+    exit.onclick=()=>modern?$('#work').click():win.MO_PORTFOLIO.hide()
     const root=doc.createElement('div')
     root.id='folio'
     root.style.setProperty('display','none','important')
@@ -116,7 +122,8 @@ function mount() {
     }
     const gamePicker = installControls(doc,edition,mode)
     installMenu(doc,[gamePicker],true)
-    doc.body.dataset.end = edition
+    // The HD skin includes the shared HUD, settings, phone layout and focus states.
+    doc.body.dataset.end = modern ? 'photoreal' : edition
     scene.after(root)
     attachDesignControls(doc,edition,design)
     if(!retro)installFinishes(doc)
@@ -140,7 +147,7 @@ function mount() {
   return true
 }
 frame.addEventListener('load',mount)
-if(gfx!=='photoreal')frame.style.opacity='0'
+if(!modern)frame.style.opacity='0'
 frame.src = source.href
 frame.id='lawn'
 document.body.append(frame)
@@ -156,7 +163,7 @@ setTimeout(()=>frame.style.opacity='',5000)
 // Share the layout while keeping the game's own buttons, shortcuts and state.
 function installControls(doc, edition, mode) {
   const win = doc.defaultView, $ = s => doc.querySelector(s)
-  const latest = edition === 'photoreal', pixel = edition === 'retro'
+  const latest = modern, pixel = edition === 'retro'
   const gear = $(latest ? '#pause' : '#shared-settings')
   gear.setAttribute('aria-label','Settings')
   gear.title = 'Settings'
@@ -418,7 +425,7 @@ function attachDesignControls(doc,edition,design){
    const touch=doc.defaultView.matchMedia('(pointer:coarse)').matches
    instructions.textContent=(touch?'Drag to steer or tap the grass. Drag higher up to look around.':'Click the grass, or steer with WASD or the arrow keys. Drag to look around.')+' Mow 90% to finish, or choose Skip mo’ing.'
  }
- if(edition==='photoreal')wireProgress(doc)
+ if(modern)wireProgress(doc)
  const hint=find('[data-play=welcome] h1')
  if(hint && design==='cut')hint.textContent='Mo the lawn!'
 
