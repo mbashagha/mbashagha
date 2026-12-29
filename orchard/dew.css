@@ -1,0 +1,362 @@
+/* The original controls own their dimensions, click behaviour and symbols.
+   Keep the two layers behind the content. Use the old finish on browsers
+   without a native backdrop or a preference for solid controls. */
+/* Keep the icon reachable even with the solid accessibility finish. */
+:is([data-edition="felt-garden"],[data-edition="photoreal"]) :is(#work,#cover) .turn .turn-text {
+  pointer-events:auto !important;
+  touch-action:inherit !important;
+  cursor:inherit !important;
+  width:44px !important;
+  height:44px !important;
+  box-sizing:border-box !important;
+}
+:is([data-edition="felt-garden"],[data-edition="photoreal"]) .turn-text svg > path {display:none !important}
+:is([data-edition="felt-garden"],[data-edition="photoreal"]) .turn-text svg > .turn-cube {display:inline !important}
+@media (max-aspect-ratio:1/1) and (max-width:790px) {
+  [data-edition=photoreal] #cover .sh-plinth .turn .turn-text {translate:12px 0 !important}
+}
+@supports (selector(&)) and ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+@media screen {
+@layer garden-glass {
+  :is([data-edition="felt-garden"],[data-edition=photoreal])[data-lens=dew]:not([data-solid]) {
+    --g-filter: blur(6px) saturate(155%) brightness(.78);
+    --g-wash: rgba(18,24,28,.21);
+    --g-tone: #fff;
+    --g-text: 0 .6px 2px #0005,0 1px 6px #13170b33;
+    --g-glow: .98;
+    --g-lift: inset 0 1px 2px #fff3, inset 0 -1px 2px #f8ffe839, inset 0 0 5px 2px #fff1;
+    --g-depth: 0 1px 3px #11190626, 0 6px 15px -4px #0c100f52;
+    --g-ink: drop-shadow(0 1px 1px #0b130a40);
+    --g-snap: 410ms cubic-bezier(.21,1.56,.34,1);
+    --g-warm: rgba(255,255,245,.13);
+    --g-cool: rgba(209,231,255,.05);
+    --g-rim: 1px;
+    &[data-optics] :is(#top [data-play=mode],#hud [data-cap], #stick:not([data-moving-glass])) {
+      --g-filter:none;
+      --g-wash:rgba(29,32,31,.08);
+      --g-warm:#fffffa1b;
+      --g-cool:#daeffd0a;
+      --g-rim: .84px;
+      &::after {box-shadow:none !important}
+    }
+    & #stick.roving {--g-filter:blur(3.6px) saturate(139%) brightness(.81)}
+    /* Work history and Resume are primary. Both skip actions stay clear. */
+    & :is(#cover .begin, #settings #resume, #view-work) {
+      --g-filter: blur(9px) saturate(155%) brightness(1.14);
+      --g-wash: rgba(250,250,248,.69);
+      --g-tone: #141617;
+      --g-text: 0 1px 2px #fff5;
+      --g-glow: 1;
+      --g-lift: inset 0 2px 5px #fff8,inset 0 -1px 3px #fff6,inset 0 0 3px 1px #fff5;
+      --g-ink: drop-shadow(0 1px 1px #fff5);
+      --g-warm: #fff6;
+      --g-cool: #e6f2ff13;
+    }
+    & :is(#hud [data-cap], #stick.drive-pad, #top [data-cap], #arrival-scene [data-cap],
+        #navbar [data-cap], #cover .begin, #cover .scene-control, #early-work, #skip-ending, #play-ending,
+        #settings button, #settings label:has(> select), #error button, #again, #view-work,
+        #cover .turn-text, #work .turn-text, #sk-panel .sk-close, #work .date) {
+      --cap-ink: var(--g-tone) !important;
+      --drop: 0px !important;
+      --g-push: scale(1);
+      --g-time: var(--g-snap);
+      --g-edge: conic-gradient(from var(--g-tilt,-37deg),#ffffffeb 0deg,#ffffffe6 18deg,#fff8 39deg,#ffffff6b 61deg,#fbfcff29 95deg,#c6dbff08 122deg,#ffffff21 139deg,#ffffffd6 179deg,#fcffdf57 213deg,#ffffff24 255deg,#ffffff0d 288deg,#ffffff6b 321deg,#ffffffeb 360deg);
+      --g-flash: transparent;
+      isolation:isolate !important;
+      /* Give the moving thumb the same live blur as the rest of its base.
+         Opacity here would isolate Safari's backdrop from the grass. */
+      &#stick.roving {opacity:1 !important}
+      &:is(#settings button, #settings label, #error button, #work .date, #sk-panel .sk-close) {
+        position:relative !important
+      }
+
+      background:transparent !important;
+      box-shadow:none !important;
+      &:not(label) {border-color:transparent !important}
+      color:var(--g-tone) !important;
+      text-shadow:var(--g-text) !important;
+      -webkit-tap-highlight-color:transparent;
+      &::before,&::after {
+        content:"" !important;
+        display:block !important;
+        box-sizing:border-box !important;
+        position:absolute !important;
+        inset:var(--g-inset,0) !important;
+        animation:none !important;
+        pointer-events:none !important;
+        border:0 !important;
+        border-image:none !important;
+        border-radius:inherit !important;
+        filter:none !important;
+        transform:var(--g-push) !important;
+        transition: transform var(--g-time), opacity .2s, box-shadow .2s !important;
+      }
+      /* Light through the body falls away before it reaches the bevel. */
+      &::after {
+        z-index:-2 !important;
+        padding:0 !important;
+        background:
+          radial-gradient(ellipse 65px 48px at var(--g-x,25%) var(--g-y,8%),var(--g-flash),transparent),
+          linear-gradient(158deg,var(--g-warm),transparent 43%,var(--g-cool) 76%,#fff2),
+          var(--g-wash) !important;
+        box-shadow:var(--g-lift),var(--g-depth) !important;
+        -webkit-backdrop-filter:var(--g-filter) !important;
+        backdrop-filter:var(--g-filter) !important;
+      }
+      /* Two opposed light sources separated by a clear edge. */
+      &::before {
+        z-index:-1 !important;
+        padding:var(--g-rim) !important;
+        background:var(--g-edge) !important;
+        box-shadow:none !important;
+        -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0) !important;
+        -webkit-mask-composite:xor !important;
+        mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0) !important;
+        mask-composite:exclude !important;
+        opacity:var(--g-glow) !important;
+      }
+      &:is(#pause,#intro-audio,#cover .scene-control,.light-switch):is(:active,[data-held=true]) {--g-push:scale(1.082)}
+      &:not(#stick) > svg {filter:var(--g-ink) !important}
+      &:focus-visible {outline:3px solid #fff !important; outline-offset:3px !important; box-shadow:0 0 0 7px #142111b0 !important}
+      @media(hover:hover) and (pointer:fine) {
+        &:not(:disabled,#stick):hover {--g-flash:#ffffff23;--g-push:scale(1.044);--g-glow:1}
+      }
+      &:is(:active,[data-held=true],[aria-expanded=true],.held) {
+        --g-flash:#ffffff42;--g-push:scale(1.062,1.105);--g-glow:1;
+        --g-time:145ms cubic-bezier(.25,.78,.26,1);
+        --g-depth: 0 2px 3px #12160733,0 9px 21px -5px #06140a66;
+      }
+      &#stick {
+        --g-inset:-1px;
+        --g-rim:1px;
+        --g-lift:inset 0 1px 3px #fff3, inset 0 -1px 3px #ffffed40, inset 0 0 7px 3px #ffffff13;
+        &:is(:active,.held){--g-push:scale(1.025);--g-flash:#fff2}
+        & > svg {color:var(--g-tone) !important;filter:var(--g-ink) !important;opacity:.94 !important}
+        & > .drive-thumb {box-shadow:0 1px 4px #10101047,0 4px 10px #10101047,inset 0 1px 1px #fff !important}
+      }
+      @media(prefers-reduced-motion:reduce) {
+        &::before,&::after {transition:none !important;transform:none !important}
+      }
+    }
+    /* Settings stays still while the controls respond. The existing backdrop
+       already diffuses the grass, so keep it as the only full-screen blur. */
+    & #settings {
+      background:linear-gradient(161deg,#ffffff0f,transparent 24%,#0c131508 78%,#f6ffe305),
+        rgba(21,23,23,.78) !important;
+      border-color:#ffffff33 !important;
+      box-shadow:inset 0 1px 1px #ffffff16,inset 0 -1px 1px #fff1,
+        0 1px 4px #10131130,0 18px 56px -10px #050a0796 !important;
+      &::backdrop {
+        background:rgba(6,12,8,.47) !important;
+        -webkit-backdrop-filter:blur(12px) saturate(120%) !important;
+        backdrop-filter:blur(12px) saturate(120%) !important;
+      }
+      & .modal-head {
+        background:linear-gradient(150deg,#ffffff07,transparent),rgba(34,36,35,.33) !important;
+        -webkit-backdrop-filter:blur(18px) !important;
+        backdrop-filter:blur(18px) !important;
+      }
+      & button, & label:has(>select) {
+        --g-push:scale(1);
+        --g-depth:0 1px 2px #080b0933,0 5px 14px -5px #07080777;
+        --g-wash:rgba(207,224,219,.065);
+        --g-rim:.92px;
+        --g-filter:blur(4px) saturate(124%) brightness(.95);
+      }
+      & button:not(:disabled):is(:active,[data-held=true]) {--g-push:scale(1.013,1.053)}
+      & button.dismiss {
+        --g-tilt:-25deg;
+        & svg {stroke:currentColor !important;color:inherit !important}
+        &:active {--g-push:scale(1.07)}
+      }
+      & button:is(:hover,:active) {filter:none !important;transform:none !important}
+      & #resume {font-weight:650 !important}
+      & .modal-body button:disabled {opacity:.58 !important}
+      & label:has(> #quality) {
+        --detail-width:124px;
+        --detail-height:min(36px,calc(100% - 5px));
+        --g-depth:0 1px 3px #0003,0 4px 10px -3px #0e100e4d;
+        --g-rim:.8px;
+        &::before, &::after {
+          inset:50% 0 auto auto !important;
+          translate:0 -50% !important;
+          width:var(--detail-width) !important;
+          height:var(--detail-height) !important;
+          border-radius:999px !important;
+        }
+        & #quality {
+          padding:0 31px 0 14px !important;
+          width:var(--detail-width) !important;
+          margin:0 !important;
+          color:#fff !important;
+          cursor:pointer;
+          font-size:15px !important;
+          font-weight:535 !important;
+          background-position:right 11px center !important;
+          text-align:center !important;
+          text-align-last:center !important;
+          border-radius:30px !important;
+          color-scheme:dark;
+        }
+      }
+      /* A native input keeps its label, semantics, keyboard and device picker.
+         The track reflects the light above the sheet. Its thumb catches a
+         brighter edge below it, then widens gently on press. */
+      & input[type=checkbox] {
+        --track:linear-gradient(173deg,#e9eeff14,#0001 60%,#fff1),rgba(12,15,16,.69);
+        --edge:inset 0 0 0 1px #ffffff47,inset 0 1px 5px #020605ab,0 1px 1px #ffffff10;
+        --travel:0px;
+        appearance:none !important;
+        -webkit-appearance:none !important;
+        display:block !important;
+        position:relative !important;
+        flex:0 0 48px;
+        box-sizing:border-box !important;
+        width:48px !important;
+        height:28px !important;
+        margin:0 !important;
+        padding:0 !important;
+        border:0 !important;
+        border-radius:28px !important;
+        background:var(--track) !important;
+        box-shadow:var(--edge) !important;
+        transition:box-shadow .25s ease !important;
+        &::before, &::after {
+          content:"" !important;
+          display:block !important;
+          position:absolute !important;
+          box-sizing:border-box !important;
+          pointer-events:none !important;
+          border-radius:inherit !important;
+        }
+        &::after {
+          inset:0 !important;
+          z-index:0;
+          background:
+            radial-gradient(ellipse 55% 110% at 80% 102%,#e5ffbe73,transparent),
+            linear-gradient(164deg,#b1e6a4,#70b689 62%,#78b495) !important;
+          box-shadow:inset 0 .8px 1px #fff8,inset 0 -1px 2px #0a351a44 !important;
+          opacity:0;
+          transition:opacity .19s ease-out !important;
+        }
+        &::before {
+          z-index:1;
+          height:22px !important;
+          width:22px !important;
+          inset:3px auto auto 3px !important;
+          background:
+            radial-gradient(ellipse at 26% 9%,#fff,#ffffff63 43%,transparent 75%),
+            linear-gradient(151deg,#f6fcf9 22%,#dbe8e4 71%,#f9fff9) !important;
+          box-shadow:0 1px 3px #06110c7d,0 3px 7px -2px #09211350,inset 0 0 0 .85px #fffe,inset 0 -1px 2px #5866624a !important;
+          transform-origin:left center !important;
+          transform:translateX(var(--travel)) scaleX(var(--stretch,1)) !important;
+          transition:transform .29s cubic-bezier(.22,1.22,.33,1) !important;
+        }
+        &:checked {
+          --travel:20px;
+          &::before {transform-origin:right center !important}
+          &::after {opacity:1}
+        }
+        &:focus-visible {outline:2px solid #fff !important;outline-offset:3px !important}
+        &:disabled {opacity:.5 !important}
+      }
+      & label:active input[type=checkbox]:not(:disabled) {--stretch:1.19}
+      @media(prefers-reduced-motion:reduce){
+        & label:active input[type=checkbox] {--stretch:1 !important}
+        & input[type=checkbox], & input[type=checkbox]::before, & input[type=checkbox]::after {transition:none !important}
+      }
+    }
+    /* The rotation badge belongs to the native drag control. It reaches past
+       the artwork on phones and must accept the whole touch there. */
+    & :is(#work,#cover) .turn .turn-text {
+      --g-inset:2px;
+      --g-tilt:-26deg;
+      --g-wash:rgba(111,126,126,.14);
+      --g-rim:.95px;
+      display:grid !important;
+      place-items:center !important;
+      border:0 !important;
+      padding:0 !important;
+      & svg {width:24px !important;height:24px !important;pointer-events:none !important}
+      &::before,&::after {width:auto !important;height:auto !important}
+    }
+    & #cover .sh-plinth .turn-text {--g-wash:rgba(14,25,20,.34)}
+    & :is(#work,#cover) .turn:is([data-drag],:active) .turn-text {
+      --g-time:.12s ease-out;
+      --g-push:scale(1.09);
+      --g-flash:#ffffff30;
+    }
+    /* Match the fixed controls while leaving a clear reading order. Both
+       surfaces are drawn over stationary paper, so this row needs no blur.
+       Change only the layers behind each icon, never its size or snap point. */
+    & #work .timeline-head .date {
+      --g-inset:1px 2px;
+      --g-rim:.9px;
+      --g-glow:.29;
+      --g-filter:none;
+      --g-depth:0 3px 8px -4px #0005;
+      --g-wash:#bccac51c;
+      --g-lift:inset 0 .9px 3px #ffffff20,inset 0 -1px 3px #ffffff1c;
+      --g-tone:var(--s-mute,#cdceca);
+      --g-text:none;
+      --g-push:scale(1);
+      &::after {opacity:.36 !important}
+      &::before, &::after {transition:transform .26s cubic-bezier(.18,1.15,.35,1), opacity .16s ease !important}
+      &[aria-current] {
+        --g-tone:#fff;
+        --g-glow:.95;
+        --g-push:scale(1.04,1.03);
+        &::after {opacity:1 !important}
+      }
+      @media(hover:hover) and (pointer:fine) {
+        &:not([aria-current]):hover {
+          --g-tone:#fff;
+          --g-glow:.65;
+          --g-push:scale(1.025);
+          --g-flash:#ffffff23;
+          &::after {opacity:.69 !important}
+        }
+      }
+      &:active {
+        --g-push:scale(1.04,1.03);
+        --g-glow:1;
+        --g-tone:#fff;
+        &::after {opacity:1 !important}
+      }
+      &:focus-visible {
+        outline:2px solid #fff !important;
+        outline-offset:-3px !important;
+        box-shadow:none !important;
+        &:not([aria-current]) {outline-style:dashed !important;outline-color:#e7eee8 !important}
+      }
+      @media(prefers-reduced-motion:reduce) {
+        &::before,&::after {transition:none !important;transform:none !important}
+      }
+    }
+    & #navbar[data-shaded] [data-cap] {
+      --g-wash:#becac512;
+      --g-filter:none;
+    }
+    /* Keep all HD overlays legible against the bright sky and the lawn. */
+    &[data-edition=photoreal] :is(#top [data-cap],#hud [data-cap],#stick.drive-pad,#arrival-scene [data-cap],#navbar:not([data-shaded]) [data-cap]) {
+      --g-filter:blur(7px) saturate(150%) brightness(.72);
+      --g-wash:#11191e4a;
+    }
+    & #editions[open] {
+      /* Keep Safari's dialog from stretching each grid row to a third
+         of the entire available screen on portrait phones. */
+      display:flex !important;flex-flow:column nowrap !important;
+      align-items:stretch !important;height:auto !important;
+      & > * {flex:none !important}
+    }
+    & :is(#editions, #contact-links:has(a:not([data-cap]))) {
+      background:linear-gradient(153deg,#26262796,#141518bf) !important;
+      -webkit-backdrop-filter:blur(21px) saturate(154%) !important;
+      backdrop-filter:blur(21px) saturate(154%) !important;
+      border-color:#ffffff2e !important;
+      box-shadow:0 10px 32px #0d13113b,inset 0 .75px 0 #ffffff53,inset 0 -1px 3px #ffffff1c !important;
+    }
+  }
+}
+}
+}

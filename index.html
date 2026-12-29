@@ -56,13 +56,13 @@
   else url.searchParams.delete('finish')
   return url
  }
- // Felt surface.
+ // Shared controls.
  // Only watch pointer motion over a control. Hover, drag or keyboard users
  // keep the same focus, hit area and action. No idle frame loop.
  function catchLight(doc) {
    const win=doc.defaultView
    const calm=win.matchMedia('(prefers-reduced-motion:reduce)')
-   const pick='[data-cap], .scene-control, #early-work'
+   const pick='[data-cap], .scene-control, #early-work, #settings button, #settings label:has(> select), .turn-text, #work .date, #error button'
    let over=null,box,last,eventFrame=0
    function paint(){
      eventFrame=0
@@ -88,9 +88,11 @@
      over=last=box=null
    }
    function enter(e){
-     if(!e.isPrimary||calm.matches||doc.documentElement.hasAttribute('data-solid')||doc.documentElement.dataset.at==='work')return
+     if(!e.isPrimary||calm.matches||doc.documentElement.hasAttribute('data-solid'))return
      const a=e.target.closest?.(pick)
-     if(!a||a===over||a.disabled||!a.closest('#hud,#top,#arrival-scene,#cover,#navbar')&&!a.matches('#early-work,#skip-ending'))return
+     if(!a||a===over||a.disabled)return
+     if(!a.closest('#hud,#top,#arrival-scene,#cover,#navbar,#settings,#work,#sk-panel,#error')&&
+         !a.matches('#early-work,#skip-ending,#play-ending,#again,#view-work'))return
      leave()
      over=a
      box=a.getBoundingClientRect()
@@ -104,8 +106,6 @@
    win.addEventListener('blur',leave)
    win.addEventListener('resize',leave,{passive:true})
  }
- // Both the Felt player and its curtain stage paint the same buttons.
- // Keep the game controls native and leave the work pages unchanged.
  function paintDew(doc) {
    const el=doc.documentElement,win=doc.defaultView
    if(el.dataset.lens||!win||!win.CSS?.supports('selector(&)')||
@@ -117,15 +117,15 @@
    solid.addEventListener?.('change',finish)
    const css=doc.createElement('link')
    css.rel='stylesheet'
-   css.href='/felt-garden/dew.css?v=3a4a2f9f2d3'
+   css.href='/orchard/dew.css?v=5dd6f73bd0e'
    doc.head.append(css)
    catchLight(doc)
  }
- // End Felt surface.
+ // End shared controls.
  function paint(doc){
   const root=doc.documentElement
   Object.assign(root.dataset,{edition:mode,objects:current.objects,buttons:current.buttons,typography:current.typography,colour:current.colour})
-  if(mode==='felt-garden')paintDew(doc)
+  if(mode==='felt-garden'||mode==='photoreal')paintDew(doc)
   if(retro)root.dataset.pixel=look
   if(doc===document&&mower==='park'&&mode!=='felt-garden')root.dataset.outdoors=''
  }
@@ -315,7 +315,10 @@ if(Shelf.frontPage){
    <p>Product designer at WhatsApp</p>
    <div class="sh-acts"><a data-cap="main" class="begin" data-open-work href="#work">Work history<span class="cap-next"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></a></div>
   </div>
-  <div class="sh-plinth"><button type="button" class="turn" aria-label="Drag to turn the lawnmower. Drag, press or use the left and right arrow keys."><span class="mount"><img loading="lazy" width="600" height="600" alt="" draggable="false" data-paint="hero"><canvas aria-hidden="true" width="460" height="460" hidden></canvas></span><span class="turn-text"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 3 3-3 3M9 11H6.5c-6 0-6 7 5.5 7s11-7 6-7H16"/> <path d="M12 9V4" stroke-width="1.6"/></svg><span>Drag to turn</span></span></button></div>
+  <div class="sh-plinth"><button type="button" class="turn" aria-label="Drag to turn the lawnmower. Drag, press or use the left and right arrow keys."><span class="mount"><img loading="lazy" width="600" height="600" alt="" draggable="false" data-paint="hero"><canvas aria-hidden="true" width="460" height="460" hidden></canvas></span><span class="turn-text"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 3 3-3 3M9 11H6.5c-6 0-6 7 5.5 7s11-7 6-7H16"/> <path d="M12 9V4" stroke-width="1.6"/><g class="turn-cube" display="none">
+  <path stroke-width="1.75" d="M4.4 11.5C2.8 12.3 2 13.2 2 14.2c0 2.5 4.3 4.6 9.6 4.6H13m6.6-7.3c1.6.8 2.4 1.7 2.4 2.7 0 1.6-1.9 2.9-5 3.8M10 15.8l3 3-3 3"/>
+  <path stroke-width="1.55" d="M7 5.6 12 2.8l5 2.8v5.5l-5 2.8-5-2.8zM7 5.6l5 2.8 5-2.8M12 8.4v5.5"/>
+</g></svg><span>Drag to turn</span></span></button></div>
  </div>
 </div></section>
 <script>
@@ -470,7 +473,10 @@ if(document.documentElement.dataset.at==='cover')window.moOpening.prints()}
    <div class="sk-panel">
     <div class="sk-top"><span class="sk-by">Mo Bashagha<span>.</span></span><button class="sk-close" data-cap="minor" aria-label="Close year" autofocus><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
     <div class="sk-detail">
-     <div class="sk-orbit"><button type="button" class="turn" aria-label="Drag to turn the object. Drag, press or use the left and right arrow keys."><span class="mount"><img loading="lazy" width="600" height="600" alt="" draggable="false" data-curio-preview><canvas aria-hidden="true" width="460" height="460" hidden></canvas></span><span class="turn-text"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 3 3-3 3M9 11H6.5c-6 0-6 7 5.5 7s11-7 6-7H16"/> <path d="M12 9V4" stroke-width="1.6"/></svg><span>Drag to turn</span></span></button></div>
+     <div class="sk-orbit"><button type="button" class="turn" aria-label="Drag to turn the object. Drag, press or use the left and right arrow keys."><span class="mount"><img loading="lazy" width="600" height="600" alt="" draggable="false" data-curio-preview><canvas aria-hidden="true" width="460" height="460" hidden></canvas></span><span class="turn-text"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 3 3-3 3M9 11H6.5c-6 0-6 7 5.5 7s11-7 6-7H16"/> <path d="M12 9V4" stroke-width="1.6"/><g class="turn-cube" display="none">
+  <path stroke-width="1.75" d="M4.4 11.5C2.8 12.3 2 13.2 2 14.2c0 2.5 4.3 4.6 9.6 4.6H13m6.6-7.3c1.6.8 2.4 1.7 2.4 2.7 0 1.6-1.9 2.9-5 3.8M10 15.8l3 3-3 3"/>
+  <path stroke-width="1.55" d="M7 5.6 12 2.8l5 2.8v5.5l-5 2.8-5-2.8zM7 5.6l5 2.8 5-2.8M12 8.4v5.5"/>
+</g></svg><span>Drag to turn</span></span></button></div>
      <div class="sk-reading">
       <div class="sk-nav"><h2 id="sk-date" aria-live="polite"></h2><button data-cap="minor" aria-label="More recent year"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 6-6 6 6 6"/></svg></button><button data-cap="minor" aria-label="Earlier year"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 6 6 6-6 6"/></svg></button></div>
       <div class="sk-notes" role="region" aria-labelledby="sk-date"><ul role="list"></ul></div>
