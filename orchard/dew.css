@@ -53,7 +53,7 @@
       --g-cool: #e6f2ff13;
     }
     & :is(#hud [data-cap], #stick.drive-pad, #top [data-cap], #arrival-scene [data-cap],
-        #navbar [data-cap], #cover .begin, #cover .scene-control, #early-work, #skip-ending, #play-ending,
+        #navbar [data-cap], #cover .begin, #cover .scene-control, #skip-ending, #play-ending,
         #settings button, #settings label:has(> select), #error button, #again, #view-work,
         #cover .turn-text, #work .turn-text, #sk-panel .sk-close, #work .date) {
       --cap-ink: var(--g-tone) !important;

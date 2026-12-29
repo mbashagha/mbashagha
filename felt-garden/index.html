@@ -15,16 +15,15 @@ if (self === parent && location.protocol.startsWith('http')) {
 <link rel="icon" href="../favicon.svg">
 <link rel="stylesheet" href="../portfolio-ui.css">
 <link rel="stylesheet" href="../play/garden.css?v=100">
-<link rel="stylesheet" href="./stitches.css?v=9716f7f781c">
+<link rel="stylesheet" href="./stitches.css?v=280bee8f505">
 <link rel="modulepreload" href="../vendor/three.module.min.js">
-<link rel="modulepreload" href="./garden.js?v=11114d3617a">
+<link rel="modulepreload" href="./garden.js?v=e8629af5ba0">
 </head>
 <body data-game="3d" class="preparing">
 <div id="garden-loading" role="status">
   <img id="garden-still" alt="" fetchpriority="high" decoding="async">
-  <span>Preparing the garden…<b id="loaded" aria-hidden="true"></b></span>
+  <span>Preparing the garden…</span>
 </div>
-<button id="early-work" type="button">View work</button>
 <script>
 {
  // Match the very first frame, including the selected opening and crop.
@@ -132,44 +131,6 @@ if (self === parent && location.protocol.startsWith('http')) {
    else parent.location.replace('/?gfx=felt-garden&view=portfolio')
  }
  $('retry').onclick=()=>location.reload()
- // Never remove the portfolio exit between a press and the browser's
- // click. Keeping the native button also preserves cancellation on drag.
- const exit=$('early-work')
- let release=0
- function clearPress(){
-   clearTimeout(release)
-   delete exit.dataset.pending
- }
- exit.addEventListener('pointerdown',e=>{
-   if(e.button!==0||!e.isPrimary)return
-   clearTimeout(release)
-   exit.dataset.pending=String(e.pointerId)
- })
- // Space activates on keyup. Keep focus on the real button while
- // the renderer finishes, and cancel normally if Tab moves it away.
- exit.addEventListener('keydown',e=>{
-   if(e.key!==' '||e.altKey||e.ctrlKey||e.metaKey)return
-   e.stopPropagation()
-   if(!e.repeat){
-     clearTimeout(release)
-     exit.dataset.pending='space'
-   }
- })
- exit.addEventListener('keyup',e=>{
-   if(e.key===' '&&exit.dataset.pending==='space')release=setTimeout(clearPress,0)
- })
- exit.addEventListener('blur',()=>{
-   if(exit.dataset.pending==='space')clearPress()
- })
- function lift(e){
-   if(exit.dataset.pending!==String(e.pointerId))return
-   if(e.type==='pointercancel')clearPress()
-   else release=setTimeout(clearPress,400)
- }
- window.addEventListener('pointercancel',lift,true)
- window.addEventListener('pointerup',lift,true)
- window.addEventListener('blur',clearPress)
- exit.onclick=()=>{clearPress();go()}
  $('fallback').onclick=go
  $('work').onclick=()=>document.body.classList.toggle('portfolio-open')
  $('name').onclick=e=>{e.preventDefault();go()}
@@ -193,21 +154,8 @@ if (self === parent && location.protocol.startsWith('http')) {
    if(window.frameElement)observer.observe(window.frameElement,{attributes:true,attributeFilter:['inert']})
    focus()
  }
- // Use the browser's completed transfers. This also reports cached
- // patterns and avoids a second fetch or a second copy of each buffer.
- const total=4795426
- const waiting=setInterval(()=>{
-   if(!document.body.classList.contains('preparing')){clearInterval(waiting);return}
-   let bytes=0
-   for(const r of performance.getEntriesByType('resource')){
-     if(r.name.includes('/felt-garden/wool/'))bytes+=r.decodedBodySize||r.encodedBodySize||0
-   }
-   const caption=$('loaded')
-   const next=bytes>0?' '+Math.min(99,Math.round(100*bytes/total))+'%':''
-   if(caption.textContent!==next)caption.textContent=next
- },157)
  window.addEventListener('DOMContentLoaded', () => {
-   import('./garden.js?v=11114d3617a').then(({boot})=>boot(fail)).catch(fail)
+   import('./garden.js?v=e8629af5ba0').then(({boot})=>boot(fail)).catch(fail)
  },{once:true})
 }
 </script>
