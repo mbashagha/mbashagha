@@ -61,8 +61,8 @@ html[data-front^="5A"] #cover .sh-hero{padding-left:max(6.58vw,env(safe-area-ins
 .front-rig[data-garden="3"]::before{
  content:"";position:absolute;inset:0;opacity:.052;mix-blend-mode:multiply;background:url('./cloth.webp') 50%/364px
 }
-.front-rig[data-garden="5A"] .front-shade{background:radial-gradient(ellipse 30% 43% at 19% 53%,#0b0a1bac,transparent)}
-.front-rig[data-garden="5B"] .front-shade{background:radial-gradient(ellipse 34% 44% at 14% 50%,#01173385,transparent)}
+.front-rig .front-shade[data-shade="5A"]{background:radial-gradient(ellipse 30% 43% at 19% 53%,#0b0a1bac,transparent)}
+.front-rig .front-shade[data-shade="5B"]{background:radial-gradient(ellipse 34% 44% at 14% 50%,#01173385,transparent)}
 [data-garden="1B"] .cast-motion,.playhouse[data-light="5B"] .cast-motion{filter:contrast(1.09) saturate(1.16) brightness(1.03)}
 .front-rig .cast-motion{display:block;pointer-events:none}
 .front-rig .front-still,.front-rig .front-drape{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -120,8 +120,8 @@ html[data-front^="5A"] #cover .sh-hero{padding-left:max(6.58vw,env(safe-area-ins
  html[data-front] #cover .sh-acts{justify-content:center}
  html[data-front] #cover .begin{font-size:clamp(16px,min(4.42vw,2.25svh),23px);min-height:clamp(48px,5.72svh,70px)}
  .front-shade{background:linear-gradient(#14291522,#00336263 23%,#0a1f391d 39%,transparent 53%)}
- .front-rig[data-garden="5A"] .front-shade{background:radial-gradient(ellipse 42% 17% at 50% 27%,#110e254f,transparent)}
- .front-rig[data-garden="5B"] .front-shade{background:radial-gradient(ellipse 54% 17% at 50% 28%,#04235487,transparent)}
+ .front-rig .front-shade[data-shade="5A"]{background:radial-gradient(ellipse 42% 17% at 50% 27%,#110e254f,transparent)}
+ .front-rig .front-shade[data-shade="5B"]{background:radial-gradient(ellipse 54% 17% at 50% 28%,#04235487,transparent)}
  #cover .mini{width:min(100.5vw,61.2svh);top:66.7%;left:50.65%}
  #cover .front-dial{left:min(50%,calc(100% - 189px));transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom))}
  #cover .scene-control{right:max(4.6vw,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}
@@ -235,3 +235,31 @@ html[data-at="cover"][data-front^="5"] #contents #navbar .bar-name{min-width:38p
   }
 }
 @keyframes house-in{from{opacity:0}}
+
+/* The moving stitchwork is below the curtain, above both light states. */
+.front-rig .empty-sky,.front-rig .sky-line{
+  position:absolute;pointer-events:none;max-width:none
+}
+.front-rig .sky-line{z-index:2}
+.front-rig .sky-lamp{
+  position:absolute;display:block;z-index:1;pointer-events:none;opacity:0;
+  transform:translate(-50%,-50%);mix-blend-mode:screen
+}
+.sky-lamp.fly-spot{
+  background:radial-gradient(closest-side,#ffca5b74,#ff9c2846 36%,#ff751400)
+}
+.sky-lamp.afterglow{
+  background:radial-gradient(closest-side,#ff8d3b8a,#ff573854 34%,#c2425800)
+}
+.sky-lamp.house-light{
+  background:radial-gradient(closest-side,#ffc34669,#ff83142d 45%,#fa482100)
+}
+.sky-lamp.starlight{
+  aspect-ratio:1;
+  background:radial-gradient(closest-side,#fffad9fa,#ffc15d9e 14%,#ff922a47 35%,#ea721000 99%)
+}
+.sky-lamp.starlight::before,.sky-lamp.starlight::after{
+  content:"";position:absolute;inset:19% 47%;
+  background:radial-gradient(closest-side,#fff9cadd,#fff2ad00);transform:rotate(5deg)
+}
+.sky-lamp.starlight::after{transform:rotate(95deg)}

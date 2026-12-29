@@ -106,7 +106,7 @@ export async function hang(layer,key,day,opened,discarded,wake,first,still,plate
  ])
  let poster=firstPoster
  if(discarded()){wings.close?.();return null}
- const ctx=layer.getContext('2d')
+ let ctx=layer.getContext('2d')
  if(!ctx){wings.close?.();return null}
  const end=cut.ticks.length+1
  let w=0,h=0,drawn=-1,index=opened||still||!poster?end:0
@@ -124,6 +124,7 @@ export async function hang(layer,key,day,opened,discarded,wake,first,still,plate
  function paint(n){
    index=n
    if(!w||!h||drawn===n)return
+   dropSpare()
    if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h}
    ctx.clearRect(0,0,w,h)
    ctx.imageSmoothingQuality=n===0||n===end?'high':'low'
@@ -191,33 +192,55 @@ export async function hang(layer,key,day,opened,discarded,wake,first,still,plate
  function dismiss(){
    track='open';entry=0;paint(end);announce()
  }
- function light(daylight,picture){
+ // Leave the open wings on their own canvas. A second look at the same
+ // two light states can reuse both, with no copy of the full screen.
+ let spare=null
+ function dim(amount){
+   if(!spare?.parentNode)return
+   if(amount<1)spare.style.opacity=1-amount
+   else spare.remove()
+ }
+ function dropSpare(){
+   if(!spare)return
+   spare.remove()
+   spare.width=spare.height=1
+   spare=null
+ }
+ function light(daylight,picture,blend){
    day=daylight;plate=picture
-   if(index===end&&!busyMotion()){
-     const canvas=layer.cloneNode(false)
-     canvas.removeAttribute('data-curtain')
-     canvas.removeAttribute('data-exposure')
-     canvas.classList.add('previous-light')
-     canvas.getContext('2d').drawImage(layer,0,0)
-     layer.after(canvas)
-     const remove=()=>{canvas.remove();canvas.width=canvas.height=1}
-     if(!still&&canvas.animate)
-        canvas.animate([{opacity:1},{opacity:0}],{duration:514,easing:'ease-in-out'}).finished.then(remove,remove)
-     else remove()
+   if(blend&&index===end&&!busyMotion()){
+     if(!spare){
+       spare=layer.cloneNode(false)
+       const other=spare.getContext('2d')
+       other.imageSmoothingQuality='high'
+       expose(other,w,h,key,day,cut,wings,end,plate)
+     }
+     const old=layer
+     old.before(spare)
+     layer=spare;spare=old
+     ctx=layer.getContext('2d')
+     layer.classList.remove('previous-light')
+     layer.style.opacity=''
+     announce()
+     spare.removeAttribute('data-curtain')
+     spare.removeAttribute('data-exposure')
+     spare.classList.add('previous-light')
+     spare.style.opacity=1
+   }else{
+     drawn=-1;paint(index)
    }
-   drawn=-1;paint(index)
    if(!still)photo('rise-'+(day?'5B':'5A')+'-'+key).then(pic=>{
      if(!dead&&daylight===day){poster=pic;if(index===0){drawn=-1;paint(0)}}
    }).catch(()=>{})
  }
  function busyMotion(){return track!=='open'}
  if(!still&&!opened)request()
- return {cue,resize,replay,reset,dismiss,request,light,
+ return {cue,resize,replay,reset,dismiss,request,light,dim,
    get busy(){return track!=='open'},
    get roll(){return roll},
    get clothReady(){return !!moving||absent||track==='open'},
    destroy(){
-     dead=true
+     dead=true;dropSpare()
      wings.close?.()
      borrowed?.release()
      moving=roll=borrowed=null
@@ -245,14 +268,13 @@ if(typeof document==='undefined'){
    }catch{self.postMessage(null)}
  }
 }
-async function unroll(key,playing){
- const names=[0,1].map(i=>'gather-'+key+'-'+i)
+export async function unroll(names,playing){
  if(playing&&typeof Worker==='function'&&typeof createImageBitmap==='function'){
    let reader,limit
    try{
      const data=await Promise.all(names.map(async name=>{
        const response=await fetch(file(name+'.webp'),{cache:'force-cache'})
-       if(!response.ok)throw Error('Missing curtain')
+       if(!response.ok)throw Error('Missing stage sheet')
        return response.blob()
      }))
      reader=new Worker(import.meta.url,{type:'module'})
@@ -263,7 +285,7 @@ async function unroll(key,playing){
        limit=setTimeout(reject,1400)
        reader.postMessage(data)
      })
-     if(images?.length===2&&images.every(im=>im.width&&im.height))return images
+     if(images?.length===names.length&&images.every(im=>im.width&&im.height))return images
    }catch{}finally{clearTimeout(limit);reader?.terminate()}
  }
  return Promise.all(names.map(prepare))
@@ -271,7 +293,7 @@ async function unroll(key,playing){
 function sheets(key,playing=false){
  let pair=rack.get(key)
  if(!pair){
-   const ready=unroll(key,playing)
+   const ready=unroll([0,1].map(i=>'gather-'+key+'-'+i),playing)
    pair={ready,users:0,release(){
      if(--pair.users)return
      pair.timer=setTimeout(()=>{
