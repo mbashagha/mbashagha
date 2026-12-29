@@ -5,6 +5,20 @@ body{background:#182f1d;--matte:env(safe-area-inset-bottom,0px)}
 #garden-still{opacity:.92}
 #garden-loading:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#090a092b,transparent 28%,transparent 59%,#10180999)}
 #garden-loading span{font-family:var(--sans,system-ui);z-index:1}
+/* Reserve the punctuation on the first paint. Only the dots move. */
+#garden-loading .loading-dots{font:inherit;font-weight:640}
+#garden-loading .loading-dots i{display:inline-block;font:inherit;font-size:1.25em;line-height:.82;min-width:.32em;text-align:center}
+@media(prefers-reduced-motion:no-preference){
+  body.preparing:is(:not(.showing-film),.holding-film) #garden-loading .loading-dots i{
+    animation:garden-dot 1.2s ease-in-out -.6s infinite
+  }
+  body.preparing #garden-loading .loading-dots i:nth-child(2){animation-delay:-.4s}
+  body.preparing #garden-loading .loading-dots i:nth-child(3){animation-delay:-.2s}
+  @keyframes garden-dot{
+    0%,62%,100%{opacity:.4;transform:translateY(0)}
+    30%{opacity:1;transform:translateY(-.14em)}
+  }
+}
 body:not(.preparing) #garden-loading span{display:none}
 body:not(.preparing) #garden-loading{transition:opacity .258s ease-out,visibility 0s .258s}
 @media(prefers-reduced-motion:reduce){body:not(.preparing) #garden-loading{transition:none}}
