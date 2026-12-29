@@ -1,0 +1,138 @@
+/* The original controls own their dimensions, click behaviour and symbols.
+   Keep the two layers behind the content. Use the old finish on browsers
+   without a native backdrop or a preference for solid controls. */
+@supports (selector(&)) and ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+@media screen {
+@layer garden-glass {
+  [data-edition="felt-garden"][data-lens=dew]:not([data-solid],[data-at=work]) {
+    --g-filter: blur(6px) saturate(155%) brightness(.78);
+    --g-wash: rgba(18,24,28,.21);
+    --g-tone: #fff;
+    --g-text: 0 .6px 2px #0005,0 1px 6px #13170b33;
+    --g-glow: .98;
+    --g-lift: inset 0 1px 2px #fff3, inset 0 -1px 2px #f8ffe839, inset 0 0 5px 2px #fff1;
+    --g-depth: 0 1px 3px #11190626, 0 6px 15px -4px #0c100f52;
+    --g-ink: drop-shadow(0 1px 1px #0b130a40);
+    --g-snap: 410ms cubic-bezier(.21,1.56,.34,1);
+    --g-warm: rgba(255,255,245,.13);
+    --g-cool: rgba(209,231,255,.05);
+    --g-rim: 1px;
+    &[data-optics] :is(#top [data-play=mode],#hud [data-cap], #stick:not([data-moving-glass])) {
+      --g-filter:none;
+      --g-wash:rgba(29,32,31,.08);
+      --g-warm:#fffffa1b;
+      --g-cool:#daeffd0a;
+      --g-rim: .84px;
+      &::after {box-shadow:none !important}
+    }
+    & #stick.roving {--g-filter:blur(3.6px) saturate(139%) brightness(.81)}
+    /* Save the bright finish for the route into Work history. */
+    & #cover .begin {
+      --g-filter: blur(9px) saturate(155%) brightness(1.14);
+      --g-wash: rgba(250,250,248,.69);
+      --g-tone: #141617;
+      --g-text: 0 1px 2px #fff5;
+      --g-glow: 1;
+      --g-lift: inset 0 2px 5px #fff8,inset 0 -1px 3px #fff6,inset 0 0 3px 1px #fff5;
+      --g-ink: drop-shadow(0 1px 1px #fff5);
+      --g-warm: #fff6;
+      --g-cool: #e6f2ff13;
+    }
+    & :is(#hud [data-cap], #stick.drive-pad, #top [data-cap], #arrival-scene [data-cap],
+        #navbar [data-cap], #cover .begin, #cover .scene-control, #early-work, #skip-ending, #play-ending) {
+      --cap-ink: var(--g-tone) !important;
+      --drop: 0px !important;
+      --g-push: scale(1);
+      --g-time: var(--g-snap);
+      --g-edge: conic-gradient(from var(--g-tilt,-37deg),#ffffffeb 0deg,#ffffffe6 18deg,#fff8 39deg,#ffffff6b 61deg,#fbfcff29 95deg,#c6dbff08 122deg,#ffffff21 139deg,#ffffffd6 179deg,#fcffdf57 213deg,#ffffff24 255deg,#ffffff0d 288deg,#ffffff6b 321deg,#ffffffeb 360deg);
+      --g-flash: transparent;
+      isolation:isolate !important;
+      /* Give the moving thumb the same live blur as the rest of its base.
+         Opacity here would isolate Safari's backdrop from the grass. */
+      &#stick.roving {opacity:1 !important}
+
+      background:transparent !important;
+      box-shadow:none !important;
+      border-color:transparent !important;
+      color:var(--g-tone) !important;
+      text-shadow:var(--g-text) !important;
+      -webkit-tap-highlight-color:transparent;
+      &::before,&::after {
+        content:"" !important;
+        display:block !important;
+        box-sizing:border-box !important;
+        position:absolute !important;
+        inset:var(--g-inset,0) !important;
+        pointer-events:none !important;
+        border:0 !important;
+        border-image:none !important;
+        border-radius:inherit !important;
+        filter:none !important;
+        transform:var(--g-push) !important;
+        transition: transform var(--g-time), opacity .2s, box-shadow .2s !important;
+      }
+      /* Light through the body falls away before it reaches the bevel. */
+      &::after {
+        z-index:-2 !important;
+        padding:0 !important;
+        background:
+          radial-gradient(ellipse 65px 48px at var(--g-x,25%) var(--g-y,8%),var(--g-flash),transparent),
+          linear-gradient(158deg,var(--g-warm),transparent 43%,var(--g-cool) 76%,#fff2),
+          var(--g-wash) !important;
+        box-shadow:var(--g-lift),var(--g-depth) !important;
+        -webkit-backdrop-filter:var(--g-filter) !important;
+        backdrop-filter:var(--g-filter) !important;
+      }
+      /* Two opposed light sources separated by a clear edge. */
+      &::before {
+        z-index:-1 !important;
+        padding:var(--g-rim) !important;
+        background:var(--g-edge) !important;
+        box-shadow:none !important;
+        -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0) !important;
+        -webkit-mask-composite:xor !important;
+        mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0) !important;
+        mask-composite:exclude !important;
+        opacity:var(--g-glow) !important;
+      }
+      &:is(#pause,#intro-audio,#cover .scene-control,.light-switch):is(:active,[data-held=true]) {--g-push:scale(1.082)}
+      &:not(#stick) > svg {filter:var(--g-ink) !important}
+      &:focus-visible {outline:3px solid #fff !important; outline-offset:3px !important; box-shadow:0 0 0 7px #142111b0 !important}
+      @media(hover:hover) and (pointer:fine) {
+        &:not(:disabled,#stick):hover {--g-flash:#ffffff23;--g-push:scale(1.044);--g-glow:1}
+      }
+      &:is(:active,[data-held=true],[aria-expanded=true],.held) {
+        --g-flash:#ffffff42;--g-push:scale(1.062,1.105);--g-glow:1;
+        --g-time:145ms cubic-bezier(.25,.78,.26,1);
+        --g-depth: 0 2px 3px #12160733,0 9px 21px -5px #06140a66;
+      }
+      &#stick {
+        --g-inset:-1px;
+        --g-rim:1px;
+        --g-lift:inset 0 1px 3px #fff3, inset 0 -1px 3px #ffffed40, inset 0 0 7px 3px #ffffff13;
+        &:is(:active,.held){--g-push:scale(1.025);--g-flash:#fff2}
+        & > svg {color:var(--g-tone) !important;filter:var(--g-ink) !important;opacity:.94 !important}
+        & > .drive-thumb {box-shadow:0 1px 4px #10101047,0 4px 10px #10101047,inset 0 1px 1px #fff !important}
+      }
+      @media(prefers-reduced-motion:reduce) {
+        &::before,&::after {transition:none !important;transform:none !important}
+      }
+    }
+    & #editions[open] {
+      /* Keep Safari's dialog from stretching each grid row to a third
+         of the entire available screen on portrait phones. */
+      display:flex !important;flex-flow:column nowrap !important;
+      align-items:stretch !important;height:auto !important;
+      & > * {flex:none !important}
+    }
+    & #editions {
+      background:linear-gradient(153deg,#26262796,#141518bf) !important;
+      -webkit-backdrop-filter:blur(21px) saturate(154%) !important;
+      backdrop-filter:blur(21px) saturate(154%) !important;
+      border-color:#ffffff2e !important;
+      box-shadow:0 10px 32px #0d13113b,inset 0 .75px 0 #ffffff53,inset 0 -1px 3px #ffffff1c !important;
+    }
+  }
+}
+}
+}

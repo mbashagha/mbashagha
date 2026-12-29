@@ -56,9 +56,76 @@
   else url.searchParams.delete('finish')
   return url
  }
+ // Felt surface.
+ // Only watch pointer motion over a control. Hover, drag or keyboard users
+ // keep the same focus, hit area and action. No idle frame loop.
+ function catchLight(doc) {
+   const win=doc.defaultView
+   const calm=win.matchMedia('(prefers-reduced-motion:reduce)')
+   const pick='[data-cap], .scene-control, #early-work'
+   let over=null,box,last,eventFrame=0
+   function paint(){
+     eventFrame=0
+     if(!over||!box.width||!box.height)return
+     const x=Math.max(0,Math.min(1,(last.clientX-box.left)/box.width))
+     const y=Math.max(0,Math.min(1,(last.clientY-box.top)/box.height))
+     const style=over.style
+     style.setProperty('--g-x',Math.round(x*100)+'%')
+     style.setProperty('--g-y',Math.round(y*100)+'%')
+     style.setProperty('--g-tilt',Math.round(-38+(x-.5)*57-(y-.5)*14)+'deg')
+   }
+   function move(e){
+     last=e
+     if(!eventFrame)eventFrame=win.requestAnimationFrame(paint)
+   }
+   function leave(){
+     if(!over)return
+     over.removeEventListener('pointermove',move)
+     over.removeEventListener('pointerleave',leave)
+     if(eventFrame)win.cancelAnimationFrame(eventFrame)
+     eventFrame=0
+     for(const p of ['--g-x','--g-y','--g-tilt'])over.style.removeProperty(p)
+     over=last=box=null
+   }
+   function enter(e){
+     if(!e.isPrimary||calm.matches||doc.documentElement.hasAttribute('data-solid')||doc.documentElement.dataset.at==='work')return
+     const a=e.target.closest?.(pick)
+     if(!a||a===over||a.disabled||!a.closest('#hud,#top,#arrival-scene,#cover,#navbar')&&!a.matches('#early-work,#skip-ending'))return
+     leave()
+     over=a
+     box=a.getBoundingClientRect()
+     a.addEventListener('pointermove',move,{passive:true})
+     a.addEventListener('pointerleave',leave,{passive:true})
+     move(e)
+   }
+   doc.addEventListener('pointerover',enter,{passive:true})
+   doc.addEventListener('pointerdown',enter,{passive:true})
+   doc.addEventListener('pointercancel',leave,{passive:true})
+   win.addEventListener('blur',leave)
+   win.addEventListener('resize',leave,{passive:true})
+ }
+ // Both the Felt player and its curtain stage paint the same buttons.
+ // Keep the game controls native and leave the work pages unchanged.
+ function paintDew(doc) {
+   const el=doc.documentElement,win=doc.defaultView
+   if(el.dataset.lens||!win||!win.CSS?.supports('selector(&)')||
+      !(win.CSS.supports('backdrop-filter','blur(1px)')||win.CSS.supports('-webkit-backdrop-filter','blur(1px)')))return
+   el.dataset.lens='dew'
+   const solid=win.matchMedia('(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active)')
+   const finish=()=>el.toggleAttribute('data-solid',solid.matches)
+   finish()
+   solid.addEventListener?.('change',finish)
+   const css=doc.createElement('link')
+   css.rel='stylesheet'
+   css.href='/felt-garden/dew.css?v=3a4a2f9f2d3'
+   doc.head.append(css)
+   catchLight(doc)
+ }
+ // End Felt surface.
  function paint(doc){
   const root=doc.documentElement
   Object.assign(root.dataset,{edition:mode,objects:current.objects,buttons:current.buttons,typography:current.typography,colour:current.colour})
+  if(mode==='felt-garden')paintDew(doc)
   if(retro)root.dataset.pixel=look
   if(doc===document&&mower==='park'&&mode!=='felt-garden')root.dataset.outdoors=''
  }
