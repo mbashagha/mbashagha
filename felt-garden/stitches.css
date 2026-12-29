@@ -128,3 +128,9 @@ body.preparing.showing-film:not(.holding-film) #garden-loading span{visibility:h
   body[data-skin][data-end] #hud #tools #mow-all{padding-inline:clamp(7px,calc(24vw - 69px),12px);font-size:14px!important}
 }
 body.preparing.holding-film #garden-loading span{bottom:calc(env(safe-area-inset-bottom) + 102px)}
+
+/* The shared game skin replaces the legacy titles. While it arrives, keep
+   its hidden placeholders out of layout so they cannot pull in two fonts. */
+body.preparing:not([data-end]) :is(#hud,#top,#portfolio-scene){display:none}
+html body[data-game]{--u-sans:var(--reader,system-ui),sans-serif}
+#announce{font-family:system-ui,sans-serif}

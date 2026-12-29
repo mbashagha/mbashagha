@@ -175,7 +175,7 @@
   const front=Shelf.frontId(q.get('scene'))
   document.documentElement.dataset.front=front
   Shelf.frontSize=()=>!matchMedia('(min-aspect-ratio:69/100)').matches?'tall':matchMedia('(max-aspect-ratio:6/5)').matches?'mid':'wide'
-  Shelf.frontPage='/felt-garden/front/show.js?v=7aac2b7e6ce'
+  Shelf.frontPage='/felt-garden/front/show.js?v=e0e2270a1c9'
   Shelf.dressStage=()=>Shelf.warmStage()?.then(stage=>stage?.dress())
   Shelf.rise=(id,size)=>'/felt-garden/front/rise-'+id+'-'+size+'.webp'
   Shelf.warmStage=()=>{
@@ -226,7 +226,16 @@
      }
    }
 
- }else add(Shelf.gameSource)
+ }else{
+   add(Shelf.gameSource)
+   if(Shelf.mode==='felt-garden'){
+     // The game runs inside the site. Discover the shell imports now,
+     // without waiting to parse experience.js first.
+     add('/orchard/menu.js?v=b911faa6bc4')
+     add('/orchard/orbit.js?v=cf0b9c5dc9')
+     add('/orchard/photos.js?v=cf0b9c5dc9')
+   }
+ }
  add('/design/place.js?v=cf0b9c5dc9')
  add('/design/panels.js')
  add('/design/finish.js')

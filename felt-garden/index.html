@@ -12,18 +12,6 @@ if (self === parent && location.protocol.startsWith('http')) {
   location.replace(page)
 }
 </script>
-<link rel="icon" href="../favicon.svg">
-<link rel="stylesheet" href="../portfolio-ui.css">
-<link rel="stylesheet" href="../play/garden.css?v=100">
-<link rel="stylesheet" href="./stitches.css?v=7bff15f79da">
-<link rel="modulepreload" href="../vendor/three.module.min.js">
-<link rel="modulepreload" href="./garden.js?v=e8629af5ba0">
-</head>
-<body data-game="3d" class="preparing">
-<div id="garden-loading" role="status">
-  <img id="garden-still" alt="" fetchpriority="high" decoding="async">
-  <span>Preparing the garden<b class="loading-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></b></span>
-</div>
 <script>
 {
  // Match the very first frame, including the selected opening and crop.
@@ -44,8 +32,34 @@ if (self === parent && location.protocol.startsWith('http')) {
    } catch {}
    const mark = film?'arrival':first?'first':steady===(shape==='tall')?'start':steady?'steady':'follow'
    const crop = ratio<=2/3?'tall':ratio<=9/7?'square':'wide'
+   const poster=document.createElement('link')
+   poster.rel='preload'
+   poster.as='image'
+   poster.fetchPriority='high'
+   poster.id='garden-poster'
+   poster.href=first&&film?'./overture/'+crop+'.webp?v=2611a0c4397':'./still-'+shape+'-'+mark+'.webp'
+   document.head.append(poster)
+ }
+}
+</script>
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../portfolio-ui.css">
+<link rel="stylesheet" href="../play/garden.css?v=100">
+<link rel="stylesheet" href="./stitches.css?v=b13c892d33e">
+<link rel="modulepreload" href="../vendor/three.module.min.js">
+<link rel="modulepreload" href="./garden.js?v=e541a24381e">
+</head>
+<body data-game="3d" class="preparing">
+<div id="garden-loading" role="status">
+  <img id="garden-still" alt="" fetchpriority="high" decoding="async">
+  <span>Preparing the garden<b class="loading-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></b></span>
+</div>
+<script>
+{
+ const poster=document.getElementById('garden-poster')
+ if(poster){
    const still=document.getElementById('garden-still')
-   still.src=first&&film?'./overture/'+crop+'.webp?v=2611a0c4397':'./still-'+shape+'-'+mark+'.webp'
+   still.src=poster.href
    // Let the poster arrive before the heavy patterns. The preloads
    // must have the same credentials and URL as the body's fetch.
    still.addEventListener('load',()=>{
@@ -143,19 +157,24 @@ if (self === parent && location.protocol.startsWith('http')) {
    $('error').hidden=false
    $('settings').close()
    $('tea').hidden=$('skip-ending').hidden=$('play-ending').hidden=true
+   let attempted=false
    const focus=()=>{
      if(!document.body.classList.contains('portfolio-open')&&!window.frameElement?.inert){
-       $('retry').focus({preventScroll:true})
-       observer.disconnect()
+       // The parent can finish dressing the iframe after an early failure.
+       // Its frame.focus() clears Retry, so restore it once mounting ends.
+       if(!attempted||document.activeElement===document.body||document.activeElement===$('retry'))
+         $('retry').focus({preventScroll:true})
+       attempted=true
+       if(document.body.hasAttribute('data-end')||!window.frameElement)observer.disconnect()
      }
    }
    const observer=new MutationObserver(focus)
-   observer.observe(document.body,{attributes:true,attributeFilter:['class']})
+   observer.observe(document.body,{attributes:true,attributeFilter:['class','data-end']})
    if(window.frameElement)observer.observe(window.frameElement,{attributes:true,attributeFilter:['inert']})
    focus()
  }
  window.addEventListener('DOMContentLoaded', () => {
-   import('./garden.js?v=e8629af5ba0').then(({boot})=>boot(fail)).catch(fail)
+   import('./garden.js?v=e541a24381e').then(({boot})=>boot(fail)).catch(fail)
  },{once:true})
 }
 </script>

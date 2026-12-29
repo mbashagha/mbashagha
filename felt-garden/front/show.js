@@ -369,6 +369,14 @@ function theatre(base,key,id,opened){
    next=0
  }
  function place(n){const [x,y,H]=positions[n];return [x*w,y*h,H*h]}
+ // Play each kitten pose forward once, on the same twelve-beat clock as Mo.
+ // Arrive, wait for eye contact, blink once, then turn back into the wing.
+ const kittenPoses=[
+   0,0,1,1,2,3,4,5,5,6,7,7,8,
+   8,8,8,8,9,10,11,12,13,14,15,16,
+   17,18,19,20,20,21,21,22,22,23,24,25,
+   26,27,28,29,29,29
+ ]
  function action(shot,t){
    if(!shot?.ctx||!shot.still)return
    const ctx=shot.ctx
@@ -382,6 +390,8 @@ function theatre(base,key,id,opened){
    const [x,y,H]=place(0),[x2,y2,H2]=place(1),[x3,y3,H3]=place(2)
    const idle=t>=8
    const beat=idle?(t-8)%14:t
+   const kittenTick=idle?(tick-96)%168-38:tick
+   const catTime=kittenTick/12
    const kitten=idle?beat-3.18:t
    const curious=pulse(4.62,5.1,6.135,6.635,kitten)
    const glance=54+Math.round(5*curious)
@@ -392,7 +402,9 @@ function theatre(base,key,id,opened){
      else frame=frame<40?19:0
    }
    const star=move?Math.min(54,Math.floor(12*(idle?beat%7:t))):0
-   const peek=move?pulse(3.41,4.37,6.321,6.993,kitten):quiet()?1:0
+   // One small lean towards the slippers before backing out.
+   const peek=move?pulse(3.41,4.37,6.321,6.94,catTime)
+     +.039*pulse(6.072,6.25,6.32,6.48,catTime):quiet()?1:0
    const sprite=(im,i,cols,rows,x,y,height,base)=>{
      const a=im.width/cols,b=im.height/rows,width=height*a/b
      ctx.drawImage(im,i%cols*a,Math.floor(i/cols)*b,a,b,x-width*.5,y-height*base,width,height)
@@ -417,7 +429,7 @@ function theatre(base,key,id,opened){
    if(peek>.001){
      const a=x3+H3*(-.62+.877*peek)
      shadow(a+.087*H3,y3,H3*.42,H3*.05,'#331402cc')
-     const i=Math.round(14.5-14.5*cos(Pi*clamp((kitten-3.51)/1.765,0,2)))
+     const i=kittenPoses[clamp(kittenTick-41,0,kittenPoses.length-1)]
      if(move&&motion[4])sprite(motion[4],i,6,5,a,y3,H3,.894)
      else sprite(still[2],0,1,1,a,y3,H3,.894)
    }
