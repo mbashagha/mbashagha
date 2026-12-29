@@ -175,7 +175,7 @@
   const front=Shelf.frontId(q.get('scene'))
   document.documentElement.dataset.front=front
   Shelf.frontSize=()=>!matchMedia('(min-aspect-ratio:69/100)').matches?'tall':matchMedia('(max-aspect-ratio:6/5)').matches?'mid':'wide'
-  Shelf.frontPage='/felt-garden/front/show.js?v=e0e2270a1c9'
+  Shelf.frontPage='/felt-garden/front/show.js?v=48fa8bef6f6'
   Shelf.dressStage=()=>Shelf.warmStage()?.then(stage=>stage?.dress())
   Shelf.rise=(id,size)=>'/felt-garden/front/rise-'+id+'-'+size+'.webp'
   Shelf.warmStage=()=>{
@@ -294,7 +294,7 @@
 if(Shelf.frontPage){
  const css=document.createElement('link')
  css.rel='stylesheet'
- css.href='/felt-garden/front/scene.css?v=fcb6960e50a'
+ css.href='/felt-garden/front/scene.css?v=454207d5000'
  document.head.append(css)
 }
 </script>

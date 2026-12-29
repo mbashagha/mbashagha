@@ -112,7 +112,7 @@ function build(id){
  // backdrop is still downloading when the phone turns.
  const held=id[0]==='5'&&now?.light&&now.opened()
  const same=held||now?.element.dataset.garden===id
- const fresh=theatre(base,key,id,same&&now.opened?.())
+ const fresh=theatre(base,key,id,same&&now.opened?.(),held?now.moment():null)
  pending=Object.assign(fresh,{size:key,element:base,again})
  const replacing=!!now
  if(!replacing){base.style.visibility='hidden';view.append(base)}
@@ -121,6 +121,7 @@ function build(id){
    if(pending!==fresh)return
    // ResizeObserver may run one frame after decode. Never commit a stale crop.
    if(key!==Shelf.frontSize()){build(id);return}
+   if(held&&now)fresh.resume(now.moment())
    stop();elapsed=0
    const old=now;now=fresh;pending=null
    old?.destroy?.()
@@ -138,9 +139,6 @@ function build(id){
  })
 }
 tools.onclick=replay
-view.addEventListener('click',()=>{
- if(!pending&&now?.hello){now.hello();wake()}
-})
 new IntersectionObserver(entries=>{
  watching=entries.at(-1).isIntersecting
  observe()
@@ -176,7 +174,7 @@ low.addEventListener('change',()=>{now?.reduce?.();wake()})
 if(html.dataset.at==='cover'){watching=true;observe()}
 
 
-function theatre(base,key,id,opened){
+function theatre(base,key,id,opened,carry){
  const wide=key==='wide',mid=key==='mid'
  const set=attr(elem('div','front-scene',base),{'aria-hidden':'true'})
  const saving=!!navigator.connection?.saveData
@@ -186,9 +184,40 @@ function theatre(base,key,id,opened){
    mid?[[.482,.86,.391],[.891,.574,.109],[.086,.905,.137]]:
    [[.329,.873,.34],[.858,.637,.085],[.094,.896,.114]]
  let curtains,active=null,previous=null,understudy=null,w=0,h=0
- let settled=false,dead=false,hand=false,origin=Infinity
+ let settled=false,dead=false,origin=Infinity
+ // One performance. Once the mole is back underground, only an explicit
+ // greeting, the curtain control or a new game can start another one.
+ const end=127
+ let parked=quiet(),offset=0,lastTick=0,kitten=null,nod=null,visitor=null
+ let robin=null,departure=null,clearance=0
+ function resume(state){
+   parked=state.parked||quiet()
+   offset=parked?0:state.tick/12
+   lastTick=state.tick
+ }
+ function moment(){return {parked,tick:lastTick}}
+ if(carry)resume(carry)
  let revision=0,next=0
  const visible=()=>!dead&&now?.element===base
+ const target=(name,description,run)=>{
+   const hit=attr(elem('button','stage-target '+name,base),{type:'button','aria-label':description})
+   hit.hidden=true
+   hit.onclick=()=>{
+     if(!pending&&visible()&&canShow()&&!curtains?.busy){run();wake()}
+   }
+   return hit
+ }
+ const mo=target('mo','Replay Mo’s greeting',hello)
+ const perch=target('robin','Let the robin fly away and return',fly)
+ function enable(on){
+   if(mo.hidden===on)mo.hidden=perch.hidden=!on
+ }
+ function spot(hit,x,y,width,height){
+   hit.style.left=x*100+'%';hit.style.top=y*100+'%'
+   hit.style.width=Math.max(44,width)+'px';hit.style.height=Math.max(44,height)+'px'
+ }
+ perch.onpointerenter=e=>{if(e.pointerType==='mouse'&&!quiet()&&active)birdSheet(active)}
+ perch.onfocus=()=>{if(!quiet()&&active)birdSheet(active)}
  const poster=quiet()?null:photo('rise-'+id+'-'+key,null,'front-still')
  const first=poster?.decode().then(()=>{
    if(!dead&&!opened&&pending?.element===base){
@@ -212,8 +241,8 @@ function theatre(base,key,id,opened){
    const ctx=canvas.getContext('2d')
    const shade=elem('div','front-shade')
    shade.dataset.shade=theme
-   const shot={room,shade,picture,canvas,ctx,day,theme,prefix,at:-1,actors:null}
-   const cast=[quiet()?'wave-still':'wave-open','perch-still','peek-still',...(day?['wave-shadow']:[])]
+   const shot={room,shade,picture,canvas,ctx,day,theme,prefix,at:-1,actors:null,extras:{},loading:{}}
+   const cast=['wave-open','perch-still',...(day?['wave-shadow']:[])]
    shot.ready=Promise.all([picture.decode(),rig,...cast.map(f=>fetchPhoto(prefix+f))]).then(([,module,...stills])=>{
      if(dead)return
      shot.still=stills
@@ -237,31 +266,91 @@ function theatre(base,key,id,opened){
    shot.at=-1
  }
  const sheetPhoto=name=>rig.then(module=>module.prepare(name))
+ function extra(shot,name){
+   if(shot.loading[name])return shot.loading[name]
+   const file=name==='breeze'?'breeze-'+key:shot.prefix+name
+   return shot.loading[name]=sheetPhoto(file).then(im=>{
+     if(dead){im.close?.();return}
+     shot.extras[name]=im
+     return im
+   }).catch(()=>{delete shot.loading[name]})
+ }
+ function companions(shot){
+   for(const name of ['trot','turn','mole'])extra(shot,name)
+   if(shot.day){
+     extra(shot,'turn-shadow')
+     if(!quiet())extra(shot,'breeze')
+   }
+ }
+ function birdSheet(shot){return extra(shot,'swoop')}
+ function fly(){
+   if(!active||robin||departure)return
+   const ticket=departure={}
+   perch.setAttribute('aria-busy','true')
+   birdSheet(active).then(im=>{
+     if(dead||ticket!==departure)return
+     departure=null
+     perch.removeAttribute('aria-busy')
+     if(!im)return
+     measureRoute()
+     robin={im,start:elapsed}
+     next=0;wake()
+   })
+ }
+ function alight(){
+   robin=departure=null
+   perch.removeAttribute('aria-busy')
+ }
+ function measureRoute(){
+   const bounds=base.getBoundingClientRect()
+   const work=cover.querySelector('.begin')?.getBoundingClientRect()
+   clearance=work&&bounds.height?(work.bottom-bounds.top)/bounds.height:0
+ }
  function load(shot){
-   if(dead||!shot||shot.load||shot.actors)return
+   if(dead||!shot)return
+   if(shot.load||shot.actors){if(shot.complete)companions(shot);return}
    const small=cover.clientHeight*positions[0][2]<=340&&(saving||matchMedia('(pointer:coarse)').matches)
    const reel=small?'wave-small-':'wave-'
    // During a light change one complete reel is already playing.
    // Decode the second off-thread, then swap reels between poses without
    // breaking the wave into a mixture of stills and moving pieces.
    if(active!==shot&&active?.actors){
-     const names=[reel+'0',reel+'1',reel+'2','perch-0','peek-0'].map(s=>shot.prefix+s)
+     const names=[reel+'0',reel+'1',reel+'2'].map(s=>shot.prefix+s)
+     companions(shot)
      shot.load=rig.then(module=>module.unroll(names,true)).then(sheet=>{
        if(dead){sheet.forEach(im=>im.close?.());return}
-       shot.actors=sheet;shot.at=-1;next=0;wake()
+       shot.actors=sheet;shot.complete=true;shot.at=-1;next=0;wake()
      }).catch(()=>{shot.load=null;shot.missing=true})
      return
    }
-   shot.load=sheetPhoto(shot.prefix+reel+'0').then(first=>{
+   // The hand is already in the air when the second sheet is needed.
+   // Give it the connection ahead of the walk, then the reaction poses.
+   // On a slow cold start keep the opening pose for a little longer.
+   // Navigation, the light switch and the robin remain independent.
+   const started=performance.now()
+   shot.load=sheetPhoto(shot.prefix+reel+'0').then(async first=>{
      if(dead){first.close?.();return}
-     const sheet=shot.actors=[first]
-     shot.at=-1;next=0;wake()
-     ;[reel+'1',reel+'2','perch-0','peek-0'].forEach((file,i)=>{
-       sheetPhoto(shot.prefix+file).then(im=>{
-         if(dead){im.close?.();return}
-         sheet[i+1]=im;shot.at=-1;next=0;wake()
-       }).catch(()=>{})
+     const sheet=[first]
+     const lead=clamp((performance.now()-started-730)*1.74,0,3980)
+     const roll=i=>sheetPhoto(shot.prefix+reel+i).then(im=>{
+       if(dead){im.close?.();return}
+       sheet[i]=im
+       if(shot.actors&&!parked){shot.at=-1;next=0;wake()}
+     }).catch(()=>{})
+     if(shot.day&&!quiet())extra(shot,'breeze')
+     const incoming=roll(1).then(()=>{
+       if(dead)return
+       extra(shot,'trot')
+       return roll(2)
+     }).then(()=>{
+       if(dead)return
+       shot.complete=true
+       extra(shot,'turn');extra(shot,'mole')
+       if(shot.day)extra(shot,'turn-shadow')
      })
+     if(lead>0)await Promise.race([incoming,new Promise(f=>setTimeout(f,lead))])
+     if(dead){sheet.forEach(im=>im?.close?.());return}
+     shot.actors=sheet;shot.at=-1;next=0;wake()
    }).catch(()=>{shot.load=null;shot.missing=true})
  }
  const opening=art(id)
@@ -276,7 +365,7 @@ function theatre(base,key,id,opened){
      settled=true
      // Give the opening the entire connection first. The first twenty
      // wave exposures then download while the cloth is already moving.
-     if(!quiet())Promise.resolve(curtains?.roll).then(()=>{if(!dead&&!active?.missing)load(active)})
+     if(!quiet())Promise.resolve(curtains?.roll).then(()=>{if(!dead&&!parked&&!active?.missing)load(active)})
    }).catch(error=>{
      // An illustration or optional sheet can fail independently. Leave
      // a usable picture behind the page, and let Replay retry the shot.
@@ -333,13 +422,14 @@ function theatre(base,key,id,opened){
    try{
      await to.ready
      if(dead||ticket!==revision)return
-     if(!quiet())load(to)
+     if(!parked)load(to)
+     if(robin||departure)birdSheet(to)
      size(to)
      if(flight){
        try{flight.fit(to)}catch{finishLight()}
      }
      previous=active
-     understudy=previous.actors||understudy
+     if(previous.actors)understudy=previous
      previous.room.style.opacity=1
      active=to
      set.append(to.room)
@@ -364,47 +454,87 @@ function theatre(base,key,id,opened){
    const rw=base.offsetWidth||cover.clientWidth,rh=base.offsetHeight||cover.clientHeight
    const ratio=Math.min(devicePixelRatio||1,2.5,2290/Math.max(rw,rh))
    w=Math.round(rw*ratio);h=Math.round(rh*ratio)
+   const [[mx,my,mh],[rx,ry,rh0]]=positions
+   spot(mo,mx,my-.498*mh,.476*mh*rh,.964*mh*rh)
+   spot(perch,rx,ry-.262*rh0,.64*rh0*rh,.51*rh0*rh)
+   if(robin)measureRoute()
    for(const a of sources.values())if(a.room.isConnected||a===active)size(a)
    curtains?.resize(w,h)
    next=0
  }
  function place(n){const [x,y,H]=positions[n];return [x*w,y*h,H*h]}
- // Play each kitten pose forward once, on the same twelve-beat clock as Mo.
- // Arrive, wait for eye contact, blink once, then turn back into the wing.
- const kittenPoses=[
-   0,0,1,1,2,3,4,5,5,6,7,7,8,
-   8,8,8,8,9,10,11,12,13,14,15,16,
-   17,18,19,20,20,21,21,22,22,23,24,25,
-   26,27,28,29,29,29
- ]
- function action(shot,t){
-   if(!shot?.ctx||!shot.still)return
-   const ctx=shot.ctx
-   const day=shot.day
-   const still=shot.still
-   let motion=shot.actors||previous?.actors||active?.actors||understudy
-   const move=!!motion&&(!quiet()||hand)
-   const tick=move?Math.floor(12*t+.0001):-3
-   if(tick===shot.at)return
-   shot.at=tick
-   const [x,y,H]=place(0),[x2,y2,H2]=place(1),[x3,y3,H3]=place(2)
-   const idle=t>=8
-   const beat=idle?(t-8)%14:t
-   const kittenTick=idle?(tick-96)%168-38:tick
-   const catTime=kittenTick/12
-   const kitten=idle?beat-3.18:t
-   const curious=pulse(4.62,5.1,6.135,6.635,kitten)
-   const glance=54+Math.round(5*curious)
-   const blink=idle&&((beat>1.48&&beat<1.612)||(beat>10.07&&beat<10.226))
-   let frame=move?(tick<55?tick:curious>0?glance:blink?4:Math.round(1.3+1.22*sin(beat*2.58))):quiet()?13:0
-   if(move&&!motion[Math.floor(frame/20)]){
-     if(understudy?.[Math.floor(frame/20)])motion=understudy
-     else frame=frame<40?19:0
+ // Each clock uses exposures. The user can set off the robin during a
+ // greeting or in a settled portrait without starting Mo's clock again.
+ const sit=[8,9,10,11,12,13,13,14,14,15,15,15,15,16,16,17,17,18,18,19,20,21,22,23,24,25]
+ const dig=[0,1,2,3,4,5,6,7,8,8,9,9,10,10,11,11,11,12,11,11,13,14,15,16,17,18,19]
+ const turn=[1,2,3,4,5,6,7,7,7,7,7,7,7,7,7,7,7,8,9,10,11,12]
+ const available=name=>active.extras[name]||previous?.extras[name]||understudy?.extras[name]
+ function cues(k){
+   // A late sheet can join the next performance. Do not materialise a
+   // kitten halfway across the lawn or let Mo look at an empty patch.
+   if(kitten==null&&k>=walkIn())kitten=!!available('trot')
+   if(nod==null&&k>=59)nod=!!available('turn')
+   if(visitor==null&&k>=94)visitor=!!(available('mole')&&available('turn'))
+ }
+ function path(){
+   const [x,,H]=place(0),[,,size]=place(2)
+   const span=size*.624/.485
+   const finish=Math.max(w*.15,x-H*(wide?.356:mid?.337:.298))
+   const start=w*(wide?.05:.054)-span*.427
+   const distance=finish-start
+   const steps=Math.max(1,Math.round(distance/(span*.434)))
+   const length=clamp(steps*4,7,28)
+   return {span,start,finish,distance,steps,length}
+ }
+ function walkIn(){return 50-path().length}
+ function visit(k){
+   const {span,start,finish,distance,steps,length}=path()
+   const n=k-50
+   if(n<0){
+     const u=(n+length)/length
+     const stride=Math.round(u*steps*8)
+     return [start+distance*u,span,stride%8]
    }
-   const star=move?Math.min(54,Math.floor(12*(idle?beat%7:t))):0
-   // One small lean towards the slippers before backing out.
-   const peek=move?pulse(3.41,4.37,6.321,6.94,catTime)
-     +.039*pulse(6.072,6.25,6.32,6.48,catTime):quiet()?1:0
+   if(n<sit.length)return [finish,span,sit[n]]
+   const u=(n-sit.length)/Math.min(length,20)
+   if(u>=1)return null
+   const stride=Math.round(u*Math.min(steps,5)*8)
+   return [finish-distance*u,span,26+stride%8]
+ }
+ function arc(k,x,y,H){
+   // Start and end in the exact centre of the standing bird. The near
+   // shoulder rises first. Bank away, disappear into the right wing,
+   // return along a lower arc, and brake with both feet extended.
+   const D=H*.537/.359,seat=y-H*.269
+   const height=wide?h*.143:clamp((seat-h*clearance-H*.576)/1.135,h*.027,h*.164)
+   const reach=Math.min(w*.313,h*(wide?.309:mid?.243:.151))
+   const off=w+.32*D
+   if(k<19){
+     const u=clamp((k-3)/7),v=clamp((k-10)/8)
+     const run=1-cos(.5*Pi*v)
+     const xx=x-reach*sin(.5*Pi*u)+(off-x+reach)*run
+     const lift=1-(1-u)**1.34
+     const dy=height*(lift+.115*sin(Pi*v)-.166*v*v)
+     const depth=1-.232*smooth((k-4)/11)
+     return [xx,seat-dy,D*depth,k]
+   }
+   if(k<26)return null
+   const u=clamp((k-26)/10)
+   const dx=(off-x)*(1-u)**2.48
+   const dy=(wide?h*.224:height*.94)*(1-u*u*(2.8-1.8*u))+.034*height*sin(3*Pi*u)
+   return [x+dx,seat-dy,D*(.838+.162*smooth(u)),k-7]
+ }
+ function action(shot,k,wing){
+   if(!shot?.ctx||!shot.still||shot.at===k&&shot.wing===wing)return
+   shot.at=k;shot.wing=wing
+   const {ctx,day,still}=shot
+   const part=name=>shot.extras[name]||available(name)
+   const [x,y,H]=place(0),[x2,y2,H2]=place(1),[,y3]=place(2)
+   const glance=kitten?Math.round(8*pulse(54,62,69,77,k)):0
+   const look=visitor&&k>100?turn[k-101]||0:nod&&glance>5?glance+7:0
+   const pose=k<55?k:k<123?54+Math.min(5,glance):0
+   const reel=Math.floor(pose/20)
+   const cast=shot.actors?.[reel]||understudy?.actors?.[reel]||active.actors?.[reel]
    const sprite=(im,i,cols,rows,x,y,height,base)=>{
      const a=im.width/cols,b=im.height/rows,width=height*a/b
      ctx.drawImage(im,i%cols*a,Math.floor(i/cols)*b,a,b,x-width*.5,y-height*base,width,height)
@@ -417,50 +547,82 @@ function theatre(base,key,id,opened){
    }
    ctx.clearRect(0,0,w,h)
    if(day){
-     const mask=still[3],u=mask.width/5,v=mask.height/12
+     // Only change the incident light on grass, below all puppets.
+     // Leave the stitches, mower, flower and projected actor shadows fixed.
+     const shade=shot.extras.breeze
+     if(shade&&!quiet()&&k<end){
+       const shift=.68*sin(.095*k)+.27*sin(.159*k-.14)+.12*sin(.047*k)
+       ctx.globalAlpha=Math.abs(shift)*pulse(0,15,105,126,k)
+       ctx.drawImage(shade,0,shift>0?shade.height/2:0,shade.width,shade.height/2,0,h*.67,w,h*.26)
+       ctx.globalAlpha=1
+     }
+   }
+   const spot=dig[k-94]
+   if(visitor&&spot!=null&&part('mole')){
+     const L=Math.min(w*(wide?.126:mid?.252:.263),h*(wide?.177:mid?.181:.166))
+     const a=w*(wide?.723:mid?.647:.538)
+     const b=h*(wide?.706:mid?.735:.76)
+     const u=pulse(93.6,97,116,121,k)
+     shadow(a,b,.409*L*u,.066*L*Math.max(.01,u),'#261601cc')
+     sprite(part('mole'),spot,5,4,a,b,L*156/222,.85)
+   }
+   if(day){
+     const shade=look&&shot.extras['turn-shadow']
+     const mask=shade||still[2],i=shade?look-1:pose,cols=5
+     const u=mask.width/cols,v=mask.height/(shade?3:12)
      ctx.save()
      ctx.beginPath();ctx.rect(0,y-H*.15,w,.914*h-y+H*.15);ctx.clip()
-     ctx.drawImage(mask,frame%5*u,Math.floor(frame/5)*v,u,v,x-1.03*H,y-.095*H,1.36*H,.34*H)
+     ctx.drawImage(mask,i%cols*u,Math.floor(i/cols)*v,u,v,x-1.03*H,y-.095*H,1.36*H,.34*H)
      ctx.restore()
    }else shadow(x+H*.13,y-H*.014,H*.39,H*.065,'#221301b2')
    shadow(x,y-H*.015,H*.195,H*.023,'#1a0a02d9')
-   shadow(x2,y2,H2*.18,H2*.023,'#200900d8')
-   // The moving cloth itself occludes the cat.
-   if(peek>.001){
-     const a=x3+H3*(-.62+.877*peek)
-     shadow(a+.087*H3,y3,H3*.42,H3*.05,'#331402cc')
-     const i=kittenPoses[clamp(kittenTick-41,0,kittenPoses.length-1)]
-     if(move&&motion[4])sprite(motion[4],i,6,5,a,y3,H3,.894)
-     else sprite(still[2],0,1,1,a,y3,H3,.894)
+   const cat=kitten&&k>=walkIn()&&k<96&&part('trot')&&visit(k)
+   if(cat){
+     const [a,size,i]=cat
+     const sitDown=pulse(49,54,69,75,k)
+     const ground=y3-H*.026
+     shadow(a,ground-H*.005,size*(.35-.112*sitDown),size*.041,'#331402cc')
+     sprite(part('trot'),i,7,5,a,ground,size*192/248,.896)
    }
-   if(move){
-     sprite(motion[Math.floor(frame/20)],frame%20,5,4,x,y,H,.988)
-     if(motion[3])sprite(motion[3],star,8,7,x2,y2,H2,.769)
-     else sprite(still[1],0,1,1,x2,y2,H2,.769)
-   }else{
-     sprite(still[0],0,1,1,x,y,H,.988)
-     sprite(still[1],0,1,1,x2,y2,H2,.769)
+   if(look&&part('turn'))sprite(part('turn'),look-1,5,3,x,y,H,.988)
+   else if(cast&&k<123)sprite(cast,pose%20,5,4,x,y,H,.988)
+   else sprite(still[0],0,1,1,x,y,H,.988)
+   if(wing<4||wing>=36)shadow(x2,y2,H2*.18,H2*.023,'#200900d8')
+   if(wing<0)sprite(still[1],0,1,1,x2,y2,H2,.769)
+   else{
+     const flightPose=arc(wing,x2,y2,H2)
+     if(flightPose){
+       const [a,b,size,i]=flightPose
+       sprite(shot.extras.swoop||robin.im,i,7,5,a,b,size*190/298,.5)
+     }
    }
-   shot.canvas.dataset.pose=frame
-   shot.bulbs?.forEach((node,i)=>node.style.opacity=String(.628+.215*sin(t*4.21-i*.88)+.115*cos(i*7+t*2)))
+   shot.canvas.dataset.pose=look?59+look:pose
+   if(shot.bulbs&&k!==shot.lastGlow){
+     shot.lastGlow=k
+     const time=k/12
+     shot.bulbs.forEach((node,i)=>node.style.opacity=String(.628+smooth((end-k)/18)*(.215*sin(time*4.21-i*.88)+.115*cos(i*7+time*2))))
+   }
  }
-
+ function begin(explicit){
+   parked=quiet()&&!explicit
+   kitten=nod=visitor=null
+   origin=Infinity;offset=0;lastTick=0;next=0
+ }
  function hello(){
    if(!active||curtains?.busy)return
-   origin=active.actors?elapsed:Infinity;next=0;hand=true
+   begin(true)
    load(active)
  }
  function go(){
-   if(!active)return
+   if(!active||curtains?.busy)return
    if(quiet()||!curtains){hello();return}
+   alight();begin(false)
    curtains.dim(1)
    curtains.replay(elapsed)
-   next=0
-   if(!active.actors)load(active)
+   load(active)
  }
  function draw(el,dt){
    if(!settled||!active)return false
-   let time=0
    if(flight){
      const state=flight.move(dt)
      mixLight(state.night)
@@ -469,38 +631,44 @@ function theatre(base,key,id,opened){
    if(el>=next||!el){
      next=el+(curtains?.busy?.009:.023)
      const entrance=curtains?curtains.cue(el):0
+     enable(!curtains?.busy)
      if(!curtains?.busy&&!quiet()&&!active.measured)measure(active)
-     if(entrance===Infinity)origin=Infinity
-     if(!quiet()&&entrance!==Infinity&&!active.missing&&!active.load)load(active)
-     if(entrance>=0&&entrance!==Infinity&&origin===Infinity&&(active.actors||previous?.actors||understudy))origin=el
+     if(!parked&&entrance!==Infinity&&!active.missing&&!active.load)load(active)
+     if(!parked&&entrance>=0&&entrance!==Infinity&&origin===Infinity&&(active.actors||understudy?.actors))origin=el-offset
      if(entrance>=0){
-       time=Math.max(0,el-origin)
-       action(previous,time)
-       action(active,time)
-       if(quiet()&&hand&&time>=7.42){hand=false;action(active,0)}
+       const k=parked?end:clamp(Math.floor(12*(el-origin)+.0001),0,end)
+       if(!parked)cues(k)
+       lastTick=k
+       if(k===end)parked=true
+       let wing=robin?Math.floor((el-robin.start)*12+.0001):-1
+       if(wing>40){alight();wing=-1}
+       action(previous,k,wing)
+       action(active,k,wing)
      }
    }
-   return !!(flight||curtains?.busy||(active.actors||understudy)&&(!quiet()||hand))
+   // No actor timers or animation frames left running on the portrait.
+   return !!(flight||curtains?.busy||robin||!parked&&(active.actors||understudy?.actors))
  }
  return {
-   ready,resize,draw,go,hello,light,opened(){return !curtains?.busy},
+   ready,resize,draw,go,light,moment,resume,opened(){return !curtains?.busy},
    arrive(){
      if(dead)return
-     finishLight()
-     hand=false;next=0;origin=Infinity
+     finishLight();alight();begin(false)
      if(curtains&&!quiet())curtains.reset(elapsed)
-     if(active){active.at=-1;action(active,0)}
+     if(active){active.at=-1;action(active,parked?end:0,-1)}
    },
    reduce(){
-     next=0;hand=false
-     if(quiet()){finishLight();curtains?.dismiss()}
-     else load(active)
+     next=0
+     if(quiet()){
+       parked=true;finishLight();alight();curtains?.dismiss()
+     }
      if(active)active.at=-1
    },
    destroy(){
-     dead=true;finishLight();curtains?.destroy()
+     dead=true;finishLight();alight();curtains?.destroy()
      for(const a of sources.values()){
        for(const im of a.actors||[])im?.close?.()
+       for(const im of Object.values(a.extras))im.close?.()
        a.canvas.width=a.canvas.height=1
        a.actors=a.still=null
      }

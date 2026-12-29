@@ -321,7 +321,7 @@ function dress(id,key,closing){
  if(dressed.has(id+key)||document.querySelector('#felt-view .front-rig'))return
  dressed.add(id+key)
  const prefix=id==='5B'?'am-':''
- const art=[Shelf.frontArt(id,key),'wings-'+key,prefix+'wave-open',prefix+'perch-still',prefix+'peek-still']
+ const art=[Shelf.frontArt(id,key),'wings-'+key,prefix+'wave-open',prefix+'perch-still']
  if(prefix)art.push('am-wave-shadow')
  // During play leave these compressed. A visitor who tapped Skip
  // already has a request in flight for both panels.

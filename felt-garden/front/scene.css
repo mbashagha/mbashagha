@@ -56,6 +56,15 @@ html[data-front^="5A"] #cover .sh-hero{padding-left:max(6.58vw,env(safe-area-ins
 #felt-view .front-scene{isolation:isolate;overflow:visible;touch-action:pan-y pinch-zoom}
 .felt-plate{display:block;object-fit:fill;max-width:none!important;min-width:0;pointer-events:none;-webkit-user-drag:none}
 .front-rig{pointer-events:none;isolation:isolate}
+#felt-view .stage-target{
+  appearance:none;position:absolute;z-index:4;display:block;pointer-events:auto;
+  margin:0;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer;
+  transform:translate(-50%,-50%);border-radius:46% 46% 28% 28%;
+  touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent
+}
+#felt-view .stage-target[hidden]{display:none}
+#felt-view .stage-target.robin{border-radius:50%}
+#felt-view .stage-target:focus-visible{outline:3px solid #fff9dd;outline-offset:3px;box-shadow:0 0 0 6px #123253b0}
 .front-shade{pointer-events:none;background:linear-gradient(90deg,#081707a8 0%,#0d1a1081 26%,#0d1a1008 57%,transparent 78%)}
 .front-rig[data-garden="3"]{background:radial-gradient(ellipse at 70% 30%,#fff1dc,#fce8d0 67%,#f6daba)}
 .front-rig[data-garden="3"]::before{
