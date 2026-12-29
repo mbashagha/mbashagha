@@ -173,6 +173,30 @@ html[data-front^="5A"] #cover .sh-hero{padding-left:max(6.58vw,env(safe-area-ins
 html[data-at="cover"][data-front^="5"] #contents #navbar:not([data-shaded]) .bar-inner::after{opacity:0}
 html[data-front^="5"] #cover{background-image:var(--first-show,radial-gradient(ellipse at 53% 64%,#87152a,#470312 72%,#24040a));background-size:100% 100%}
 .front-rig .playhouse{position:absolute;inset:0;overflow:hidden;isolation:isolate}
+/* Two opposite lighting samples share one small image. Ease through
+   uneven gusts, with no movement of the painted felt or the puppets. */
+@media(prefers-reduced-motion:no-preference){
+ .front-rig .lawn-breeze{
+  position:absolute;pointer-events:none;left:0;top:67%;width:100%;height:26%;contain:strict
+ }
+ .lawn-breeze::before,.lawn-breeze::after{
+  content:"";position:absolute;inset:0;opacity:0;
+  background:var(--dapple) 0 0 / 100% 200% no-repeat;
+  animation:felt-leaves 41s ease-in-out infinite paused
+ }
+ .lawn-breeze::after{background-position:0 100%;animation-delay:-20.5s}
+ #felt-view.in-view .lawn-breeze::before,#felt-view.in-view .lawn-breeze::after{animation-play-state:running}
+ @keyframes felt-leaves{
+  0%,10%,20%,31%,41%,50%,61%,72%,83%,92%,100%{opacity:0}
+  4.6%{opacity:.34}
+  23.8%{opacity:.22}
+  25.7%{opacity:.17}
+  27.9%{opacity:.21}
+  45.4%{opacity:.29}
+  66.2%{opacity:.37}
+  86.8%{opacity:.24}
+ }
+}
 .front-rig .front-still{z-index:5}
 .front-rig .front-drape{z-index:3}
 .front-rig .previous-light{z-index:4}

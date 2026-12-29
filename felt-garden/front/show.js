@@ -64,7 +64,9 @@ function frame(ms){
  else last=0
 }
 function observe(){
- if(!canShow()){stop();return}
+ const visible=canShow()
+ view.classList.toggle('in-view',visible&&html.dataset.at==='cover')
+ if(!visible){stop();return}
  const wanted=sceneFromLink()
  if(!mode||wanted!==mode)choose(wanted,false)
  else {paintColor();layout();wake()}
@@ -188,14 +190,16 @@ function theatre(base,key,id,opened,carry){
  // One performance. Once the mole is back underground, only an explicit
  // greeting, the curtain control or a new game can start another one.
  const end=127
- let parked=quiet(),offset=0,lastTick=0,kitten=null,nod=null,visitor=null
+ let parked=quiet(),offset=0,lastTick=0,kitten=null,nod=null,visitor=null,hill=false
  let robin=null,departure=null,clearance=0
  function resume(state){
    parked=state.parked||quiet()
+   hill=state.hill
+   if(hill&&active)extra(active,'mole')
    offset=parked?0:state.tick/12
    lastTick=state.tick
  }
- function moment(){return {parked,tick:lastTick}}
+ function moment(){return {parked,tick:lastTick,hill}}
  if(carry)resume(carry)
  let revision=0,next=0
  const visible=()=>!dead&&now?.element===base
@@ -243,7 +247,8 @@ function theatre(base,key,id,opened,carry){
    shade.dataset.shade=theme
    const shot={room,shade,picture,canvas,ctx,day,theme,prefix,at:-1,actors:null,extras:{},loading:{}}
    const cast=['wave-open','perch-still',...(day?['wave-shadow']:[])]
-   shot.ready=Promise.all([picture.decode(),rig,...cast.map(f=>fetchPhoto(prefix+f))]).then(([,module,...stills])=>{
+   const earth=hill?extra(shot,'mole'):null
+   shot.ready=Promise.all([picture.decode(),rig,earth,...cast.map(f=>fetchPhoto(prefix+f))]).then(([,module,,...stills])=>{
      if(dead)return
      shot.still=stills
      if(!day){
@@ -268,18 +273,26 @@ function theatre(base,key,id,opened,carry){
  const sheetPhoto=name=>rig.then(module=>module.prepare(name))
  function extra(shot,name){
    if(shot.loading[name])return shot.loading[name]
-   const file=name==='breeze'?'breeze-'+key:shot.prefix+name
-   return shot.loading[name]=sheetPhoto(file).then(im=>{
+   return shot.loading[name]=sheetPhoto(shot.prefix+name).then(im=>{
      if(dead){im.close?.();return}
      shot.extras[name]=im
+     if(name==='mole'&&hill&&shot===active){shot.at=-1;next=0;wake()}
      return im
    }).catch(()=>{delete shot.loading[name]})
+ }
+ // Only two translucent strips of incident light change after the bow.
+ // Keep them behind the cast, the contact shadows and the mound.
+ function breeze(shot){
+   if(!shot?.day||quiet()||shot.wind)return
+   shot.wind=elem('div','lawn-breeze')
+   shot.wind.style.setProperty('--dapple','url("'+url('breeze-'+key)+'")')
+   shot.canvas.before(shot.wind)
  }
  function companions(shot){
    for(const name of ['trot','turn','mole'])extra(shot,name)
    if(shot.day){
      extra(shot,'turn-shadow')
-     if(!quiet())extra(shot,'breeze')
+     breeze(shot)
    }
  }
  function birdSheet(shot){return extra(shot,'swoop')}
@@ -337,7 +350,7 @@ function theatre(base,key,id,opened,carry){
        sheet[i]=im
        if(shot.actors&&!parked){shot.at=-1;next=0;wake()}
      }).catch(()=>{})
-     if(shot.day&&!quiet())extra(shot,'breeze')
+     breeze(shot)
      const incoming=roll(1).then(()=>{
        if(dead)return
        extra(shot,'trot')
@@ -360,6 +373,7 @@ function theatre(base,key,id,opened,carry){
      curtains=controls
      if(!curtains)cloth.remove()
      active=opening
+     if(parked)breeze(active)
      set.prepend(active.room)
      base.append(active.shade)
      settled=true
@@ -423,6 +437,8 @@ function theatre(base,key,id,opened,carry){
      await to.ready
      if(dead||ticket!==revision)return
      if(!parked)load(to)
+     else breeze(to)
+     if(hill)extra(to,'mole')
      if(robin||departure)birdSheet(to)
      size(to)
      if(flight){
@@ -466,7 +482,9 @@ function theatre(base,key,id,opened,carry){
  // Each clock uses exposures. The user can set off the robin during a
  // greeting or in a settled portrait without starting Mo's clock again.
  const sit=[8,9,10,11,12,13,13,14,14,15,15,15,15,16,16,17,17,18,18,19,20,21,22,23,24,25]
- const dig=[0,1,2,3,4,5,6,7,8,8,9,9,10,10,11,11,11,12,11,11,13,14,15,16,17,18,19]
+ // Frame 17 is bare, undisturbed soil. Stop before the two squash poses.
+ const dig=[0,1,2,3,4,5,6,7,8,8,9,9,10,10,11,11,11,12,11,11,13,14,15,16,17]
+ const mound=dig.at(-1)
  const turn=[1,2,3,4,5,6,7,7,7,7,7,7,7,7,7,7,7,8,9,10,11,12]
  const available=name=>active.extras[name]||previous?.extras[name]||understudy?.extras[name]
  function cues(k){
@@ -475,6 +493,7 @@ function theatre(base,key,id,opened,carry){
    if(kitten==null&&k>=walkIn())kitten=!!available('trot')
    if(nod==null&&k>=59)nod=!!available('turn')
    if(visitor==null&&k>=94)visitor=!!(available('mole')&&available('turn'))
+   if(visitor&&k>=97)hill=true
  }
  function path(){
    const [x,,H]=place(0),[,,size]=place(2)
@@ -546,23 +565,13 @@ function theatre(base,key,id,opened,carry){
      ctx.fillStyle=grad;ctx.fillRect(-1,-1,2,2);ctx.restore()
    }
    ctx.clearRect(0,0,w,h)
-   if(day){
-     // Only change the incident light on grass, below all puppets.
-     // Leave the stitches, mower, flower and projected actor shadows fixed.
-     const shade=shot.extras.breeze
-     if(shade&&!quiet()&&k<end){
-       const shift=.68*sin(.095*k)+.27*sin(.159*k-.14)+.12*sin(.047*k)
-       ctx.globalAlpha=Math.abs(shift)*pulse(0,15,105,126,k)
-       ctx.drawImage(shade,0,shift>0?shade.height/2:0,shade.width,shade.height/2,0,h*.67,w,h*.26)
-       ctx.globalAlpha=1
-     }
-   }
-   const spot=dig[k-94]
-   if(visitor&&spot!=null&&part('mole')){
+   // On replay the mole comes back through the same mound.
+   const spot=visitor&&k>=(hill?96:94)?dig[k-94]??mound:hill?mound:null
+   if(spot!=null&&part('mole')){
      const L=Math.min(w*(wide?.126:mid?.252:.263),h*(wide?.177:mid?.181:.166))
      const a=w*(wide?.723:mid?.647:.538)
      const b=h*(wide?.706:mid?.735:.76)
-     const u=pulse(93.6,97,116,121,k)
+     const u=hill?1:smooth((k-93.6)/3.4)
      shadow(a,b,.409*L*u,.066*L*Math.max(.01,u),'#261601cc')
      sprite(part('mole'),spot,5,4,a,b,L*156/222,.85)
    }
@@ -653,6 +662,7 @@ function theatre(base,key,id,opened,carry){
    ready,resize,draw,go,light,moment,resume,opened(){return !curtains?.busy},
    arrive(){
      if(dead)return
+     hill=false
      finishLight();alight();begin(false)
      if(curtains&&!quiet())curtains.reset(elapsed)
      if(active){active.at=-1;action(active,parked?end:0,-1)}
@@ -661,7 +671,7 @@ function theatre(base,key,id,opened,carry){
      next=0
      if(quiet()){
        parked=true;finishLight();alight();curtains?.dismiss()
-     }
+     }else breeze(active)
      if(active)active.at=-1
    },
    destroy(){
