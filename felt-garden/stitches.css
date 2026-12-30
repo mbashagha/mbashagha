@@ -134,3 +134,7 @@ body.preparing.holding-film #garden-loading span{bottom:calc(env(safe-area-inset
 body.preparing:not([data-end]) :is(#hud,#top,#portfolio-scene){display:none}
 html body[data-game]{--u-sans:var(--reader,system-ui),sans-serif}
 #announce{font-family:system-ui,sans-serif}
+/* The shade behind the lettering arrives with the lettering. Under the
+   film it would darken the lower lawn as the picture hands over. */
+.scrim{transition:opacity .7s ease-out}
+body.opening .scrim{opacity:0;transition:none}

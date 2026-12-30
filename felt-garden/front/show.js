@@ -47,6 +47,30 @@ function setLight(id){
  attr(period,{'aria-label':label,title:label})
  period.dataset.light=day?'day':'evening'
 }
+// The clump by the left footlight, traced from the painting. It is planted
+// in front of the kitten's path, so the kitten has to pass behind it.
+const border=[
+ '205 185 235 170 268 180 275 205 305 192 345 198 348 230 362 262 345 288 300 290 305 320 280 342 240 338 215 318 200 345 165 350 148 330 118 330 104 300 120 278 98 255 102 238 122 230 118 208 140 196 180 208 200 212',
+ '215 335 245 350 285 405 305 520 302 600 270 600 245 480 250 420',
+ '310 320 350 330 370 290 400 288 428 330 430 370 445 420 380 425 378 380 365 340',
+ '60 485 100 460 150 460 195 490 215 500 250 520 270 598 200 590 180 540 120 510',
+ '378 430 410 418 445 430 480 475 505 530 508 580 500 618 420 610 400 560 370 530 330 560 300 605 320 520 350 495',
+ '490 108 530 125 560 150 572 200 590 240 596 290 625 330 630 390 615 435 570 440 540 430 505 450 475 430 470 350 455 290 460 255 452 210 460 150',
+ '535 430 555 430 572 580 560 625 545 620',
+ '590 630 585 520 605 440 630 430 640 350 690 280 740 215 800 190 860 195 893 215 870 240 815 250 770 290 735 350 720 380 705 440 670 500 640 540 625 600',
+ '622 632 640 560 690 510 760 480 815 475 840 510 820 550 760 590 700 635',
+ '965 80 1000 60 1030 85 1050 130 1045 190 1050 240 1035 300 1052 350 1035 395 1005 420 1022 470 1010 515 970 540 930 530 915 500 860 512 825 490 818 440 845 420 828 380 840 340 880 330 905 320 878 280 880 225 915 205 922 170 940 165 935 130',
+ '880 515 930 535 915 590 890 650 865 650',
+ '900 645 940 590 1010 555 1050 545 1075 590 1130 600 1130 640 1110 665 980 660',
+ '1270 350 1320 335 1355 370 1345 430 1320 480 1290 500 1280 550 1245 565 1253 600 1230 625 1170 630 1150 600 1110 590 1090 540 1110 500 1140 490 1145 445 1190 432 1215 430 1220 385 1255 375'
+].map(line=>{
+ const p=line.split(' ').map(Number),n=p.length,shape=new Path2D()
+ const half=i=>[(p[i%n]+p[(i+2)%n])/2,(p[(i+1)%n]+p[(i+3)%n])/2]
+ shape.moveTo(...half(0))
+ for(let i=2;i<=n;i+=2)shape.quadraticCurveTo(p[i%n],p[(i+1)%n],...half(i))
+ shape.closePath()
+ return shape
+})
 let now=null,pending=null,mode=null,raf=0,last=0,elapsed=0,watching=false
 const canShow=()=>watching&&!document.hidden&&html.dataset.at!=='play'&&!document.querySelector('dialog[open]')
 function stop(){cancelAnimationFrame(raf);last=raf=0}
@@ -186,6 +210,8 @@ function theatre(base,key,id,opened,carry){
    mid?[[.482,.86,.391],[.891,.574,.109],[.086,.905,.137]]:
    [[.329,.873,.34],[.858,.637,.085],[.094,.896,.114]]
  const [hillX,hillY,hillW,hillH]=wide?[.723,.706,.126,.177]:mid?[.647,.735,.252,.181]:[.538,.76,.263,.166]
+ // Plate size, the clump's corner and scale, and its shift in the evening.
+ const bed=wide?[1672,941,140,755,1/6,1/6,1.6,.6]:mid?[1254,1254,94,1048.4,.137,.158,.8,0]:null
  const hillSize=(width,height)=>Math.min(width*hillW,height*hillH)
  let curtains,active=null,previous=null,understudy=null,w=0,h=0
  let settled=false,dead=false,origin=Infinity
@@ -628,17 +654,30 @@ function theatre(base,key,id,opened,carry){
      ctx.restore()
    }else shadow(x+H*.13,y-H*.014,H*.39,H*.065,'#221301b2')
    shadow(x,y-H*.015,H*.195,H*.023,'#1a0a02d9')
-   const cat=kitten&&k>=walkIn()&&k<96&&part('trot')&&visit(k)
-   if(cat){
-     const [a,size,i]=cat
+   const pet=kitten&&k>=walkIn()&&k<96&&part('trot')&&visit(k)
+   const paws=y3-H*.026
+   if(pet){
      const sitDown=pulse(49,54,69,75,k)
-     const ground=y3-H*.026
-     shadow(a,ground-H*.005,size*(.35-.112*sitDown),size*.041,'#331402cc')
-     sprite(part('trot'),i,7,5,a,ground,size*192/248,.896)
+     shadow(pet[0],paws-H*.005,pet[1]*(.35-.112*sitDown),pet[1]*.041,'#331402cc')
+   }
+   const cat=()=>{
+     const [a,size,i]=pet
+     sprite(part('trot'),i,7,5,a,paws,size*192/248,.896)
+     // Let the painted flowers show through whatever walks behind them.
+     if(!bed)return
+     ctx.save()
+     ctx.globalCompositeOperation='destination-out'
+     ctx.scale(w/bed[0],h/bed[1])
+     ctx.translate(bed[2]+(day?0:bed[6]),bed[3]+(day?0:bed[7]))
+     ctx.scale(bed[4],bed[5])
+     for(const shape of border)ctx.fill(shape)
+     ctx.restore()
    }
    if(look&&part('turn'))sprite(part('turn'),look-1,5,3,x,y,H,.988)
    else if(cast&&k<forward)sprite(cast,pose%20,5,4,x,y,H,.988)
    else sprite(still[0],0,1,1,x,y,H,.988)
+   // The kitten stops nearer the footlights than Mo stands.
+   if(pet)cat()
    if(wing<4||wing>=36)shadow(x2,y2,H2*.18,H2*.023,'#200900d8')
    if(wing<0)sprite(still[1],0,1,1,x2,y2,H2,.769)
    else{

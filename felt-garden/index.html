@@ -38,6 +38,7 @@ if (self === parent && location.protocol.startsWith('http')) {
    poster.fetchPriority='high'
    poster.id='garden-poster'
    poster.href=first&&film?'./overture/'+crop+'.webp?v=2611a0c4397':'./still-'+shape+'-'+mark+'.webp'
+   if(first&&film)poster.dataset.film=crop
    document.head.append(poster)
  }
 }
@@ -45,9 +46,9 @@ if (self === parent && location.protocol.startsWith('http')) {
 <link rel="icon" href="../favicon.svg">
 <link rel="stylesheet" href="../portfolio-ui.css">
 <link rel="stylesheet" href="../play/garden.css?v=100">
-<link rel="stylesheet" href="./stitches.css?v=b13c892d33e">
+<link rel="stylesheet" href="./stitches.css?v=8b6ed9daf9a">
 <link rel="modulepreload" href="../vendor/three.module.min.js">
-<link rel="modulepreload" href="./garden.js?v=e541a24381e">
+<link rel="modulepreload" href="./garden.js?v=f8c1a1395c6">
 </head>
 <body data-game="3d" class="preparing">
 <div id="garden-loading" role="status">
@@ -60,9 +61,66 @@ if (self === parent && location.protocol.startsWith('http')) {
  if(poster){
    const still=document.getElementById('garden-still')
    still.src=poster.href
-   // Let the poster arrive before the heavy patterns. The preloads
-   // must have the same credentials and URL as the body's fetch.
-   still.addEventListener('load',()=>{
+   // Let the poster arrive first. If a film follows it, ask for that next,
+   // without waiting for the code of the game. The wool then waits its turn.
+   // Otherwise start on the heaviest patterns. The preloads must have the
+   // same credentials and URL as the body's fetch.
+   const crop=poster.dataset.film
+   // On a slow line the wool matters more: it goes first after a short look
+   // at the speed, and the film follows as the garden opens. A desktop line
+   // is quick enough for the garden to win on its own.
+   const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches
+   const plays=crop&&touch&&innerWidth<=2.4*innerHeight&&document.createElement('video').canPlayType('video/mp4')
+   if(plays){
+     // A player that can be fed by hand starts on the first seconds. The
+     // others, Safari among them, get the ordinary film once it is complete.
+     const codec='video/mp4; codecs="avc1.64002a"'
+     const live=!window.ManagedMediaSource&&!!window.MediaSource?.isTypeSupported?.(codec)
+     const url='./overture/'+crop+(live?'-live':'')+'.mp4?v=2611a0c4397'
+     window.reel={name:crop,codec,live,parts:[],got:0,size:0,from:0,done:false,failed:false,paused:false,start(){
+       return this.file??=(async()=>{
+         this.from=performance.now()
+         let first=0,judged=false
+         // Returns false if it stopped early to let the garden go ahead.
+         const load=async()=>{
+           const line=new AbortController(),range=this.got?{Range:'bytes='+this.got+'-'}:{}
+           const reply=await fetch(url,{signal:line.signal,headers:range})
+           if(!reply.ok||this.got&&reply.status!==206)throw 0
+           this.size||=+reply.headers.get('content-length')||0
+           first||=performance.now()
+           const add=part=>{this.parts.push(part);this.got+=part.byteLength;this.onpart?.()}
+           if(!reply.body?.getReader){add(await reply.arrayBuffer());return true}
+           for(const reader=reply.body.getReader();;){
+             const {done,value}=await reader.read()
+             if(done)return true
+             add(value)
+             const speed=this.got/(performance.now()-first)
+             if(judged||this.got<35e4)continue
+             judged=true
+             // Bytes a millisecond while the code still shares the line. This
+             // much is about 6 or 7 Mbps in all.
+             if(speed<350){
+               line.abort()
+               if(live)return false
+               throw 0
+             }
+           }
+         }
+         try{
+           if(!await load()){
+             await new Promise(resolve=>{this.resume=resolve;this.paused=true;this.onpause?.()})
+             this.paused=false
+             await load()
+           }
+           this.done=true
+           this.onpart?.()
+           return true
+         }catch{this.failed=true}
+       })()
+     }}
+   }
+   const wool=()=>{
+     if(plays){window.reel.start();return}
      for(const name of ['mo','herbarium','room']){
        const link=document.createElement('link')
        link.rel='preload'
@@ -72,7 +130,8 @@ if (self === parent && location.protocol.startsWith('http')) {
        link.href='./wool/'+name+'.bin'
        document.head.append(link)
      }
-   },{once:true})
+   }
+   still.addEventListener('load',wool,{once:true})
  }
 }
 </script>
@@ -174,7 +233,7 @@ if (self === parent && location.protocol.startsWith('http')) {
    focus()
  }
  window.addEventListener('DOMContentLoaded', () => {
-   import('./garden.js?v=e541a24381e').then(({boot})=>boot(fail)).catch(fail)
+   import('./garden.js?v=f8c1a1395c6').then(({boot})=>boot(fail)).catch(fail)
  },{once:true})
 }
 </script>
