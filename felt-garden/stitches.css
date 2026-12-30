@@ -24,7 +24,7 @@ body{
 #garden-loading .loading-dots{font:inherit;font-weight:640}
 #garden-loading .loading-dots i{display:inline-block;font:inherit;font-size:1.25em;line-height:.82;min-width:.32em;text-align:center}
 @media(prefers-reduced-motion:no-preference){
-  body.preparing:is(:not(.showing-film),.holding-film) #garden-loading .loading-dots i{
+  body.preparing:not(.showing-film) #garden-loading .loading-dots i{
     animation:garden-dot 1.2s ease-in-out -.6s infinite
   }
   body.preparing #garden-loading .loading-dots i:nth-child(2){animation-delay:-.4s}
@@ -139,9 +139,8 @@ body.preparing:not(.showing-film) #arrival-scene button{visibility:hidden}
 body.preparing.showing-film #garden-loading{background:none;pointer-events:none}
 body.preparing.showing-film #garden-loading:after,
 body.preparing.showing-film #garden-still{opacity:0;transition:opacity .24s ease-out}
-body.preparing.showing-film:not(.holding-film) #garden-loading span{visibility:hidden}
-
-body.preparing.holding-film #garden-loading span{bottom:calc(var(--matte) + 102px)}
+/* A brief decoder hold keeps the current shot and its controls. */
+body.preparing.showing-film #garden-loading span{visibility:hidden}
 
 /* The shared game skin replaces the legacy titles. While it arrives, keep
    its hidden placeholders out of layout so they cannot pull in two fonts. */

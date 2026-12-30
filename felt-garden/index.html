@@ -46,9 +46,9 @@ if (self === parent && location.protocol.startsWith('http')) {
 <link rel="icon" href="../favicon.svg">
 <link rel="stylesheet" href="../portfolio-ui.css">
 <link rel="stylesheet" href="../play/garden.css?v=100">
-<link rel="stylesheet" href="./stitches.css?v=26ba3f4a069">
+<link rel="stylesheet" href="./stitches.css?v=305a8b82bb9">
 <link rel="modulepreload" href="../vendor/three.module.min.js">
-<link rel="modulepreload" href="./garden.js?v=5a64e027b67">
+<link rel="modulepreload" href="./garden.js?v=7e32ba9b0ee">
 </head>
 <body data-game="3d" class="preparing">
 <div id="garden-loading" role="status">
@@ -250,7 +250,7 @@ if (self === parent && location.protocol.startsWith('http')) {
    focus()
  }
  window.addEventListener('DOMContentLoaded', () => {
-   import('./garden.js?v=5a64e027b67').then(({boot})=>boot(fail)).catch(fail)
+   import('./garden.js?v=7e32ba9b0ee').then(({boot})=>boot(fail)).catch(fail)
  },{once:true})
 }
 </script>
