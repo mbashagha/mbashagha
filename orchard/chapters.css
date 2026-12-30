@@ -37,7 +37,13 @@ html[data-layout=chapters][data-pixel] #contents #cover .landscape .lawn{transfo
    the visible edge of the window. Retain a minimum so large type can flow. */
 html[data-layout=chapters] #work{
  --year-height:100dvh;
- --chapter:calc(var(--year-height) - var(--nav-total) - var(--strip,128px));
+ --heading:calc(var(--nav-total) + var(--strip,128px));
+ --chapter:calc(var(--year-height) - var(--heading));
+ /* Measure every illustration with the browser bars visible. The snap
+    distance can grow when they collapse, without rescaling the artwork
+    or moving its text when the touch lock is released. */
+ --content-height:calc(100svh - var(--heading));
+ --extra-bottom:max(0px,calc(var(--chapter) - var(--content-height)));
  --foot:clamp(52px,8svh,86px);
  --safe:env(safe-area-inset-bottom,0px);
 }
@@ -67,11 +73,11 @@ html[data-layout=chapters] #work .book[data-scrolling] .story+.story::before{
 html[data-layout=chapters] #contents #work .book .story{
  --end:0px;
  --pad:clamp(12px,2.2svh,36px);
- --room:calc(var(--chapter) - var(--pad) * 2 - var(--safe) - var(--end) - 2px);
- --art:min(40vw,calc(var(--chapter) * .92),var(--room),660px);
+ --room:calc(var(--content-height) - var(--pad) * 2 - var(--safe) - var(--end) - 2px);
+ --art:min(40vw,calc(var(--content-height) * .92),var(--room),660px);
  min-height:var(--chapter);
- scroll-margin-top:calc(var(--nav-total) + var(--strip,128px));
- padding:var(--pad) 0 calc(var(--pad) + var(--safe) + var(--end));
+ scroll-margin-top:var(--heading);
+ padding:var(--pad) 0 calc(var(--pad) + var(--safe) + var(--end) + var(--extra-bottom));
  grid-template-columns:45% minmax(0,1fr);gap:5%;align-items:center
 }
 html[data-layout=chapters] #contents #work .book #y2012{--end:var(--foot)}
@@ -86,7 +92,7 @@ html[data-layout=chapters] #contents #work .book .facts .article-link{margin-top
  html[data-layout=chapters] #contents #work .book .story{
   --pad:clamp(10px,1.85svh,30px);
   --between:clamp(12px,2.4svh,34px);
-  --art:min(84vw,calc(var(--chapter) * .57),calc(var(--room) - var(--copy,0px) - var(--between)),610px);
+  --art:min(84vw,calc(var(--content-height) * .57),calc(var(--room) - var(--copy,0px) - var(--between)),610px);
   display:flex;flex-direction:column;justify-content:center;align-items:center;gap:var(--between)
  }
  html[data-layout=chapters] #contents #work .book .story .turn{flex:none;margin-block:0!important}
@@ -148,7 +154,7 @@ html[data-layout=chapters] #contents #work .book .facts .article-link{margin-top
  html[data-layout=chapters] #contents #work .book .story .turn{width:var(--art);margin:0 auto 34px!important}
  html[data-layout=chapters] #contents #work .book .facts h2{
   position:absolute;left:0;width:31%;text-align:center;font-size:25px;margin:0;
-  top:calc((100% - var(--end) - var(--safe) + var(--art) - 26px) / 2)
+  top:calc((100% - var(--extra-bottom) - var(--end) - var(--safe) + var(--art) - 26px) / 2)
  }
  html[data-layout=chapters] #contents #work .book .facts ul{line-height:1.2;gap:.24em}
  html[data-layout=chapters] #contents #work .book .facts .article-link{margin-top:1px;min-height:30px}
