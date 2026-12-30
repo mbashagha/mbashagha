@@ -72,7 +72,7 @@
     --g-warm: rgba(255,255,245,.13);
     --g-cool: rgba(209,231,255,.05);
     --g-rim: 1px;
-    &[data-optics] :is(#top [data-play=mode],#hud [data-cap], #stick:not([data-moving-glass])) {
+    &[data-optics] :is(#top [data-play=mode],#top [data-play=skip],#hud [data-cap], #stick:not([data-moving-glass])) {
       --g-filter:none;
       --g-wash:rgba(29,32,31,.08);
       --g-warm:#fffffa1b;

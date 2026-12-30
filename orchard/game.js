@@ -274,12 +274,33 @@ function installControls(doc, edition, mode) {
   for (const [element,part] of [[head,'header'],[name,'name'],[picker,'mode'],[hud,'footer'],
     [welcome,'welcome'],[meter,'meter'],[bar,'tools'],[skip,'skip'],[gear,'gear']]) element.dataset.play = part
   head.replaceChildren(name,picker)
+  if(edition==='felt-garden' && meter.hasAttribute('data-inset')){
+    head.insertBefore(skip,picker)
+    // Some versions of WebKit return zero safe-area values in subframes.
+    // Supply the outer values without adding them twice on other browsers.
+    const edges=['top','right','bottom','left']
+    for(const edge of edges)frame.style.setProperty('--safe-'+edge,'env(safe-area-inset-'+edge+', 0px)')
+    if(CSS.supports('height','100dvh'))frame.style.height='100dvh'
+    const inset=()=>{
+      const style=getComputedStyle(frame)
+      // On iOS the browser can already frame the landscape viewport on both sides.
+      const outside=Math.max(0,Math.max(screen.width,screen.height)-innerWidth)
+      doc.documentElement.style.setProperty('--reserved-side',outside/2+'px')
+      for(const edge of edges){
+        const value=style.getPropertyValue('--safe-'+edge).trim()||'0px'
+        doc.documentElement.style.setProperty('--outer-'+edge,value)
+      }
+    }
+    inset()
+    window.addEventListener('resize',inset,{passive:true})
+    window.visualViewport?.addEventListener('resize',inset,{passive:true})
+  }
   hud.replaceChildren(pad,welcome,meter,bar)
   head.setAttribute('role','banner')
   hud.setAttribute('role','region')
   hud.setAttribute('aria-label','Lawn controls')
   bar.setAttribute('role','group')
-  bar.setAttribute('aria-label','Mowing and settings')
+  bar.setAttribute('aria-label',meter.hasAttribute('data-inset')?'Camera and settings':'Mowing and settings')
   for(const visual of doc.querySelectorAll('#fx,#mower'))visual.setAttribute('aria-hidden','true')
   const describe=()=>{
    for(const lawn of doc.querySelectorAll('canvas#garden,canvas#grass,canvas#gl3d')){
@@ -423,7 +444,13 @@ function attachDesignControls(doc,edition,design){
  const instructions=find('#settings p')
  if(instructions){
    const touch=doc.defaultView.matchMedia('(pointer:coarse)').matches
-   instructions.textContent=(touch?'Drag to steer or tap the grass. Drag higher up to look around.':'Click the grass, or steer with WASD or the arrow keys. Drag to look around.')+' Mow 90% to finish, or choose Skip mo’ing.'
+   if(edition==='felt-garden'&&find('#meter[data-inset]')){
+     instructions.textContent=touch?
+       'Tap the grass or map to move. Drag to steer, or drag higher up to look around. Finish at 90%.':
+       'Click the grass or map to move. Steer with WASD or the arrow keys. Drag to look around. Finish at 90%.'
+   }else{
+     instructions.textContent=(touch?'Drag to steer or tap the grass. Drag higher up to look around.':'Click the grass, or steer with WASD or the arrow keys. Drag to look around.')+' Mow 90% to finish, or choose Skip mo’ing.'
+   }
  }
  if(modern)wireProgress(doc)
  const hint=find('[data-play=welcome] h1')
@@ -444,6 +471,8 @@ function wireProgress(doc){
  const percentage=doc.querySelector('#percent'),map=doc.querySelector('#map')
  if(!map||!percentage)return
  const meter=percentage.closest('#meter'),copy=percentage.parentElement
+ // Felt shows its own goal from the first movement.
+ if(meter.hasAttribute('data-inset'))return
  const reset=doc.getElementById('start-over')
  reset.title='Start over'
  reset.setAttribute('aria-label','Start over')

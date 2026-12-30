@@ -1,5 +1,14 @@
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-body{background:#182f1d;--matte:env(safe-area-inset-bottom,0px)}
+body{
+  background:#182f1d;
+  --inner-bottom:env(safe-area-inset-bottom,0px);
+  --matte:max(var(--inner-bottom),var(--outer-bottom,0px));
+  --forehead:max(env(safe-area-inset-top,0px),var(--outer-top,0px));
+  --safe-l:var(--raw-l);
+  --safe-r:var(--raw-r);
+  --raw-l:max(env(safe-area-inset-left,0px),var(--outer-left,0px));
+  --raw-r:max(env(safe-area-inset-right,0px),var(--outer-right,0px));
+}
 #dip{position:fixed;inset:0;z-index:2;background:#0d2518;opacity:0;pointer-events:none}
 #garden-loading{background:radial-gradient(ellipse at 38% 34%,#2c4925,#102119)}
 #garden-still{opacity:.92}
@@ -132,13 +141,7 @@ body.preparing.showing-film #garden-loading:after,
 body.preparing.showing-film #garden-still{opacity:0;transition:opacity .24s ease-out}
 body.preparing.showing-film:not(.holding-film) #garden-loading span{visibility:hidden}
 
-/* Leave two full circular controls on a narrow phone. */
-@media(max-width:359px){
-  body[data-skin][data-end] #hud #tools{gap:5px}
-  body[data-skin][data-end] #hud #tools #person{flex:none;min-width:44px}
-  body[data-skin][data-end] #hud #tools #mow-all{padding-inline:clamp(7px,calc(24vw - 69px),12px);font-size:14px!important}
-}
-body.preparing.holding-film #garden-loading span{bottom:calc(env(safe-area-inset-bottom) + 102px)}
+body.preparing.holding-film #garden-loading span{bottom:calc(var(--matte) + 102px)}
 
 /* The shared game skin replaces the legacy titles. While it arrives, keep
    its hidden placeholders out of layout so they cannot pull in two fonts. */
@@ -149,3 +152,303 @@ html body[data-game]{--u-sans:var(--reader,system-ui),sans-serif}
    film it would darken the lower lawn as the picture hands over. */
 .scrim{transition:opacity .7s ease-out}
 body.opening .scrim{opacity:0;transition:none}
+
+/* Felt only. The parent mounts a shared skin after this stylesheet.
+   Keep the two edges independent of the width of the current message. */
+#lawn-skin body[data-end]{
+  --rail-side:clamp(20px,3.35vw,64px);
+  --rail-top:clamp(20px,3vw,42px);
+  --rail-base:clamp(24px,3.5vw,58px);
+  --pad-d:clamp(98px,12vmin,112px);
+  --map-w:clamp(94px,11.7vmin,106px);
+  --map-gap:clamp(20px,1.8vw,32px);
+  --note-size:14px;
+  --score-size:15px;
+  --tool-d:48px;
+  --tool-gap:10px;
+  --start-size:clamp(39px,4.35vw,68px);
+  --start-hint:clamp(15px,1.18vw,18px);
+}
+#lawn-skin body[data-end] :is(#top,#hud){
+  left:max(var(--rail-side),calc(var(--safe-l) + 12px));
+  right:max(var(--rail-side),calc(var(--safe-r) + 12px));
+  --size:var(--tool-d);
+}
+#lawn-skin body[data-end] #top{
+  top:max(var(--rail-top),calc(var(--forehead) + 8px));
+  gap:12px;
+}
+#lawn-skin body[data-end] #top #mow-all{flex:none;padding-inline:20px}
+body:has(#error:not([hidden])) #top #mow-all,
+body:is(.finale,.skipping) #top #mow-all{display:none}
+#lawn-skin body[data-end] #hud{
+  --diam:var(--pad-d);
+  bottom:max(var(--rail-base),calc(var(--matte) + 10px));
+  align-items:flex-end;
+  gap:var(--map-gap);
+  pointer-events:none;
+}
+#lawn-skin body[data-end] #hud #tools{
+  flex:none;
+  align-self:flex-end;
+  width:auto;
+  margin:0 0 0 auto;
+  gap:var(--tool-gap);
+  pointer-events:none;
+}
+#lawn-skin body[data-end] #hud #tools :is(#person,#pause){
+  height:var(--tool-d);
+  min-height:var(--tool-d);
+  margin:0;
+  flex:none;
+  pointer-events:auto;
+}
+#lawn-skin #hud #tools #pause{width:var(--tool-d);padding:0}
+#lawn-skin body[data-end] #hud :is(#welcome,#meter){
+  position:static;
+  inset:auto;
+  width:auto;
+  min-width:0;
+  margin:0;
+  text-align:left;
+  pointer-events:none;
+}
+#lawn-skin #hud #welcome{
+  align-self:center;
+  flex:1 1 0px;
+  container-type:inline-size;
+  text-shadow:0 1px 4px #081b0ee6,0 2px 14px #051705a1;
+}
+#lawn-skin #hud #welcome h1{font-size:var(--start-size)!important;line-height:1.04}
+@supports (font-size:1cqi){
+  #lawn-skin #hud #welcome h1{font-size:clamp(18px,20.5cqi,var(--start-size))!important}
+}
+#lawn-skin #hud #welcome #hint{
+  margin:5px 0 0;
+  max-width:none;
+  font-size:var(--start-hint);
+  line-height:1.22;
+  text-wrap:balance;
+}
+#lawn-skin body[data-end] #hud #meter[data-inset]{
+  flex:0 0 auto;
+  flex-direction:column;
+  align-items:flex-start;
+  align-self:flex-end;
+  gap:5px;
+}
+#lawn-skin #hud #meter #map-note{
+  margin:0;
+  font:510 var(--note-size)/1.2 var(--sans);
+  white-space:nowrap;
+  letter-spacing:-.014em;
+  color:var(--milk);
+  text-shadow:0 1px 3px #040b03,0 1px 9px #071907cc;
+}
+#lawn-skin #hud #meter .map-window{
+  position:relative;
+  min-width:0;
+  width:var(--map-w);
+  aspect-ratio:156/130;
+}
+#lawn-skin #hud #meter #map{
+  display:block;
+  width:100%;
+  height:100%;
+  border-radius:7px;
+  border-color:#fffce9ad;
+  pointer-events:auto;
+  touch-action:none;
+}
+#lawn-skin #hud #meter #map-score{
+  position:absolute;
+  top:0;
+  right:0;
+  margin:0;
+  padding:5px 6px 10px 14px;
+  border-radius:0 7px 0 0;
+  pointer-events:none;
+  background:radial-gradient(ellipse 93% 92% at 75% 25%,#0d241acc 5%,#0d241a70 44%,transparent 87%);
+}
+#lawn-skin #hud #meter #percent{
+  font:640 var(--score-size)/1.1 var(--sans);
+  letter-spacing:-.025em;
+  color:#fffef8;
+  font-variant-numeric:tabular-nums;
+  text-shadow:0 1px 2px #071808e0,0 0 4px #07180885;
+}
+#lawn-skin #arrival-scene #skip-intro{right:max(var(--rail-side,20px),calc(var(--safe-r) + 12px))}
+#lawn-skin #arrival-scene #intro-audio{left:max(var(--rail-side,20px),calc(var(--safe-l) + 12px))}
+#lawn-skin #arrival-scene :is(#intro-audio,#skip-intro){
+  bottom:max(var(--rail-base,24px),calc(var(--matte) + 10px));
+}
+@media(max-width:960px), (max-height:540px), (pointer:coarse){
+  #lawn-skin body[data-end]{
+    --tool-d:46px;
+    --tool-gap:8px;
+    --map-w:88px;
+    --pad-d:94px;
+    --note-size:13px;
+    --score-size:14px;
+  }
+  #lawn-skin #hud #tools #person{width:var(--tool-d);padding:0;gap:0}
+  #lawn-skin #hud #tools #person span{display:none}
+}
+@media(max-width:700px){
+  #lawn-skin body[data-end]{
+    --rail-side:clamp(13px,4.9vw,24px);
+    --rail-top:clamp(14px,4.9vw,22px);
+    --rail-base:clamp(18px,5.95vw,26px);
+    --tool-d:44px;
+    --tool-gap:clamp(6px,1.9vw,9px);
+    --pad-d:clamp(74px,23.13vw,94px);
+    --map-w:clamp(68px,21.36vw,88px);
+    --map-gap:clamp(14px,5.4vw,22px);
+    --note-size:clamp(12px,3.18vw,13px);
+    --score-size:clamp(12px,3.34vw,14px);
+    --start-size:clamp(21px,calc(12vw - 19px),39px);
+    --start-hint:clamp(12px,3.47vw,15px);
+  }
+  #lawn-skin body[data-end] #top{gap:clamp(7px,2.6vw,12px)}
+  #lawn-skin body[data-end] #top #mow-all{
+    font-size:14px!important;
+    padding-inline:clamp(10px,calc(10vw - 21px),19px);
+  }
+  #lawn-skin #top button[data-play=mode]{padding-inline:12px}
+  #lawn-skin body[data-end] #hud #welcome{margin-right:calc(9px - var(--map-gap))}
+}
+@media(max-width:374px){
+  #lawn-skin body[data-end]{
+    --rail-side:clamp(12px,4.1vw,15px);
+    --map-gap:clamp(12px,calc(12vw - 26px),18px);
+  }
+  #lawn-skin body[data-end] #top{gap:7px}
+  #lawn-skin #top #name{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:15px!important}
+  #lawn-skin #top #name .game-mark{display:grid;width:27px}
+  #lawn-skin #top button[data-play=mode]{padding-inline:9px}
+  #lawn-skin body[data-end] #top #mow-all{font-size:13px!important;padding-inline:11px}
+  #lawn-skin #arrival-scene #intro-audio.ask[data-cap]{font-size:13px;padding-inline:10px 12px;gap:6px}
+  #lawn-skin #arrival-scene #skip-intro{font-size:13px;padding-inline:13px 10px;gap:5px}
+}
+@media(max-width:335px){
+  #lawn-skin #top #name .game-mark{width:24px}
+  #lawn-skin body[data-end] #top #mow-all{padding-inline:9px}
+  #lawn-skin #top button[data-play=mode]{padding-inline:8px}
+  #lawn-skin body[data-end]{--tool-gap:5px;--start-size:19px}
+}
+@media(max-width:309px){
+  #lawn-skin #top #name .game-mark{display:none}
+  #lawn-skin body[data-end] #hud #welcome{position:absolute;inset:auto 0 calc(100% + 12px);margin:0}
+}
+@media(orientation:landscape) and (max-height:540px){
+  #lawn-skin body[data-end]{
+    /* Keep both rails level with the exposed part of the cutout. */
+    --safe-side:max(0px,calc(max(var(--raw-l),var(--raw-r)) - var(--reserved-side,0px)));
+    --safe-l:var(--safe-side);
+    --safe-r:var(--safe-side);
+    --rail-side:clamp(14px,3.3vw,32px);
+    --rail-top:clamp(10px,4vh,19px);
+    --rail-base:clamp(12px,5vh,22px);
+    --pad-d:clamp(74px,23vh,92px);
+    --map-w:clamp(68px,20.7vh,86px);
+    --map-gap:clamp(15px,2.6vw,24px);
+    --tool-d:44px;
+    --note-size:12.5px;
+    --score-size:13px;
+    --start-size:clamp(23px,4.8vw,36px);
+    --start-hint:clamp(13px,2vw,15px);
+  }
+}
+@media(prefers-contrast:more),(prefers-reduced-transparency:reduce){
+  #lawn-skin #hud #meter #map-score{background:#15271d!important;padding:4px 5px!important}
+}
+
+/* Some mobile browsers reserve the sides themselves and some expose the
+   entire screen. Use the same usable rectangle for the pause sheet. */
+#lawn-skin body[data-end] #settings{
+  inset:var(--forehead) var(--safe-r) var(--matte) var(--safe-l);
+  max-width:calc(100vw - var(--safe-l) - var(--safe-r) - 16px);
+  max-height:calc(100dvh - var(--forehead) - var(--matte) - 16px);
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+}
+/* On short screens put all the actions on one line. */
+@media(max-height:543px) and (max-width:559px){
+  #lawn-skin body[data-end] #settings{--pad:clamp(12px,4vw,20px)}
+  #lawn-skin body[data-end] #settings .modal-body{
+    grid-template-columns:repeat(6,minmax(0,1fr));column-gap:5px;
+  }
+  #lawn-skin body[data-end] #settings .modal-body :is(#resume,button){
+    grid-column:span 2;
+    font-size:clamp(13px,3.7vw,16px)!important;
+    padding-inline:2px;
+  }
+  #lawn-skin body[data-end] #settings .modal-body:has(#replay-intro[hidden]) :is(#resume,#restart){grid-column:span 3}
+}
+/* Three pairs of switches leave room for the instructions and the
+   action row even with both landscape browser bars expanded. */
+@media(min-width:460px) and (max-height:332px), (min-width:460px) and (max-width:559px) and (max-height:490px){
+  #lawn-skin body[data-end] #settings[open]{
+    display:grid;
+    width:min(704px,96vw);
+    max-height:calc(100dvh - var(--forehead) - var(--matte) - 12px);
+    padding:0 clamp(12px,2.6vw,20px) 7px;
+    grid-template-columns:repeat(6,minmax(0,1fr));
+    grid-template-rows:clamp(51px,20vh,68px) auto auto auto auto;
+    column-gap:8px;
+    align-items:center;
+  }
+  #lawn-skin body[data-end] #settings :is(.modal-head,.modal-body){display:contents}
+  #lawn-skin body[data-end] #settings #pause-title{
+    grid-area:1/1/2/3;
+    font-size:clamp(21px,4.48vw,33px)!important;
+    letter-spacing:-.058em!important;
+  }
+  #lawn-skin body[data-end] #settings .modal-head .dismiss{grid-area:1/6/2/7;justify-self:end}
+  #lawn-skin body[data-end] #settings .modal-body p{
+    grid-area:1/3/2/7;
+    margin:0 51px 0 2px;
+    font-size:clamp(12.5px,2.25vw,14px);
+    line-height:1.16;
+    text-wrap:pretty;
+  }
+  #lawn-skin body[data-end] #settings:has(#steady) .modal-body label{
+    grid-column:span 3;grid-row:auto;
+    margin:0;
+    min-height:44px;
+    padding:0;
+    border-top:1px solid var(--line);
+    font-size:clamp(13px,2.6vw,15px);
+  }
+  #lawn-skin body[data-end] #settings:has(#steady) .modal-body label:nth-of-type(odd){margin-right:7px}
+  #lawn-skin body[data-end] #settings:has(#steady) .modal-body label:nth-of-type(even){margin-left:7px}
+  #lawn-skin body[data-end] #settings .modal-body :is(#resume,button){
+    grid-column:span 2;grid-row:5;min-height:44px;
+    margin-top:5px;font-size:15px!important;
+  }
+  #lawn-skin body[data-end] #settings .modal-body:has(#replay-intro[hidden]) :is(#resume,#restart){grid-column:span 3}
+}
+
+/* A failed load still offers Retry and View work. Keep those actions below
+   the edition selector, including in a short landscape browser window. */
+@media(max-height:480px){
+  #lawn-skin body[data-end]:not(.portfolio-open) #error:not([hidden]){
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:0 12px;
+    width:min(486px,calc(100vw - var(--safe-l) - var(--safe-r) - 30px));
+    top:calc(50% + 31px + (var(--forehead) - var(--matte)) / 2);
+    padding:clamp(14px,5vh,22px) clamp(16px,4vw,24px);
+  }
+  #lawn-skin body[data-end] #error h2{
+    grid-column:1/-1;
+    margin-bottom:8px;
+    font-size:clamp(25px,5.8vw,34px);
+  }
+  #lawn-skin body[data-end] #error p{
+    grid-column:1/-1;
+    margin:0 0 18px;
+    font-size:15px;line-height:1.25;
+  }
+  #lawn-skin body[data-end] #error button{height:44px;margin:0;padding:0 6px}
+}

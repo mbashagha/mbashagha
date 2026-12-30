@@ -45,7 +45,7 @@
  const look='garden'
  const game=q.get('lawn')
  const lawn=!retro?'':game==='original'||game==='june'?'original':'garden88'
- const gameSource=lawn==='garden88'?'/orchard/garden88/bridge.js':lawn==='original'?'/orchard/original.js':'/orchard/game.js?v=c66a4c1585c'
+ const gameSource=lawn==='garden88'?'/orchard/garden88/bridge.js':lawn==='original'?'/orchard/original.js':'/orchard/game.js?v=169c4494da2'
  const current={objects:retro?'pixel':'natural',buttons:'satin',typography:'orchard',colour:'chalk'}
  const studio=()=>'red'
  const readMower=()=>'park'
@@ -117,7 +117,7 @@
    solid.addEventListener?.('change',finish)
    const css=doc.createElement('link')
    css.rel='stylesheet'
-   css.href='/orchard/dew.css?v=3a0a78fdbce'
+   css.href='/orchard/dew.css?v=e63b131c958'
    doc.head.append(css)
    catchLight(doc)
  }
@@ -175,7 +175,7 @@
   const front=Shelf.frontId(q.get('scene'))
   document.documentElement.dataset.front=front
   Shelf.frontSize=()=>!matchMedia('(min-aspect-ratio:69/100)').matches?'tall':matchMedia('(max-aspect-ratio:6/5)').matches?'mid':'wide'
-  Shelf.frontPage='/felt-garden/front/show.js?v=4750dd3563a'
+  Shelf.frontPage='/felt-garden/front/show.js?v=d2d484fe654'
   Shelf.dressStage=()=>Shelf.warmStage()?.then(stage=>stage?.dress())
   Shelf.rise=(id,size)=>'/felt-garden/front/rise-'+id+'-'+size+'.webp'
   Shelf.warmStage=()=>{
@@ -294,7 +294,7 @@
 if(Shelf.frontPage){
  const css=document.createElement('link')
  css.rel='stylesheet'
- css.href='/felt-garden/front/scene.css?v=4750dd3563a'
+ css.href='/felt-garden/front/scene.css?v=5abc663228d'
  document.head.append(css)
 }
 </script>

@@ -32,8 +32,6 @@ const sceneFromLink=()=>Shelf.frontId(new URL(location.href).searchParams.get('s
 const view=elem('div','',cover)
 view.id='felt-view'
 cover.prepend(view)
-const tools=attr(elem('button','scene-control',cover),{type:'button'})
-const replayIcon='<path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/>'
 const period=attr(elem('button','light-switch'),{type:'button','data-cap':'minor'})
 document.querySelector('#navbar .bar-game').after(period)
 period.innerHTML='<span class="light-symbol" aria-hidden="true"></span>'
@@ -120,9 +118,6 @@ function choose(id,change){
  if(mode===id&&(now||pending)){replay();return}
  mode=id;html.dataset.front=id
  setLight(id)
- tools.dataset.kind=id;tools.hidden=false
- attr(tools,{'aria-label':'Replay the curtain call',title:'Replay the curtain call'})
- tools.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+replayIcon+'</svg>'
  paintColor()
  if(id[0]==='5'&&now?.light&&!now.failed&&!pending&&now.size===Shelf.frontSize()){
    now.light(id);wake()
@@ -164,7 +159,6 @@ function build(id){
    wake()
  })
 }
-tools.onclick=replay
 new IntersectionObserver(entries=>{
  watching=entries.at(-1).isIntersecting
  observe()
