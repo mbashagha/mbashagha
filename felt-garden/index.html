@@ -46,9 +46,9 @@ if (self === parent && location.protocol.startsWith('http')) {
 <link rel="icon" href="../favicon.svg">
 <link rel="stylesheet" href="../portfolio-ui.css">
 <link rel="stylesheet" href="../play/garden.css?v=100">
-<link rel="stylesheet" href="./stitches.css?v=8b6ed9daf9a">
+<link rel="stylesheet" href="./stitches.css?v=4dad050d8bd">
 <link rel="modulepreload" href="../vendor/three.module.min.js">
-<link rel="modulepreload" href="./garden.js?v=1098e15560c">
+<link rel="modulepreload" href="./garden.js?v=3158ed91220">
 </head>
 <body data-game="3d" class="preparing">
 <div id="garden-loading" role="status">
@@ -72,18 +72,26 @@ if (self === parent && location.protocol.startsWith('http')) {
    const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches
    const plays=crop&&touch&&innerWidth<=2.4*innerHeight&&document.createElement('video').canPlayType('video/mp4')
    if(plays){
-     // A player that can be fed by hand starts on the first seconds. The
-     // others, Safari among them, get the ordinary film once it is complete.
+     // The player can start from the first few fragments. On iOS the
+     // managed source uses the same film, with remote playback disabled.
      const codec='video/mp4; codecs="avc1.64002a"'
-     const live=!window.ManagedMediaSource&&!!window.MediaSource?.isTypeSupported?.(codec)
+     const Source=window.ManagedMediaSource||window.MediaSource
+     const live=!!Source?.isTypeSupported?.(codec)
      const url='./overture/'+crop+(live?'-live':'')+'.mp4?v=2611a0c4397'
-     window.reel={name:crop,codec,live,parts:[],got:0,size:0,from:0,done:false,failed:false,paused:false,start(){
+     window.reel={name:crop,codec,live,Source,parts:[],got:0,size:0,from:0,done:false,failed:false,paused:false,start(){
        return this.file??=(async()=>{
          this.from=performance.now()
-         let first=0,judged=false
+         let first=0,judged=false,line
+         this.cancel=()=>{
+           if(this.done||this.failed)return
+           this.stopped=true
+           line?.abort()
+           this.resume?.()
+         }
          // Returns false if it stopped early to let the garden go ahead.
          const load=async()=>{
-           const line=new AbortController(),range=this.got?{Range:'bytes='+this.got+'-'}:{}
+           line=new AbortController()
+           const range=this.got?{Range:'bytes='+this.got+'-'}:{}
            const reply=await fetch(url,{signal:line.signal,headers:range})
            if(!reply.ok||this.got&&reply.status!==206)throw 0
            this.size||=+reply.headers.get('content-length')||0
@@ -110,12 +118,17 @@ if (self === parent && location.protocol.startsWith('http')) {
            if(!await load()){
              await new Promise(resolve=>{this.resume=resolve;this.paused=true;this.onpause?.()})
              this.paused=false
+             if(this.stopped)return
              await load()
            }
            this.done=true
            this.onpart?.()
            return true
-         }catch{this.failed=true}
+         }catch{if(!this.stopped)this.failed=true}
+         finally{
+           this.cancel=this.resume=null
+           if(!this.done)this.parts.length=0
+         }
        })()
      }}
    }
@@ -233,7 +246,7 @@ if (self === parent && location.protocol.startsWith('http')) {
    focus()
  }
  window.addEventListener('DOMContentLoaded', () => {
-   import('./garden.js?v=1098e15560c').then(({boot})=>boot(fail)).catch(fail)
+   import('./garden.js?v=3158ed91220').then(({boot})=>boot(fail)).catch(fail)
  },{once:true})
 }
 </script>

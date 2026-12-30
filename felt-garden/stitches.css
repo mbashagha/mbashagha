@@ -3,6 +3,12 @@ body{background:#182f1d;--matte:env(safe-area-inset-bottom,0px)}
 #dip{position:fixed;inset:0;z-index:2;background:#0d2518;opacity:0;pointer-events:none}
 #garden-loading{background:radial-gradient(ellipse at 38% 34%,#2c4925,#102119)}
 #garden-still{opacity:.92}
+#garden-loading>canvas{display:block;width:100%;height:100%;object-fit:cover}
+#garden-loading>canvas~#garden-still{display:none}
+@media(prefers-reduced-motion:no-preference){
+  #garden-loading>canvas~span{animation:skip-status .16s ease .65s backwards}
+  @keyframes skip-status{from{opacity:0}}
+}
 #garden-loading:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#090a092b,transparent 28%,transparent 59%,#10180999)}
 #garden-loading span{font-family:var(--sans,system-ui);z-index:1}
 /* Reserve the punctuation on the first paint. Only the dots move. */
@@ -24,7 +30,12 @@ body:not(.preparing) #garden-loading{transition:opacity .258s ease-out,visibilit
 @media(prefers-reduced-motion:reduce){body:not(.preparing) #garden-loading{transition:none}}
 #tea button:focus-visible,#map:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#garden{display:block}
+#garden{display:block;transform-origin:left bottom}
+/* Keep the keyboard outline on the visible frame at every render scale. */
+@media(pointer:fine){
+  #garden:focus-visible{outline:none}
+  #garden:focus-visible~.scrim{outline:1px solid #fff5;outline-offset:-4px}
+}
 #stick{will-change:transform}
 #stick.roving{position:relative;z-index:3;opacity:.88}
 #map{touch-action:none}
