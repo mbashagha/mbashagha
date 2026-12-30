@@ -267,10 +267,80 @@ html[data-at="cover"][data-front^="5"] #contents #navbar .bar-name{min-width:38p
   html[data-at="cover"][data-front^="5"] #contents #navbar .bar-inner{gap:3px;width:95vw}
   html[data-at="cover"][data-front^="5"] #contents #navbar .bar-name{min-width:30px}
 }
-@media(min-aspect-ratio:1201/1000){
-  html[data-front^="5"] #contents #cover .sh-hero{padding-left:max(8.36vw,env(safe-area-inset-left))}
-  html[data-front^="5"] #contents #cover .sh-title h1{font-size:calc(min(6.77vw,13.86svh,200px)*var(--face-scale,1))}
-  html[data-front^="5"] #contents #cover .sh-title p{font-size:clamp(14px,1.635vw,38px);margin-block:clamp(11px,2vi,31px) clamp(15px,2.18vw,41px)}
+/* Size the painting, animation layers and pointer targets as one miniature
+   stage. Only the outer lip of the curtains may leave the viewport. */
+html[data-front^="5"] #cover{
+  container-type:size;
+  --wide:calc(1672 / 941);
+  --frame:var(--wide)
+}
+html[data-front^="5"] #cover .front-rig[data-crop="wide"]{--frame:var(--wide)}
+html[data-front^="5"] #cover .front-rig[data-crop="mid"]{--frame:1}
+html[data-front^="5"] #cover .front-rig[data-crop="tall"][data-garden="5B"]{--frame:var(--portrait-ratio,calc(967 / 1627))}
+html[data-front^="5"] #cover .front-rig[data-crop="tall"][data-garden="5A"]{--frame:var(--portrait-ratio,calc(852 / 1846))}
+html[data-front^="5"] #cover,
+html[data-front^="5"] #cover .front-rig{
+  --stage-w:min(101cqw,calc(101cqh * var(--frame)));
+  --stage-h:calc(var(--stage-w) / var(--frame));
+  --stage-x:calc((100cqw - var(--stage-w)) / 2);
+  --stage-y:calc((100cqh - var(--stage-h)) * .62)
+}
+@media(max-aspect-ratio:6/5){
+  html[data-front^="5"] #cover{--frame:1}
+}
+@media(aspect-ratio < 69/100){
+  html[data-front="5B"] #cover{--frame:var(--portrait-ratio,calc(967 / 1627))}
+  html[data-front="5A"] #cover{--frame:var(--portrait-ratio,calc(852 / 1846))}
+}
+html[data-front^="5"] #cover .sh-case,
+html[data-front^="5"] #cover .front-rig{
+  position:absolute;inset:var(--stage-y) auto auto var(--stage-x);
+  width:var(--stage-w);height:var(--stage-h)
+}
+html[data-front^="5"] #felt-view{
+  background:
+   radial-gradient(ellipse at center,#19000622 36%,#1d00069c 100%),
+   url(./cloth.webp) center / 230px,
+   repeating-linear-gradient(97deg,#43000c 0,#ad1424 32px,#730416 55px,#330009 82px,#870514 120px,#3e000c 142px);
+  background-blend-mode:normal,overlay,normal
+}
+/* Continue the folds outside the wings, fading into shadow below the lamps. */
+html[data-front^="5"] #felt-view::before{
+  content:"";position:absolute;inset:calc(var(--stage-y) + var(--stage-h) - 1px) var(--stage-x) 0;
+  background:linear-gradient(#210708e8,#13020796),radial-gradient(ellipse at top,#76241070,transparent)
+}
+html[data-front^="5"] .front-rig{
+  box-shadow:0 0 3cqh .5cqh #190006c4
+}
+html[data-front^="5"] .front-rig::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:6;
+  background:linear-gradient(#2400078c,transparent 3.5%,transparent 97.5%,#210708f2),
+             linear-gradient(90deg,#2300049c,transparent 1.2%,transparent 98.8%,#2300049c)
+}
+@media(aspect-ratio > 6/5){
+  html[data-front^="5"] #contents #cover .sh-hero{padding-left:max(calc(.0836 * var(--stage-w)),env(safe-area-inset-left))}
+  html[data-front^="5"] #contents #cover .sh-title h1{font-size:calc(min(.0677 * var(--stage-w),200px)*var(--face-scale,1))}
+  html[data-front^="5"] #contents #cover .sh-title p{
+    font-size:clamp(14px,calc(.01635 * var(--stage-w)),38px);
+    max-width:calc(.257 * var(--stage-w));white-space:normal;text-wrap:balance;
+    margin-block:clamp(11px,calc(.02 * var(--stage-w)),31px) clamp(15px,calc(.0218 * var(--stage-w)),41px)
+  }
+}
+@media(aspect-ratio < 69/100){
+  html[data-front^="5"] #contents #cover .sh-title h1{font-size:calc(min(.1285 * var(--stage-w),.0729 * var(--stage-h),118px)*var(--face-scale,1))}
+  html[data-front^="5"] #contents #cover .sh-title p{
+    font-size:clamp(13px,min(.049 * var(--stage-w),.0281 * var(--stage-h)),34px);
+    margin-block:clamp(7px,1.25svh,18px) clamp(12px,2svh,25px)
+  }
+}
+/* When a small window just fits the square painting, measure the title
+   from the actual scalloped edge and reserve room above Mo's hair. */
+@media(69/100 <= aspect-ratio <= 6/5) and (max-width:540px){
+  html[data-front^="5"] #contents #cover .sh-title{
+    top:max(calc(72px + env(safe-area-inset-top) - var(--stage-y)),15.5%)
+  }
+  html[data-front^="5"] #contents #cover .sh-title p{font-size:clamp(14px,4vw,18px);margin-block:5px 9px}
+  html[data-front^="5"] #contents #cover .begin{min-height:44px}
 }
 /* A transparent proscenium over the still-running game. Drop the
    scalloped top first, bring in the lights, then pull the two sides. */

@@ -129,6 +129,7 @@ function build(id){
  const base=elem('div','front-rig')
  base.dataset.garden=id
  const key=Shelf.frontSize()
+ base.dataset.crop=key
  // A change of crop is not a new curtain call, even if the other
  // backdrop is still downloading when the phone turns.
  const held=id[0]==='5'&&now?.light&&now.opened()
@@ -164,6 +165,11 @@ new IntersectionObserver(entries=>{
  observe()
 }).observe(cover)
 new ResizeObserver(layout).observe(cover)
+// Below the cover's minimum height the viewport can cross a crop
+// boundary without resizing the cover itself.
+window.addEventListener('resize',()=>{
+ if((pending||now)?.size!==Shelf.frontSize())layout()
+})
 const dialogs=new MutationObserver(observe)
 for(const d of document.querySelectorAll('dialog'))dialogs.observe(d,{attributes:true,attributeFilter:['open']})
 const navigation=new MutationObserver(observe)
@@ -429,8 +435,27 @@ function theatre(base,key,id,opened,carry){
    if(window.requestIdleCallback)requestIdleCallback(sample)
    else setTimeout(sample,90)
  }
+ // The two portrait paintings have different dimensions. Follow the
+ // existing lighting cue so the frame never snaps before the next image
+ // has decoded. Reallocate the drawing buffers only at the end of the cue.
+ let portraitRatio=0
+ function framePortrait(night){
+   if(key!=='tall')return
+   const ratio=mix(967/1627,852/1846,night)
+   if(portraitRatio===ratio)return
+   portraitRatio=ratio
+   cover.style.setProperty('--portrait-ratio',ratio)
+   // A parked actor still needs to hold its shape while the frame moves.
+   active.at=-1
+   if(previous)previous.at=-1
+ }
  function finishLight(){
    flight?.clear();flight=null
+   if(portraitRatio){
+     portraitRatio=0
+     cover.style.removeProperty('--portrait-ratio')
+     if(visible())resize()
+   }
    if(active)active.room.style.opacity=active.shade.style.opacity=1
    curtains?.dim(1)
    releaseOld()
@@ -444,15 +469,20 @@ function theatre(base,key,id,opened,carry){
  }
  function mixLight(night){
    if(!previous)return
+   framePortrait(night)
    const amount=active.day?1-night:night
    active.room.style.opacity=active.shade.style.opacity=amount
    previous.shade.style.opacity=1-amount
    curtains?.dim(amount)
-   if(amount===1)releaseOld()
+   if(amount===1){
+     releaseOld()
+     if(portraitRatio)resize()
+   }
  }
  async function light(theme){
    const ticket=++revision
    const to=art(theme)
+   framePortrait(flight?.night??(active.day?0:1))
    if(!quiet()){
      try{
        flight??=flyLines(set,key,active)
@@ -619,8 +649,9 @@ function theatre(base,key,id,opened,carry){
    const pose=k<55?k:k<forward?54+Math.min(5,glance):0
    const reel=Math.floor(pose/20)
    const cast=shot.actors?.[reel]||understudy?.actors?.[reel]||active.actors?.[reel]
+   const pixelScale=portraitRatio?w/(h*portraitRatio):1
    const sprite=(im,i,cols,rows,x,y,height,base)=>{
-     const a=im.width/cols,b=im.height/rows,width=height*a/b
+     const a=im.width/cols,b=im.height/rows,width=height*a/b*pixelScale
      ctx.drawImage(im,i%cols*a,Math.floor(i/cols)*b,a,b,x-width*.5,y-height*base,width,height)
    }
    const shadow=(x,y,rx,ry,ink)=>{
