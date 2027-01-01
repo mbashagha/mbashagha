@@ -36,6 +36,73 @@ const artwork=rows.map((r,i)=>{
  return button
 })
 const tabs=[...strip.children]
+// A thin plane needs more room than a solid globe. The two sets have
+// different silhouettes. Each row is [date scale, x %, y %, chapter scale].
+// Chapter factors include the neutral and reduced-motion poses.
+const sizes=Shelf.retro ? {
+ now: [.90,  1, 2, .95],
+ 2026:[1,    2,-2,1.07],
+ 2025:[1,    1, 3, .94],
+ 2024:[1,    1,-1,1.05],
+ 2023:[1.02,-1, 0, .86],
+ 2022:[.97, -1, 2, .92],
+ 2021:[.97, -2, 0, .93],
+ 2020:[.99, -3, 0, .95],
+ 2019:[.93, -1,-1, .98],
+ 2018:[1.01,-1, 1,1.04],
+ 2017:[.96,  0, 0,1],
+ 2015:[1.17, 1,-4,1.05],
+ 2012:[.93,  0, 1,1]
+} : {
+ now: [.93,  0, 2, .95],
+ 2026:[1.05, 4,-1,1.11],
+ 2025:[1.11,-1, 3, .99],
+ 2024:[1.01, 0,-1,1.09],
+ 2023:[.99,  0, 0, .88],
+ 2022:[.96, -1, 2, .90],
+ 2021:[1,   -2, 0, .94],
+ 2020:[.96, -2, 0,1],
+ 2019:[.95,  0,-2,1.02],
+ 2018:[1.06,-3, 2,1.10],
+ 2017:[.99,  0, 0,1.06],
+ 2015:[1.17, 1,-5,1.11],
+ 2012:[.96, -1, 1,1.04]
+}
+const mounts=artwork.map((button,i)=>{
+ const [scale,x,y,factor]=sizes[years[i]]||[1,0,0,1]
+ tabs[i].querySelector('img').style.transform='translate('+x+'%,'+y+'%) scale('+scale+')'
+ return {mount:button.querySelector('.mount'),factor}
+})
+// Use the same optical size for every year, including long entries and
+// the one with a footer. Keep the button sizes and the snap points intact.
+const balance=new ResizeObserver(()=>{
+ const slots=artwork.map(button=>button.getBoundingClientRect())
+ const widths=slots.map(slot=>slot.width)
+ const min=Math.min(...widths)
+ if(!min)return
+ const first=slots[0],facts=rows[0].querySelector('.facts').getBoundingClientRect()
+ const stacked=facts.top>=first.bottom
+ const edge=stacked?rows[0].getBoundingClientRect().right:facts.left-5
+ const room=edge-first.left-first.width/2
+ // Even at its widest angle the plane should occupy at most three
+ // quarters of the column. Allow for the rotate control on small screens.
+ const reach=.47 // half the widest silhouette per unit
+ const span=Math.max(64,Math.min(room*.75,room-36)/reach)
+ // Pixel typography leaves a little more room in a stacked chapter.
+ const target=min*(stacked&&Shelf.retro?1:1.05)
+ const unit=Math.min(span,target,Math.max(...widths),
+   ...widths.map((w,i)=>w*1.11/mounts[i].factor))
+ book.style.setProperty('--turn-edge',Math.min(room,unit*reach+46)+'px')
+ mounts.forEach(({mount,factor},i)=>{
+   const ratio=unit/widths[i]
+   const lift=Math.min(0,(ratio-1)*35.8)
+   mount.style.transform='translateY('+lift.toFixed(2)+'%) scale('+(ratio*factor).toFixed(4)+')'
+ })
+})
+// Observe the layout, never the images or their changing poses.
+artwork.forEach(button=>balance.observe(button))
+balance.observe(book)
+
 const pinned=create('div','timeline-head')
 function measureStrip(){
  const height=pinned.getBoundingClientRect().height

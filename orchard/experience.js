@@ -125,7 +125,7 @@ async function enter(stage,opts={}){
  if(cold) {
   // A direct work URL is fully readable before WebGL and the movie have loaded.
   if(!loadReader){
-   loadReader=Promise.all([import(Shelf.frontPage||'/orchard/cover.js?v=cf0b9c5dc9'),import('/orchard/page.js?v=cf0b9c5dc9')])
+   loadReader=Promise.all([import(Shelf.frontPage||'/orchard/cover.js?v=cf0b9c5dc9'),import('/orchard/page.js?v=686678ddefa')])
    loadReader.catch(e=>console.error('Portfolio interaction failed',e))
   }
   if(!initial||!opening.used){
