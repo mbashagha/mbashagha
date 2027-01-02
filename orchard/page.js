@@ -37,51 +37,51 @@ const artwork=rows.map((r,i)=>{
 })
 const tabs=[...strip.children]
 // A thin plane needs more room than a solid globe. The two sets have
-// different silhouettes. Each row is [date scale, x %, y %, chapter scale].
-// Chapter factors include the neutral and reduced-motion poses.
+// different silhouettes. Rows give date scale, x %, y %, chapter scale,
+// and the resting height above the ground line per unit of artwork.
 const sizes=Shelf.retro ? {
- now: [.90,  1, 2, .95],
- 2026:[1,    2,-2,1.07],
- 2025:[1,    1, 3, .94],
- 2024:[1,    1,-1,1.05],
- 2023:[1.02,-1, 0, .86],
- 2022:[.97, -1, 2, .92],
- 2021:[.97, -2, 0, .93],
- 2020:[.99, -3, 0, .95],
- 2019:[.93, -1,-1, .98],
- 2018:[1.01,-1, 1,1.04],
- 2017:[.96,  0, 0,1],
- 2015:[1.17, 1,-4,1.05],
- 2012:[.93,  0, 1,1]
+ now: [.90,  1, 2, .95, .64],
+ 2026:[1,    2,-2,1.07, .72],
+ 2025:[1,    1, 3, .94, .64],
+ 2024:[1,    1,-1,1.05, .75],
+ 2023:[1.02,-1, 0, .86, .60],
+ 2022:[.97, -1, 2, .92, .56],
+ 2021:[.97, -2, 0, .93, .66],
+ 2020:[.99, -3, 0, .95, .59],
+ 2019:[.93, -1,-1, .98, .71],
+ 2018:[1.01,-1, 1,1.04, .73],
+ 2017:[.96,  0, 0,1, .69],
+ 2015:[1.17, 1,-4,1.05, .56],
+ 2012:[.93,  0, 1,1, .68]
 } : {
- now: [.93,  0, 2, .95],
- 2026:[1.05, 4,-1,1.11],
- 2025:[1.11,-1, 3, .99],
- 2024:[1.01, 0,-1,1.09],
- 2023:[.99,  0, 0, .88],
- 2022:[.96, -1, 2, .90],
- 2021:[1,   -2, 0, .94],
- 2020:[.96, -2, 0,1],
- 2019:[.95,  0,-2,1.02],
- 2018:[1.06,-3, 2,1.10],
- 2017:[.99,  0, 0,1.06],
- 2015:[1.17, 1,-5,1.11],
- 2012:[.96, -1, 1,1.04]
+ now: [.93,  0, 2, .95, .66],
+ 2026:[1.05, 4,-1,1.11, .73],
+ 2025:[1.11,-1, 3, .99, .63],
+ 2024:[1.01, 0,-1,1.09, .76],
+ 2023:[.99,  0, 0, .88, .63],
+ 2022:[.96, -1, 2, .90, .55],
+ 2021:[1,   -2, 0, .94, .66],
+ 2020:[.96, -2, 0,1, .61],
+ 2019:[.95,  0,-2,1.02, .73],
+ 2018:[1.06,-3, 2,1.10, .76],
+ 2017:[.99,  0, 0,1.06, .75],
+ 2015:[1.17, 1,-5,1.11, .57],
+ 2012:[.96, -1, 1,1.04, .69]
 }
 const mounts=artwork.map((button,i)=>{
- const [scale,x,y,factor]=sizes[years[i]]||[1,0,0,1]
+ const [scale,x,y,factor,rise]=sizes[years[i]]||[1,0,0,1,.68]
  tabs[i].querySelector('img').style.transform='translate('+x+'%,'+y+'%) scale('+scale+')'
- return {mount:button.querySelector('.mount'),factor}
+ return {mount:button.querySelector('.mount'),factor,rise,link:!!rows[i].querySelector('.article-link')}
 })
 // Use the same optical size for every year, including long entries and
-// the one with a footer. Keep the button sizes and the snap points intact.
-const balance=new ResizeObserver(()=>{
+// the one with a footer. Keep the buttons wide enough for rotation.
+function balance(){
  const slots=artwork.map(button=>button.getBoundingClientRect())
  const widths=slots.map(slot=>slot.width)
  const min=Math.min(...widths)
  if(!min)return
  const first=slots[0],facts=rows[0].querySelector('.facts').getBoundingClientRect()
- const stacked=facts.top>=first.bottom
+ const stacked=getComputedStyle(rows[0]).display==='flex'
  const edge=stacked?rows[0].getBoundingClientRect().right:facts.left-5
  const room=edge-first.left-first.width/2
  // Even at its widest angle the plane should occupy at most three
@@ -93,15 +93,29 @@ const balance=new ResizeObserver(()=>{
  const unit=Math.min(span,target,Math.max(...widths),
    ...widths.map((w,i)=>w*1.11/mounts[i].factor))
  book.style.setProperty('--turn-edge',Math.min(room,unit*reach+46)+'px')
- mounts.forEach(({mount,factor},i)=>{
-   const ratio=unit/widths[i]
-   const lift=Math.min(0,(ratio-1)*35.8)
-   mount.style.transform='translateY('+lift.toFixed(2)+'%) scale('+(ratio*factor).toFixed(4)+')'
+ book.toggleAttribute('data-stacked',stacked)
+ const tail=unit*.155
+ mounts.forEach(({mount,factor,rise,link},i)=>{
+   const ratio=unit/widths[i],button=artwork[i]
+   const scale=' scale('+(ratio*factor).toFixed(4)+')'
+   if(stacked){
+     // Keep every rotation in the hit area. Trim only the empty space
+     // above the resting object when centring it with the text. Article
+     // links include a little more bottom padding than regular text.
+     const full=.75*unit*factor
+     button.style.setProperty('--stage',(full+tail).toFixed(2)+'px')
+     button.style.setProperty('--trim',(unit*rise-full+(link?12:4)).toFixed(2)+'px')
+     mount.style.transform='translateY(calc(14.2% - '+tail.toFixed(2)+'px))'+scale
+   }else{
+     const lift=Math.min(0,(ratio-1)*35.8)
+     mount.style.transform='translateY('+lift.toFixed(2)+'%)'+scale
+   }
  })
-})
-// Observe the layout, never the images or their changing poses.
-artwork.forEach(button=>balance.observe(button))
-balance.observe(book)
+}
+// The font or text size can change without a window resize. Measure the
+// untransformed squares in the next frame, outside the resize delivery.
+const resizeArt=new ResizeObserver(()=>requestAnimationFrame(balance))
+mounts.forEach(({mount})=>resizeArt.observe(mount))
 
 const pinned=create('div','timeline-head')
 function measureStrip(){
@@ -114,11 +128,39 @@ function measureStrip(){
  pinned.append(title,strip)
  tabs[0].querySelector('span').textContent='Now'
  tabs[0].setAttribute('aria-label','Currently')
+ // A mobile browser can reveal more of the page before its CSS viewport
+ // units catch up. Use the visible viewport, leaving pinch zoom alone.
+ const viewport=window.visualViewport
+ const visibleHeight=()=>viewport?.height||innerHeight
+ const footer=work.querySelector('footer')
+ let shortWidth
+ function fitWindow(){
+   if(viewport&&Math.abs(viewport.scale-1)>.01)return
+   work.style.setProperty('--year-height',visibleHeight()+'px')
+ }
+ fitWindow()
+ viewport?.addEventListener('resize',fitWindow)
+ addEventListener('resize',fitWindow)
+ addEventListener('pageshow',fitWindow)
+ addEventListener('portfolio:open',fitWindow)
+
  // Measure before the browser restores a deep link or a snapped chapter.
  function fit(){
+   // Use the short viewport for type and strip spacing, even when a
+   // toolbar animation takes the live viewport across a breakpoint.
+   const small=parseFloat(getComputedStyle(work).minHeight)||innerHeight
+   const revealed=Math.max(0,visibleHeight()-small)
+   if(shortWidth!==innerWidth||revealed<=1){
+     shortWidth=innerWidth
+     const safe=parseFloat(getComputedStyle(footer).paddingBottom)||0
+     work.style.setProperty('--short-safe',Math.max(0,safe-revealed)+'px')
+   }
+   work.toggleAttribute('data-compact',small<=760)
+   work.toggleAttribute('data-tight',small<=610)
    const heights=rows.map(row=>row.querySelector('.facts').getBoundingClientRect().height)
    measureStrip()
    rows.forEach((row,i)=>row.style.setProperty('--copy',Math.ceil(heights[i])+'px'))
+   balance()
  }
  fit()
  addEventListener('resize',fit)
@@ -133,9 +175,9 @@ function measureStrip(){
  function unpin(restore){
    if(!held)return
    clearTimeout(timer)
-   const changed=restore&&held.width===innerWidth&&held.height!==innerHeight
+   const changed=restore&&held.width===innerWidth&&held.height!==visibleHeight()
    const line=parseFloat(getComputedStyle(rows[0]).scrollMarginTop)
-   const tolerance=Math.abs(innerHeight-held.height)+3
+   const tolerance=Math.abs(visibleHeight()-held.height)+3
    const stop=changed&&rows.find(row=>Math.abs(row.getBoundingClientRect().top-line)<tolerance)
    held=null
    work.style.removeProperty('--chapter')
@@ -151,11 +193,12 @@ function measureStrip(){
    clearTimeout(timer)
    if(fingers!==1)return unpin(false)
    if(held||root.dataset.at==='play'||(window.visualViewport?.scale??1)!==1)return
-   held={width:innerWidth,height:innerHeight}
-   const height=cover.getBoundingClientRect().height+'px'
-   work.style.setProperty('--chapter',getComputedStyle(rows[0]).minHeight)
-   cover.style.minHeight=height
-   cover.style.maxHeight=height
+   held={width:innerWidth,height:visibleHeight()}
+   const coverHeight=cover.getBoundingClientRect().height+'px'
+   const first=getComputedStyle(rows[0])
+   work.style.setProperty('--chapter',(parseFloat(first.minHeight)+parseFloat(first.marginBottom))+'px')
+   cover.style.minHeight=coverHeight
+   cover.style.maxHeight=coverHeight
  }
  function settle(e){
    if(e.touches)fingers=e.touches.length
@@ -166,9 +209,11 @@ function measureStrip(){
    clearTimeout(timer)
    timer=setTimeout(()=>{
      book.removeAttribute('data-scrolling')
+     fitWindow()
      unpin(true)
    },e.type==='scrollend'?50:175)
  }
+ viewport?.addEventListener('resize',settle,{passive:true})
  addEventListener('touchstart',hold,{passive:true})
  for(const event of ['touchend','touchcancel','scroll','scrollend','resize'])addEventListener(event,settle,{passive:true})
  for(const event of ['portfolio:year','portfolio:cover','portfolio:close','pagehide'])addEventListener(event,()=>{
